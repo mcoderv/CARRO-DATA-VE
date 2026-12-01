@@ -1,0 +1,480 @@
+# DECISIONES TÉCNICAS — CARRO_DATA_VE 📋
+
+**Versión:** 1.0  
+**Fecha de creación:** 2026-12-01  
+**Estado:** En ejecución - Fase 1 (Documentación)  
+**Propietario:** Maryen Digital  
+**Ingeniero/Auditor:** Qwen3.8  
+**Documentos relacionados:** `docs/PLAN.md`, `docs/ARQUITECTURA.md`, `docs/CONTRATO-DATOS.md`, `docs/REGLAS-CALIDAD.md`
+
+---
+
+## 1. PROPÓSITO DE ESTE DOCUMENTO
+
+Este archivo es la **memoria de decisiones** del proyecto. No describe el sistema: describe **por qué** el sistema es como es.
+
+Su función es triple:
+
+1. **Trazabilidad.** Cualquier persona (o IA) que retome el proyecto en el futuro entiende no solo *qué* se hizo, sino *por qué*.
+2. **Justificación.** Los números de calidad de las fichas (R01-R14), los umbrales y el contrato de datos no son arbitrarios: cada uno tiene una razón documentada y una fecha.
+3. **Control de cambios.** Cuando una decisión se revisa (por ejemplo, si cambian los umbrales de R10 o se añade un endpoint), queda registrada la versión anterior y la nueva, con el impacto.
+
+> **Regla del proyecto:** ninguna decisión técnica se aplica sin pasar por aquí primero.
+
+**Verificación de coherencia:** antes de cada commit, ejecutar `python scripts\verificar_coherencia.py`. El script comprueba que los 5 documentos de la Fase 1 sean coherentes entre sí (referencias cruzadas, IDs de decisión y de regla, versiones, constantes críticas y campos del contrato contra el esquema D1) y devuelve código de salida `1` si algo no cuadra, para que el commit no se haga con la documentación rota.
+
+---
+
+## 2. CUÁNDO REGISTRAR UNA DECISIÓN
+
+Se registra una entrada **obligatoriamente** cuando ocurre cualquiera de estos casos:
+
+| Caso | Ejemplo |
+|---|---|
+| Se elige una tecnología o un servicio | Usar GitHub Actions en vez de Render |
+| Se fija un umbral o parámetro de negocio | R10 entre $1.000 y $500.000 |
+| Se cambia un contrato de datos | Añadir un campo a `latest.json` |
+| Se añade, cambia o retira una regla de calidad | R09 pasa de ADVERTENCIA a ERROR |
+| Se altera el esquema de la base de datos | Nueva tabla `ventas_reales` |
+| Se descarta una alternativa viable | No usar el subdominio `r2.dev` |
+| Se acepta un riesgo técnico | Cron caído silencioso |
+
+**No** se registra: detalles de implementación que no cambian el comportamiento observable, ni correcciones de typos, ni decisiones provisionales que se revierten en la misma sesión (esas se anotan como "descartada" dentro de la entrada original).
+
+---
+
+## 3. FORMATO DE UNA ENTRADA
+
+Cada entrada tiene bloques fijos, siempre en el mismo orden:
+
+| Bloque | Qué responde |
+|---|---|
+| **ID** | Identificador estable (`D-001`, `D-002`…). Nunca se reutiliza ni se renumera. |
+| **Fecha** | Fecha de aprobación de la decisión (VET). |
+| **Contexto** | Qué problema o pregunta la_originó. |
+| **Opciones** | Alternativas consideradas, numeradas. |
+| **Decisión** | Opción elegida. |
+| **Justificación** | Por qué esa y no otra. Con datos cuando existen. |
+| **Consecuencias** | Qué habilita y qué cuesta. Riesgos aceptados. |
+| **Versión afectada** | Qué documento o artefacto cambia con esta decisión. |
+
+---
+
+## 4. ÍNDICE DE DECISIONES
+
+| ID | Decisión | Fecha | Versión afectada |
+|---|---|---|---|
+| D-001 | Dos buckets R2 separados (privado y público) | 2026-12-01 | ARQUITECTURA.md v1 |
+| D-002 | GitHub Actions como único disparador; Render fuera del MVP | 2026-12-01 | ARQUITECTURA.md v1 |
+| D-003 | Repositorio privado para el pipeline | 2026-12-01 | ARQUITECTURA.md v1 |
+| D-004 | Separar "guardar" de "publicar" | 2026-12-01 | ARQUITECTURA.md v1, PLAN.md v1.0 |
+| D-005 | Separación en capas Bronze / Silver / Gold (R2 / D1 / JSON) | 2026-12-01 | PLAN.md v1.0 |
+| D-006 | Solo `/catalog` y `/sale-prices` en el MVP | 2026-12-01 | PLAN.md v1.0 |
+| D-007 | Cron diario a las 02:30 VET con zona `America/Caracas` | 2026-12-01 | ARQUITECTURA.md v1 |
+| D-008 | UptimeRobot solo como alerta, no como disparador | 2026-12-01 | ARQUITECTURA.md v1 |
+| D-009 | Dominio propio `datosve.maryendigital.com` en vez de `r2.dev` | 2026-12-01 | CONTRATO-DATOS.md v1 |
+| D-010 | Contrato de datos v1 con evolución aditiva y 3 JSON públicos | 2026-12-01 | CONTRATO-DATOS.md v1 |
+| D-011 | CORS limitado al dominio `maryendigital.com` | 2026-12-01 | CONTRATO-DATOS.md v1 |
+| D-012 | Reglas de calidad en dos niveles: ERROR / ADVERTENCIA | 2026-12-01 | REGLAS-CALIDAD.md v1 (`rules_v1`) |
+| D-013 | R03: año válido en el rango [1900 … año actual + 1] | 2026-12-01 | REGLAS-CALIDAD.md v1 (`rules_v1`) |
+| D-014 | R09: versión "sucia" clasificada como ERROR | 2026-12-01 | REGLAS-CALIDAD.md v1 (`rules_v1`) |
+| D-015 | R10: umbrales de precio [$1.000 … $500.000] | 2026-12-01 | REGLAS-CALIDAD.md v1 (`rules_v1`) |
+| D-016 | R07 valida presencia y formato de imagen, sin descargarla | 2026-12-01 | REGLAS-CALIDAD.md v1 (`rules_v1`) |
+| D-017 | Mediana de pedido acotada + mediana de cierre del testigo externo | 2026-12-01 | CONTRATO-DATOS.md v1 |
+| D-018 | Desaparecidos separados en vendidos confirmados y retirados | 2026-12-01 | PLAN.md v1.0, CONTRATO-DATOS.md v1 |
+| D-019 | Tabla de presencia en vez de detalle diario completo en D1 | 2026-12-01 | Esquema D1 v1 |
+| D-020 | Tabla `cambios_precio` activa desde el día 1 | 2026-12-01 | Esquema D1 v1 |
+| D-021 | Modelos vigilados en configuración, no en el esquema | 2026-12-01 | ARQUITECTURA.md v1 |
+| D-022 | Archivado acumulado del feed `/sale-prices` | 2026-12-01 | Esquema D1 v1 |
+| D-023 | D1 vía API REST HTTP con token de permisos mínimos y escrituras por lotes | 2026-12-01 | ARQUITECTURA.md v1 |
+| D-024 | Idempotencia por fecha; los días fallidos no generan reporte | 2026-12-01 | PLAN.md v1.0 |
+| D-025 | Web sin backend: consumo por `fetch()` de JSON públicos | 2026-12-01 | PLAN.md v1.0 |
+| D-026 | Caché de extracción solo en desarrollo local | 2026-11-30 | ARQUITECTURA.md v1.1 |
+| D-027 | Coincidencia de modelo por igualdad normalizada, con alias explícitos | 2026-11-30 | ARQUITECTURA.md v1.1, REGLAS-CALIDAD.md v1.1 |
+
+---
+
+## 5. DECISIONES
+
+### D-001: Usar dos buckets R2 separados (privado y público)
+**Fecha:** 2026-12-01  
+**Contexto:** Cloudflare R2 no tiene permisos por objeto. Al conectar un bucket a un dominio público, **todo** su contenido queda expuesto. El pipeline necesita guardar snapshots crudos (que nunca deben ser públicos) y, a la vez, servir JSON al público.  
+**Opciones:**  
+1. Un solo bucket con todos los archivos (crudos + JSON públicos)  
+2. Dos buckets: `conduce-raw` (privado) y `conduce-publico` (público)  
+**Decisión:** Opción 2  
+**Justificación:** Los snapshots crudos no deben ser públicos. La separación garantiza seguridad sin complejidad adicional: ambos buckets caben en los 10 GB gratuitos de R2.  
+**Consecuencias:** Es necesario crear dos buckets en Cloudflare. El workflow escribe en ambos, con credenciales scopeadas a escritura. La web nunca puede leer `conduce-raw`.  
+**Versión afectada:** ARQUITECTURA.md v1
+
+---
+
+### D-002: GitHub Actions como único disparador; Render fuera del MVP
+**Fecha:** 2026-12-01  
+**Contexto:** La visión original contemplaba Render para la ejecución programada. El plan gratuito de Render cubre web services, no cron jobs, y las instancias gratuitas se duermen a los 15 minutos sin tráfico.  
+**Opciones:**  
+1. Render como scheduler + GitHub Actions como backup  
+2. GitHub Actions como único disparador, Render fuera del MVP  
+**Decisión:** Opción 2  
+**Justificación:** Un job que corre 1 vez cada 24 horas y dura ~2 minutos encaja perfectamente en Actions (~60 min/mes frente a los 2.000 disponibles). Eliminar Render reduce piezas móviles y, por tanto, puntos de fallo.  
+**Consecuencias:** Menos piezas móviles, menos coste operativo y menos mantenimiento. Render queda disponible para una API futura si el proyecto lo requiere. UptimeRobot asume su rol natural: vigilar y avisar, no disparar.  
+**Versión afectada:** ARQUITECTURA.md v1
+
+---
+
+### D-003: Repositorio privado para el pipeline
+**Fecha:** 2026-12-01  
+**Contexto:** GitHub Actions desactiva automáticamente los cron en repositorios públicos tras 60 días sin actividad. El pipeline debe correr todos los días sin mantenimiento.  
+**Opciones:**  
+1. Repositorio público con workflow keepalive  
+2. Repositorio privado  
+**Decisión:** Opción 2  
+**Justificación:** La auto-desactivación por inactividad afecta **solo** a repos públicos. En privado, el límite de 2.000 min/mes es más que suficiente (~60 min/mes estimados) y los secretos no requieren ningún mecanismo extra de rotación.  
+**Consecuencias:** El código del pipeline no es público. Esto es aceptable: el valor del proyecto está en los datos publicados, no en el código. Requiere plan de GitHub con Actions habilitadas para el repo.  
+**Versión afectada:** ARQUITECTURA.md v1
+
+---
+
+### D-004: Separar "guardar" de "publicar"
+**Fecha:** 2026-12-01  
+**Contexto:** La web en Cloudflare Pages consume datos que cambian cada 24 horas. Rediseployar la página cada día sería frágil y caro en mantenimiento.  
+**Opciones:**  
+1. La web lee directamente de D1  
+2. El pipeline escribe en almacenamiento y publica JSON; la web solo lee  
+**Decisión:** Opción 2  
+**Justificación:** Separar el almacenamiento del mecanismo de publicación permite que la web se despliegue **una vez** y lea siempre datos frescos. Además habilita el reprocesamiento: si mañana cambian las reglas de calidad, el histórico se recalcula desde los crudos sin volver a tocar la API.  
+**Consecuencias:** La web nunca se redespliega por una corrida diaria. Cada corrida escribe tres archivos JSON que son la única superficie pública de datos.  
+**Versión afectada:** ARQUITECTURA.md v1, PLAN.md v1.0
+
+---
+
+### D-005: Separación en capas Bronze / Silver / Gold (R2 / D1 / JSON)
+**Fecha:** 2026-12-01  
+**Contexto:** Se separan dos responsabilidades distintas: conservar la verdad original de la API y publicar métricas calculadas. Mezclarlas impide auditar y reprocesar.  
+**Opciones:**  
+1. Almacenar todo en un único almacén  
+2. Bronze (crudos en R2) → Silver (validados) → Gold (métricas y JSON públicos)  
+**Decisión:** Opción 2  
+**Justificación:** Es el modelo de capas estándar en ingeniería de datos y encaja con los límites gratuitos: R2 para volumen (10 GB, <1 GB/año estimado) y D1 para consultas SQL (500 MB por DB, pocos MB/año).  
+**Consecuencias:** Cada capa tiene su propósito y su repositorio. El crudo es inmutable; los cambios de reglas se aplican reprocesando.  
+**Versión afectada:** PLAN.md v1.0
+
+---
+
+### D-006: Solo `/catalog` y `/sale-prices` en el MVP
+**Fecha:** 2026-12-01  
+**Contexto:** El extractor original del usuario también consultaba `/referrals/cars`, `/referrals/ticker` y las fichas individuales `/landing/listing/{slug}`. Cada endpoint adicional multiplica peticiones contra un límite de tasa.  
+**Opciones:**  
+1. Extraer las 5 fuentes desde el día 1  
+2. Limitar el MVP a `/catalog` + `/sale-prices` (2 peticiones/día)  
+**Decisión:** Opción 2  
+**Justificación:** Dos peticiones diarias están muy por debajo de cualquier límite razonable y cubren el 100% de las métricas acordadas: total, calidad, precios, presencia y movimiento. Las fuentes restantes son un **plus** de contenido, no un requisito.  
+**Consecuencias:** `/referrals/cars`, `/referrals/ticker` y las fichas individuales quedan para la v2 (roadmap). El MVP no se arriesga a agotar la rate limit ni a una ralentización por scraping masivo.  
+**Versión afectada:** PLAN.md v1.0
+
+---
+
+### D-007: Cron diario a las 02:30 VET con zona `America/Caracas`
+**Fecha:** 2026-12-01  
+**Contexto:** Hay que fijar el momento de corte del "día" del reporte. GitHub Actions ejecuta los cron se encola masivamente al inicio de hora.  
+**Opciones:**  
+1. `0 6 * * *` UTC (minuto :00)  
+2. `30 6 * * *` UTC equivalente a 02:30 VET, con zona `America/Caracas` declarada  
+**Decisión:** Opción 2  
+**Justificación:** El corte en hora venezolana hace que la fecha del reporte tenga sentido local para el usuario y para el público. El minuto :30 evita el pico de carga de GitHub al inicio de hora, lo que reduce el riesgo de retraso o cancelación del job. Declarar la zona IANA en el cron evita tener que recalcular el offset cada vez que Venezuela cambie de horario.  
+**Consecuencias:** El job arranca a las 06:30 UTC. La fecha del reporte se calcula en VET (UTC-4), no en UTC, para evitar que un job de madrugada caiga en el día equivocado.  
+**Versión afectada:** ARQUITECTURA.md v1
+
+---
+
+### D-008: UptimeRobot solo como alerta, no como disparador
+**Fecha:** 2026-12-01  
+**Contexto:** UptimeRobot puede disparar acciones (webhooks) cuando detecta un cambio en la URL vigilada. La visión original lo mencionaba dentro del flujo de ejecución.  
+**Opciones:**  
+1. UptimeRobot dispara la corrida y vigila el resultado  
+2. UptimeRobot solo vigila `health.json` y avisa cuando aparece `"fallo"`  
+**Decisión:** Opción 2  
+**Justificación:** Un watchdog que además dispara puede provocar corridas duplicadas o en cadena. Con un solo disparador (D-002) el sistema tiene una única fuente de verdad sobre *cuándo* se ejecuta el pipeline. El monitor de tipo *keyword* está incluido en el plan gratuito y revisa cada 5 minutos.  
+**Consecuencias:** Cada corrida escribe `health.json`, incluso si falla. Si el cron de GitHub no llegara a dispararse, nadie escribiría ese archivo: ese riesgo residual queda documentado en el PLAN (mitigación futura: heartbeat externo).  
+**Versión afectada:** ARQUITECTURA.md v1
+
+---
+
+### D-009: Dominio propio `datosve.maryendigital.com` en vez de `r2.dev`
+**Fecha:** 2026-12-01  
+**Contexto:** Los buckets de R2 se pueden servir con el subdominio `r2.dev` o con un dominio propio conectado desde el dashboard.  
+**Opciones:**  
+1. `https://<bucket>.r2.dev/publico/latest.json`  
+2. `https://datosve.maryendigital.com/publico/latest.json`  
+**Decisión:** Opción 2  
+**Justificación:** El subdominio `r2.dev` tiene límite de tasa y **no está pensado para producción**. Con un dominio propio se controla el CORS, se evita depender de una URL que puede cambiar y la URL pública es presentable en el contenido de la web.  
+**Consecuencias:** Requiere crear el bucket, conectar el dominio en el dashboard de R2 y activar CORS para el origen `maryendigital.com`. El dominio es un dato de configuración, no un secreto.  
+**Versión afectada:** CONTRATO-DATOS.md v1
+
+---
+
+### D-010: Contrato de datos v1 con evolución aditiva y 3 JSON públicos
+**Fecha:** 2026-12-01  
+**Contexto:** La web necesita consumir métricas del día, la serie histórica y el estado de salud del pipeline. Faltaba definir el contrato exacto.  
+**Opciones:**  
+1. Un único archivo `datos.json` con todo  
+2. Tres archivos: `latest.json`, `history.json`, `health.json`  
+**Decisión:** Opción 2  
+**Justificación:** Cada archivo tiene un consumidor y una frecuencia distintos: `latest.json` (web, cada corrida), `history.json` (gráficas, cada corrida, ~200 KB/año) y `health.json` (monitor, cada corrida incluso fallida). Separarlos permite que el vigilante lea un archivo diminuto y que la web no descargue la serie completa.  
+**Reglas del contrato:**  
+- **Evolución aditiva:** se pueden añadir campos nuevos; nunca renombrar ni eliminar dentro de v1. La web ignora campos desconocidos.  
+- Conteos: enteros ≥ 0, nunca nulos. Medianas: número en USD o `null` si no hay datos.  
+- Fechas de día en hora venezolana (`AAAA-MM-DD`); instantes en UTC con sufijo `Z`.  
+- El bloque `movimiento` es `null` solo el primer día (no existe "ayer" contra el que comparar).  
+
+**Consecuencias:** `latest.json` tiene 6 bloques: `meta`, `mercado`, `movimiento`, `cambios_precio`, `modelos`, `calidad`. Invariantes verificables por la web: `total_vehiculos = sin_errores + con_errores` y `desaparecidos = desaparecidos_vendidos + desaparecidos_retirados`. Si `history.json` crece, se divide por año (`history-2027.json`) sin romper el contrato.  
+**Versión afectada:** CONTRATO-DATOS.md v1
+
+---
+
+### D-011: CORS limitado al dominio `maryendigital.com`
+**Fecha:** 2026-12-01  
+**Contexto:** Los JSON se sirven desde `datosve.maryendigital.com` y se consumen desde `maryendigital.com`. Son dominios distintos, así que el navegador aplica CORS.  
+**Opciones:**  
+1. CORS abierto (`*`) por simplicidad  
+2. CORS con origen permitido explícito `maryendigital.com`  
+**Decisión:** Opción 2  
+**Justificación:** Los JSON son públicos por diseño, pero un CORS abierto permite que cualquier sitio los use como proxy. Limitar el origen a los dominios propios mantiene el control sin afectar a la web.  
+**Consecuencias:** Si en el futuro la web se sirve en otro dominio (por ejemplo `www.maryendigital.com`), hay que añadir ese origen a la política CORS del bucket.  
+**Versión afectada:** CONTRATO-DATOS.md v1
+
+---
+
+### D-012: Reglas de calidad en dos niveles: ERROR / ADVERTENCIA
+**Fecha:** 2026-12-01  
+**Contexto:** El binario que el usuario quiere publicar ("fichas sin errores" vs "fichas con errores") se oscurece si las validaciones mezclan datos imposibles con datos simplemente faltantes.  
+**Opciones:**  
+1. Un solo nivel: error / sin error  
+2. Dos niveles: ERROR (dato imposible o corrupto) y ADVERTENCIA (dato faltante o sospechoso)  
+**Decisión:** Opción 2  
+**Justificación:** Con dos niveles, el binario público sigue siendo claro y el desglose por regla aporta valor sin contaminarlo. Un vehículo con 3 errores cuenta **una sola vez** en "fichas con error"; "sin errores" incluye a los que solo tienen advertencias.  
+**Consecuencias:** El reporte publica `sin_errores`, `con_errores` y `con_advertencias` (subconjunto de `sin_errores`). El desglose por regla se guarda aparte en la tabla `reglas_diarias`. El catálogo completo queda congelado como `rules_v1`.  
+**Versión afectada:** REGLAS-CALIDAD.md v1 (`rules_v1`)
+
+---
+
+### D-013: R03: año válido en el rango [1900 … año actual + 1]
+**Fecha:** 2026-12-01  
+**Contexto:** Se observaron años imposibles en el catálogo real, por ejemplo un Chevrolet Silverado con año `"1415"` (id 10775). El límite superior debe tolerar los "modelos adelantados" comunes en Venezuela.  
+**Opciones:**  
+1. Rango [1990 … año actual]  
+2. Rango [1900 … año actual + 1]  
+**Decisión:** Opción 2  
+**Justificación:** Un piso de 1900 es holgado pero seguro (no hay vehículos de producción en Venezuela anteriores a esa fecha). El techo de año actual + 1 (hoy 2027) absorbe el patrón local de publicar el próximo modelo antes de que esté disponible.  
+**Consecuencias:** El techo es dinámico: se calcula con la fecha de ejecución, no como constante fija, para no quedar obsoleto en el futuro. Un año no numérico o fuera del rango es ERROR.  
+**Versión afectada:** REGLAS-CALIDAD.md v1 (`rules_v1`)
+
+---
+
+### D-014: R09: versión "sucia" clasificada como ERROR
+**Fecha:** 2026-12-01  
+**Contexto:** Algunas fichas traen en `version` texto que no describe una versión: por ejemplo `"#toyotakavak #barquisimeto"` (Hilux id 11550) o `"2025!"` (Baleno id 10738).  
+**Opciones:**  
+1. ADVERTENCIA (dato sospechoso)  
+2. ERROR (contenido corrupto visible en la ficha)  
+**Decisión:** Opción 2  
+**Justificación:** Un hashtag o un texto de promoción en el campo de versión es contenido corrupto, no un dato ausente: el campo existe pero no cumple su función. Es visible para el usuario final en la ficha, por lo que degrada la calidad real del dato.  
+**Consecuencias:** La versión vacía (R08) sigue siendo ADVERTENCIA; solo el contenido basura es ERROR. La diferencia importa para la interpretación del reporte: "sin errores" sigue incluyendo fichas con versión vacía.  
+**Versión afectada:** REGLAS-CALIDAD.md v1 (`rules_v1`)
+
+---
+
+### D-015: R10: umbrales de precio [$1.000 … $500.000]
+**Fecha:** 2026-12-01  
+**Contexto:** La propuesta inicial era $100 … $500.000. El usuario señaló que ConduceApp incluye **alquileres de vehículos** con precios cercanos a $100, que no son vehículos en venta.  
+**Opciones:**  
+1. Umbrales $100 … $500.000  
+2. Umbrales $1.000 … $500.000  
+**Decisión:** Opción 2  
+**Justificación:** El piso de $1.000 separa los precios de alquiler de los de venta sin descartar vehículos legítimos de bajo precio (los más baratos del catálogo rondan los $1.500-$2.000). El techo de $500.000 deja fuera vehículos de lujo o errores de tipeo por un orden de magnitud.  
+**Consecuencias:** Los alquileres de ~$100 quedan marcados como atípicos por R10 (ADVERTENCIA), no como error, y **quedan excluidos del cálculo de la mediana** (ver D-017). La distribución real de precios se recalibrará con datos de varias corridas antes de fijar una v2 de las reglas.  
+**Versión afectada:** REGLAS-CALIDAD.md v1 (`rules_v1`)
+
+---
+
+### D-016: R07 valida presencia y formato de imagen, sin descargarla
+**Fecha:** 2026-12-01  
+**Contexto:** Una regla más fuerte sería descargar cada imagen del catálogo para verificar que exista realmente.  
+**Opciones:**  
+1. Verificar cada imagen descargándola  
+2. Validar solo que el campo exista y tenga forma de URL  
+**Decisión:** Opción 2  
+**Justificación:** Descargar ~3.650 imágenes diarias son 3.650 peticiones contra un límite de 200 por ventana: el costo no compensa el beneficio en el MVP. La validación de que la URL *responde* es una mejora futura, no una necesidad.  
+**Consecuencias:** R07 es ERROR (sin imagen no hay ficha publicable). La verificación efectiva de imágenes queda en el roadmap de validación adicional.  
+**Versión afectada:** REGLAS-CALIDAD.md v1 (`rules_v1`)
+
+---
+
+### D-017: Mediana de pedido acotada + mediana de cierre del testigo externo
+**Fecha:** 2026-12-01  
+**Contexto:** El precio pedido incluye alquileres y valores atípicos, que distorsionarían cualquier mediana. Además, el precio pedido no es lo que el mercado realmente paga.  
+**Opciones:**  
+1. Mediana sobre todos los precios del catálogo  
+2. Mediana solo sobre precios en [$1.000 … $500.000], más la mediana de cierre real del feed `/sale-prices`  
+**Decisión:** Opción 2  
+**Justificación:** Acotar el rango de la mediana hace el número comparable con el resto de la serie. Publicar además la mediana de cierre real (hoy: $15.900 sobre 470 ventas) permite un contenido de alto valor: la diferencia entre lo que se **pide** y lo que se **paga** en el mercado venezolano.  
+**Consecuencias:** El contrato publica `mediana_pedido_usd`, `mediana_cierre_usd` y el objeto `rango_mediana` con los umbrales usados, para que la web pueda declarar el criterio. La mediana de cierre puede ser `null` si el feed no trae ventas ese día.  
+**Versión afectada:** CONTRATO-DATOS.md v1
+
+---
+
+### D-018: Desaparecidos separados en vendidos confirmados y retirados
+**Fecha:** 2026-12-01  
+**Contexto:** "Desaparecidos del catálogo" mezcla dos realidades de negocio: vehículos vendidos (ya no están porque se vendieron) y vehículos retirados por el vendedor (ya no están porque nadie los compró).  
+**Opciones:**  
+1. Un solo contador `desaparecidos`  
+2. Dos contadores: `desaparecidos_vendidos` (confirmado contra `/sale-prices`) y `desaparecidos_retirados`  
+**Decisión:** Opción 2  
+**Justificación:** "Se vendieron X Corollas esta semana" es contenido de mercado accionable; "desaparecieron X" es ambiguo y mezcla dos señales opuestas. Como el MVP ya incluye `/sale-prices`, el cruce por `slug` es barato y añade valor real al reporte.  
+**Consecuencias:** Invariante del contrato: `desaparecidos = desaparecidos_vendidos + desaparecidos_retirados`. El cruce de slug entre catálogo y ventas es la fuente de la clasificación.  
+**Versión afectada:** PLAN.md v1.0, CONTRATO-DATOS.md v1
+
+---
+
+### D-019: Tabla de presencia en vez de detalle diario completo en D1
+**Fecha:** 2026-12-01  
+**Contexto:** Para calcular "nuevos vs. ayer" y "desaparecidos vs. ayer" hay dos caminos: guardar el detalle de cada vehículo cada día, o mantener un índice de presencia con primera y última vista.  
+**Opciones:**  
+1. Detalle completo diario en D1 (~1,3M filas/año)  
+2. Tabla `vehiculos_vistos` con `primera_vista` y `ultima_vista` (1 fila por vehículo visto alguna vez)  
+**Decisión:** Opción 2  
+**Justificación:** La opción 1 llenaría una base de datos gratuita (500 MB) en 1-2 años y multiplicaría las escrituras. La opción 2 responde exactamente a las métricas acordadas, ocupa pocos MB en años y además habilita una métrica futura: días en mercado. El detalle completo queda disponible en los crudos de R2.  
+**Consecuencias:** `nuevos` = primera vista hoy. `desaparecidos` = última vista ayer y ausente hoy. El histórico detallado se reconstruye desde R2 cuando se necesite.  
+**Versión afectada:** Esquema D1 v1
+
+---
+
+### D-020: Tabla `cambios_precio` activa desde el día 1
+**Fecha:** 2026-12-01  
+**Contexto:** Los cambios de precio respecto a la última vista permiten contenido tipo "bajadas de precio de la semana". La tabla fue propuesta como opcional.  
+**Opciones:**  
+1. Activarla desde el día 1  
+2. Dejarla para una versión posterior  
+**Decisión:** Opción 1  
+**Justificación:** El costo es marginal: solo escribe una fila cuando el precio cambia frente al último valor conocido (que ya está en `vehiculos_vistos`). Una vez que exista el histórico, saber "qué bajó de precio" es una pregunta que solo se puede responder con los datos acumulados desde el primer día.  
+**Consecuencias:** Se registra el evento solo cuando hay cambio real (PK: `id_vehiculo` + `fecha`), con `precio_anterior`, `precio_nuevo` y `delta_pct`. El reporte publica `total`, `bajadas` y `subidas`.  
+**Versión afectada:** Esquema D1 v1
+
+---
+
+### D-021: Modelos vigilados en configuración, no en el esquema
+**Fecha:** 2026-12-01  
+**Contexto:** El usuario pidió seguimiento específico de Toyota Corolla y Toyota 4Runner. La definición de "modelos vigilados" podría vivir en el esquema de base de datos o en un archivo de configuración.  
+**Opciones:**  
+1. Tabla o columna fija en D1 con los modelos vigilados  
+2. Lista en `config.py`  
+**Decisión:** Opción 2  
+**Justificación:** La lista es un parámetro de negocio, no una estructura de datos. En configuración, añadir un modelo mañana es cambiar una constante, sin migración SQL ni versión de esquema. La tabla `metricas_modelo` está preparada con PK por fecha + marca + modelo.  
+**Consecuencias:** `metricas_modelo` es genérica: admite cualquier cantidad de modelos vigilados. Un modelo puede tener distinta granularidad de coincidencia (marca + modelo exacto vs. con substring), lo que se define en configuración.  
+**Versión afectada:** ARQUITECTURA.md v1
+
+---
+
+### D-022: Archivado acumulado del feed `/sale-prices`
+**Fecha:** 2026-12-01  
+**Contexto:** El feed de precios de cierre tiene una **ventana móvil** (hoy: 2026-06-01 → 2026-11-28). Lo que sale de la ventana desaparecería si solo se guardara el snapshot del día.  
+**Opciones:**  
+1. Guardar cada día solo el snapshot del feed  
+2. Archivar cada venta de forma acumulativa en la tabla `ventas_reales`  
+**Decisión:** Opción 2  
+**Justificación:** El snapshot diario es inmutable pero parcial. La tabla `ventas_reales` (PK: `slug`) acumula cada venta con precio, fecha, km, marca, modelo, versión, año y tipo: es el dataset permanente de cierres reales aunque el feed rote. Crece ~1.000 filas/año.  
+**Consecuencias:** El feed se archiva **verbatim** (sin aplicar reglas de calidad): sus anomalías —un Lancer con mínimo $70, una Tucson con 1.400.000 km— se filtran al analizar, no al capturar. Las reglas propias del feed de ventas quedan para una v2 de las reglas. El feed **no trae `id`**: la llave es el `slug`.  
+**Versión afectada:** Esquema D1 v1
+
+---
+
+### D-023: D1 vía API REST HTTP con token de permisos mínimos y escrituras por lotes
+**Fecha:** 2026-12-01  
+**Contexto:** Cloudflare D1 no ofrece un driver nativo de Python equivalente al de SQLite. La alternativa es `wrangler` desde la línea de comandos.  
+**Opciones:**  
+1. Ejecutar `wrangler d1 execute` como subproceso  
+2. Llamar a la API REST de D1 por HTTP  
+**Decisión:** Opción 2  
+**Justificación:** La API HTTP con un token de permisos mínimos es más controlable y portable que depender de un binario de Node en el runner. Permite además enviar loteas: escribir fila por fila serían ~3.700 llamadas HTTP por corrida, impracticable.  
+**Consecuencias:** Se requiere `CF_API_TOKEN` con permiso de edición sobre D1 y `CF_D1_DATABASE_ID`, ambos como Secrets de GitHub. Las escrituras van por lotes. El token nunca se expone en el repo ni en la web.  
+**Versión afectada:** ARQUITECTURA.md v1
+
+---
+
+### D-024: Idempotencia por fecha; los días fallidos no generan reporte
+**Fecha:** 2026-12-01  
+**Contexto:** Un job puede reejecutarse (botón manual, reintento del scheduler, error de red). Y una corrida puede fallar a medio camino.  
+**Opciones:**  
+1. Cada corrida inserta filas nuevas  
+2. La fecha de reporte (VET) es única: reejecutar el mismo día reemplaza; los fallos no generan reporte  
+**Decisión:** Opción 2  
+**Justificación:** Con la fecha como clave, reejecutar el mismo día es seguro. Y si la extracción falla, la corrida queda registrada como "fallo" **sin tocar** presencia ni reporte: el histórico nunca se contamina con ceros falsos. El hueco en la serie es visible y honesto.  
+**Consecuencias:** La tabla `corridas` guarda el historial de todas las ejecuciones (incluidas fallidas) para auditoría, mientras que `reporte_diario` solo tiene días exitosos. Si ayer falló, el reporte compara contra el **último día exitoso** y lo declara en `fecha_comparacion`. La web muestra aviso de datos desactualizados si `fecha_reporte` tiene más de 48 horas.  
+**Versión afectada:** PLAN.md v1.0
+
+---
+
+### D-025: Web sin backend: consumo por `fetch()` de JSON públicos
+**Fecha:** 2026-12-01  
+**Contexto:** La web es estática y vive en Cloudflare Pages. Debe mostrar el reporte del día sin depender de un servidor de aplicación.  
+**Opciones:**  
+1. Backend en Render que consulta D1 y sirve la API  
+2. La página hace `fetch()` directo a los JSON públicos de R2  
+**Decisión:** Opción 2  
+**Justificación:** Elimina el backend del MVP: menos piezas, menos coste, menos modos de fallo. La web queda como una página estática que lee datos frescos sin redeploy.  
+**Consecuencias:** La página debe manejar el caso "sin datos todavía" y el de "datos desactualizados" (regla de honestidad visual: si `fecha_reporte` supera las 48 horas, se avisa en vez de fingir frescura). El selector ES/EN actual queda intacto; el reporte se muestra en español por ahora, con el bilingüe en el roadmap. `history.json` alimentará las gráficas de tendencias cuando llegue la fase estética.  
+**Versión afectada:** PLAN.md v1.0
+
+### D-026: Caché de extracción solo en desarrollo local
+**Fecha:** 2026-11-30  
+**Contexto:** El extractor original del usuario guardaba las respuestas en disco con TTL (6 h para listados, 24 h para fichas) para poder reanudar una corrida interrumpida sin volver a gastar peticiones. La decisión pendiente era si esa caché debía existir también en el runner de GitHub Actions.  
+**Opciones:**  
+1. Caché activa en local y en GitHub Actions  
+2. Caché activa solo en desarrollo local, desactivada en CI  
+3. Sin caché en ningún entorno  
+**Decisión:** Opción 2  
+**Justificación:** En el cron diario solo interesa el dato fresco. Un archivo de caché en el runner añade estado en disco que confunde el diagnóstico de fallos: ante un valor raro, no se puede distinguir si es el dato de hoy o uno de hace seis horas. En local la caché sí es una ayuda real de productividad: permite depurar el parser sin gastar peticiones y reanudar una corrida interrumpida.  
+**Consecuencias:** `src/config.py` expone `cache_habilitada()`, que devuelve `False` en cuanto detecta `GITHUB_ACTIONS=true`, y se puede forzar con la variable de entorno `CACHE_HABILITADA=1|0`. El runner de producción nunca escribe en `data/`: cada corrida lee siempre la fuente vigente. `data/cache/` permanece en `.gitignore`.  
+**Versión afectada:** ARQUITECTURA.md v1.1, `src/config.py`
+
+### D-027: Coincidencia de modelo por igualdad normalizada, con alias explícitos
+**Fecha:** 2026-11-30  
+**Contexto:** Para el desglose de Toyota Corolla y Toyota 4Runner hay que decidir cómo se compara el campo `model` de la API con el modelo vigilado. La pregunta abierta (P-003) era si la coincidencia sería por igualdad exacta o por subcadena. La decisión se tomó **midiendo el catálogo real**, no por intuición.  
+**Opciones:**  
+1. Subcadena: `"corolla" in model` — más simple de escribir  
+2. Igualdad exacta: `model == "Corolla"`  
+3. Igualdad exactificada con lista de alias declarados a mano  
+**Decisión:** Opción 3  
+**Justificación:** Medido sobre los 3.963 vehículos del catálogo real, el campo `model` viene limpio (609 modelos distintos, ninguno vacío) y trae tres valores para los dos modelos vigilados: `Corolla` (292), `Corolla Cross` (111) y `4Runner` (308). La subcadena contaría **403** Corolla en lugar de **292**: los 111 `Corolla Cross` son un crossover distinto del sedán, así que el conteo quedaría inflado un **38%**. La igualdad es correcta, y los alias permiten admitir de forma explícita y auditable una variante si la fuente la introduce (por ejemplo `Corolla 1.8`), sin que el código tenga que subcadena nunca.  
+**Consecuencias:** La comparación se hace sobre texto normalizado (recortado, sin tildes, con espacios colapsados y en mayúsculas) porque la fuente no es uniforme: hay marcas en mayúsculas (JAC, BMW, MG, KTM) y 65 modelos con capitalización irregular (`frontier pro`, `320i`, `FJ Cruiser`). `Corolla Cross` queda **fuera** del conteo de Corolla y se cuenta como otro modelo. `src/config.py` expone `ModeloVigilado(marca, modelo, alias)`: añadir un alias es cambiar una constante. Un alias habilita **exactamente** esa forma, nunca una subcadena.  
+**Versión afectada:** ARQUITECTURA.md v1.1, REGLAS-CALIDAD.md v1.1, `src/config.py`, `src/utilidades.py`
+
+---
+
+## 6. DECISIONES PENDIENTES (ABIERTAS)
+
+Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sección 5 cuando se decidan.
+
+> **Actualización 2026-11-30:** P-003 quedó resuelta por la decisión D-027 (coincidencia por igualdad normalizada con alias explícitos), verificada contra el catálogo real.
+
+| ID provisional | Pregunta | Depende de | Impacto si se pospone |
+|---|---|---|---|
+| P-001 | ¿Reglas de calidad propias para el feed `/sale-prices` (v2 de `rules_v1`)? | D-022 | Las anomalías del feed (Lancer $70, Tucson 1.400.000 km) se filtran a mano al analizar |
+| P-002 | ¿Mitigación del cron caído en silencio (heartbeat externo)? | D-008, D-024 | Riesgo residual aceptado: un fallo que impide *ejecutar* el pipeline no genera alerta |
+| P-004 | ¿Qué ocurre con el backlog de días fallidos al reprocesar? | D-024 | Hoy no hay reprocesado; el hueco queda visible |
+| P-005 | ¿Se implementa validación efectiva de imágenes (descargar y verificar)? | D-016 | Afecta la detección de fichas publicables |
+
+---
+
+## 7. CONTROL DE VERSIONES DE ESTE DOCUMENTO
+
+| Versión | Fecha | Cambio | Autor |
+|---------|-------|--------|-------|
+| 1.0 | 2026-12-01 | Creación inicial: 25 decisiones (D-001 a D-025) y 5 pendientes | Qwen3.8 |
+| 1.1 | 2026-11-30 | Añadida D-026 (caché solo en local) al iniciar la Fase 2 | Qwen3.8 |
+| 1.2 | 2026-11-30 | Añadida D-027 (coincidencia de modelo por igualdad). P-003 resuelta | Qwen3.8 |
+
+---
+
+**Fin del documento DECISIONES.md**  
+**Próximo paso:** (diagrama detallado del pipeline, stack y flujo de datos), y en paralelo `docs/CONTRATO-DATOS.md` y `docs/REGLAS-CALIDAD.md`.

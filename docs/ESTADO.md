@@ -1,0 +1,113 @@
+# ESTADO DEL PROYECTO — CARRO_DATA_VE
+
+**Actualizado:** 2026-11-30  
+**Fase actual:** Fase 2 (implementación) — iniciada  
+**Fuente de las cifras:** mediciones propias sobre `https://conduceapp.com/api/v1/`
+
+---
+
+## 1 · Qué está hecho
+
+| Entregable | Estado | Validación |
+|---|---|---|
+| `docs/PLAN.md` | ✅ | 14 secciones, 704 líneas |
+| `docs/DECISIONES.md` | ✅ | 27 decisiones (D-001…D-027), versionado |
+| `docs/ARQUITECTURA.md` | ✅ | 18 secciones, esquema D1 campo por campo |
+| `docs/CONTRATO-DATOS.md` | ✅ | 56 campos del contrato v1 |
+| `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida |
+| `docs/TRAMPAS-DE-DATOS.md` | ✅ | 11 trampas medidas por nosotros |
+| `docs/ESTADO.md` (este) | ✅ | — |
+| `docs/PENDIENTE.md` | ✅ | — |
+| `README.md` | ✅ | punto de entrada |
+| `AGENTS.md` | ✅ | manual de arranque para cualquier IA |
+| `.gitignore` | ✅ | excluye `.venv`, `data/`, credenciales |
+| `src/config.py` | ✅ | `python src\config.py` → CONFIG OK |
+| `src/utilidades.py` | ✅ | `python src\utilidades.py` → UTILIDADES OK |
+| `scripts/verificar_coherencia.py` | ✅ | 50 comprobaciones, 0 fallos |
+
+**Fase 1 (documentación): CERRADA** y verificada automáticamente.
+
+---
+
+## 2 · Números medidos sobre la fuente real
+
+**Catálogo `/landing/catalog` — 3.963 vehículos, 30-nov-2026:**
+
+| Métrica | Valor |
+|---|---|
+| Vehículos en el catálogo | 3.963 |
+| Toyota | 1.701 |
+| Motos (`vehicle_type = motorcycle`) | 185 |
+| Distinto `model` | 609 (ninguno vacío) |
+| Distinto `brand` | 100 (22 con capitalización anómala) |
+| Precio mínimo / máximo | $0 / $370.000 |
+| Precios fraccionarios | 0 |
+| Fichas con **error** (≈) | **~46 (1,2%)** |
+| Fichas con **advertencia** | **~1.100 (27,5%)**, dominadas por versión vacía |
+| Grupos de gemelos | 230 (5,8%) |
+
+**Distribución de `model` en Toyota (top 8):** 4Runner 308 · Corolla 292 · Fortuner 197 ·
+Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
+
+**Feed `/landing/sale-prices` — 470 ventas, 167 modelos, 30-nov-2026:**
+
+| Métrica | Valor |
+|---|---|
+| Ventas en el feed | 470 |
+| Modelos distintos | 167 |
+| Modelos con "corolla" | Corolla 38 · Corolla Cross 10 |
+| Modelos con "runner" | 4Runner 27 |
+| `id` en el feed | **no viene** — la llave es `slug` |
+| Ventana observada | móvil (2026-06-01 → 2026-11-28) |
+
+**Cabeceras de la API:** `x-ratelimit-limit: 200`, `x-ratelimit-remaining: 199`.
+
+---
+
+## 3 · Cumplimiento de las reglas de calidad (línea base)
+
+| Regla | Afectados | % | Severidad |
+|---|---|---|---|
+| R01 identidad ausente | 0 | 0.00% | ERROR |
+| R02 identidad duplicada | 0 | 0.00% | ERROR |
+| R03 año imposible | 3 | 0.08% | ERROR |
+| R04 precio ≤ 0 | 35 | 0.88% | ERROR |
+| R05 marca o modelo ausente | 0 | 0.00% | ERROR |
+| R06 ciudad ausente | 8 | 0.20% | ERROR |
+| R07 imagen ausente | 0 | 0.00% | ERROR |
+| R08 versión ausente | 1.090 | 27.50% | ADVERTENCIA |
+| R09 versión sucia | 2 | 0.05% | ERROR |
+| R10 precio atípico | 61 | 1.54% | ADVERTENCIA |
+| R11 año del slug ≠ `year` | 8 | 0.20% | ADVERTENCIA |
+| R12 gemelos | 230 grupos | 5.80% | ADVERTENCIA |
+| R13 tipo desconocido | 0 | 0.00% | ADVERTENCIA |
+| R14 país ≠ Venezuela | 8 | 0.20% | ADVERTENCIA |
+
+*Sin solapamiento entre R03, R04, R06 y R14 en la medición base.*
+
+---
+
+## 4 · Decisiones vigentes (las que condicionan el código)
+
+| ID | Decisión | Efecto en el código |
+|---|---|---|
+| D-001 | Dos buckets R2 | `conduce-raw` privado / `conduce-publico` público |
+| D-004 | Separar guardar de publicar | La web nunca se redespliega |
+| D-007 | Cron `30 2 * * *` `America/Caracas` | 02:30 VET = 06:30 UTC |
+| D-012 | ERROR / ADVERTENCIA | El binario "con errores" no se altera |
+| D-015 | R10 en [$1.000 – $500.000] | `PRECIO_MIN` / `PRECIO_MAX` en config |
+| D-019 | Tabla de presencia | `vehiculos_vistos` en vez de detalle diario |
+| D-024 | Idempotencia por fecha | `fecha_reporte` VET es la clave |
+| D-025 | Web sin backend | `fetch()` a los JSON públicos |
+| D-026 | Caché solo local | `cache_habilitada()` desactiva en CI |
+| D-027 | Coincidencia por igualdad | `coincide_modelo()` nunca usa subcadena |
+
+---
+
+## 5 · Lo que NO está hecho
+
+Nada de la Fase 2 existe todavía. Ver `docs/PENDIENTE.md` para el desglose con el orden exacto
+de construcción y el criterio de aceptación de cada pieza.
+
+**El pipeline no extrae nada todavía.** No hay `src/main.py`, ni cliente HTTP, ni escritura en
+R2 o D1, ni publicación de JSON. Nada de esto está desplegado ni lo está.

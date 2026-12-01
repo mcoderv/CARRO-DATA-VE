@@ -1,0 +1,8 @@
+# Normaliza los finales de linea del repositorio a LF.
+# Evita diffs de "cambio de linea" entre Windows y Linux.
+* text=auto eol=lf
+
+*.md   text eol=lf
+*.py   text eol=lf
+*.yml  text eol=lf
+*.json text eol=lf

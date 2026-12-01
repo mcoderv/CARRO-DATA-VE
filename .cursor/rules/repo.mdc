@@ -1,0 +1,13 @@
+---
+description: Manual de trabajo del repositorio CARRO_DATA_VE
+alwaysApply: true
+---
+
+# Reglas del repositorio — CARRO_DATA_VE
+
+Este archivo es un shim. **No lo edites.**
+
+La instrucción real está en `AGENTS.md` en la raíz del repositorio. Léelo antes de tocar nada:
+define el protocolo de arranque, qué módulos existen y cuáles no, cómo se corre el pipeline y las
+reglas que no se rompen (español, crudo verbatim, idempotencia por fecha, contrato aditivo,
+secretos fuera del repo, decisiones registradas en docs/DECISIONES.md).

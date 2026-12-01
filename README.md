@@ -1,0 +1,111 @@
+# CARRO_DATA_VE 🚗📊
+
+Pipeline de ingeniería de datos para el monitoreo diario del mercado automotriz venezolano, extrayendo datos de ConduceApp.com.
+
+## Visión
+Generar un histórico confiable de precios, disponibilidad y calidad de fichas de vehículos en Venezuela, permitiendo análisis de tendencias, detección de anomalías y generación de contenido de mercado.
+
+## Stack Tecnológico (Capa Gratuita)
+- **Extracción:** Python 3.12 + GitHub Actions (cron diario a las 06:30 UTC / 02:30 VET)
+- **Almacenamiento Crudo (Bronze):** Cloudflare R2 (snapshots crudos inmutables diarios en bucket privado `conduce-raw`)
+- **Base de Datos Analítica (Silver/Gold):** Cloudflare D1 (métricas diarias, presencia de vehículos y ventas reales)
+- **Publicación:** JSON estáticos (`latest.json`, `history.json`, `health.json`) servidos vía Cloudflare R2 (bucket público `conduce-publico` conectado a `datosve.maryendigital.com`)
+- **Monitoreo:** UptimeRobot (alertas por keyword "fallo" en health.json cada 5 minutos)
+- **Web:** Cloudflare Pages (maryendigital.com) consumiendo los JSON públicos
+
+## Estructura del Proyecto
+```text
+CARRO_DATA_VE/
+├── README.md                 # Este archivo: punto de entrada del proyecto
+├── .gitignore                # Archivos excluidos de Git (.venv, data/, secrets)
+├── docs/                     # Memoria técnica y decisiones de arquitectura
+│   ├── PLAN.md               # Visión, objetivos, alcance y metodología
+│   ├── DECISIONES.md         # Log fechado de decisiones técnicas con justificación
+│   ├── ARQUITECTURA.md       # Diagrama del pipeline y flujo de datos
+│   ├── CONTRATO-DATOS.md     # Especificación v1 de latest/history/health.json
+│   └── REGLAS-CALIDAD.md     # Catálogo R01-R14 versión v1 con ejemplos reales
+├── src/                      # Código fuente del pipeline modular
+│   ├── __init__.py
+│   ├── config.py             # Constantes: endpoints, umbrales, modelos vigilados
+│   ├── utilidades.py         # Funciones puras compartidas (texto, números, modelos)
+│   ├── extracto/             # Cliente API con rate-limit + fuentes (catalog, sale-prices)
+│   ├── calidad/              # Reglas R01-R14 como funciones puras + evaluador
+│   ├── metricas/             # Agregados diarios + índice de presencia + cambios de precio
+│   ├── almacenamiento/       # Adapters para R2 (S3 API) y D1 (REST API)
+│   ├── publicacion/          # Generador de latest.json / history.json / health.json
+│   └── main.py               # Orquestador idempotente
+├── tests/                    # Pruebas unitarias y de integración
+├── data/                     # Snapshots crudos locales para desarrollo y pruebas
+├── scripts/                  # Scripts auxiliares (uno por tarea, no código de producción)
+│   └── verificar_coherencia.py  # Comprueba que los documentos de docs/ sean coherentes
+└── .github/workflows/
+    └── reporte-diario.yml    # Workflow: schedule 02:30 VET + workflow_dispatch
+```
+
+## Contrato de Datos (v1)
+La web consume tres archivos JSON desde `https://datosve.maryendigital.com/publico/`:
+
+| Archivo | Propósito | Actualización |
+|---------|-----------|---------------|
+| `latest.json` | Reporte completo del último día exitoso | Cada corrida exitosa |
+| `history.json` | Serie histórica diaria compacta | Cada corrida exitosa |
+| `health.json` | Estado del pipeline para monitoreo | Cada corrida (ok o fallo) |
+
+**Regla de evolución:** aditiva. Se pueden añadir campos nuevos; nunca renombrar ni eliminar dentro de v1. La web ignora campos desconocidos.
+
+## Métricas Diarias
+- Total de vehículos activos
+- Vehículos sin errores / con errores / con advertencias
+- Mediana de precio pedido (solo precios en [$1.000–$500.000])
+- Mediana de precio de cierre real (testigo externo)
+- Nuevos vs. desaparecidos (vendidos confirmados vs. retirados sin confirmar)
+- Cambios de precio (bajadas / subidas)
+- Desglose por modelo vigilado: Toyota Corolla y Toyota 4Runner
+
+## Reglas de Calidad (v1)
+14 reglas versionadas (R01–R14) con dos niveles: ERROR (dato imposible/corrupto) y ADVERTENCIA (dato faltante/sospechoso). Un vehículo con ≥1 ERROR cuenta una vez en "con errores". Las reglas se documentan en `docs/REGLAS-CALIDAD.md` y cada reporte guarda la `version_reglas` usada, permitiendo reprocesar el histórico desde los crudos en R2 si las reglas cambian.
+
+## Cómo Usar (Desarrollo Local)
+1. Clona el repositorio.
+2. Activa el entorno virtual: `.venv\Scripts\activate`
+3. Instala dependencias: `pip install boto3 requests tzdata`
+   (`tzdata` es necesario en Windows para que `zoneinfo` resuelva `America/Caracas`; sin él el pipeline usa un offset fijo UTC-4, que también es correcto.)
+4. Ejecuta el pipeline: `python -m src.main`
+5. Los snapshots crudos de prueba se guardan en `data/`.
+
+### Comandos de verificación
+```cmd
+python src\config.py
+```
+Imprime la configuración efectiva y la autoverifica (código de salida 1 si algo no cuadra).
+
+```cmd
+python src\utilidades.py
+```
+Ejecuta las funciones puras contra casos conocidos, incluido el que motiva la regla de coincidencia de modelos.
+
+```cmd
+python scripts\verificar_coherencia.py
+```
+Comprueba que los 5 documentos de `docs/` sean coherentes entre sí: referencias cruzadas, IDs de decisión y de regla, versiones, constantes críticas y campos del contrato contra el esquema D1. Devuelve código de salida 1 si hay discrepancias.
+
+## Producción (GitHub Actions)
+El workflow `reporte-diario.yml` se ejecuta automáticamente a las 02:30 VET (06:30 UTC) diariamente. También puede dispararse manualmente desde la pestaña Actions del repositorio. Requiere 5 secrets configurados en GitHub: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID`.
+
+## Auditoría y Trazabilidad
+- Cada snapshot crudo en R2 es inmutable y tiene su SHA-256 registrado en la tabla `corridas` de D1.
+- Los días fallidos no generan reporte; el hueco en `history.json` es visible y honesto.
+- Si ayer falló, el reporte compara contra el último día exitoso y lo declara en `fecha_comparacion`.
+- El manifiesto de cada corrida incluye versión de reglas, versión de pipeline, conteo de peticiones y duración.
+
+## Estado del Proyecto
+- **Contrato de datos:** v1 ✅ aprobado
+- **Reglas de calidad:** v1 ✅ aprobadas
+- **Esquema D1:** ✅ diseñado (6 tablas + 1 opcional)
+- **Workflow:** ✅ diseñado
+- **Fase 1 (documentación):** ✅ cerrada y verificada
+- **Fase 2 (código):** 🚧 en curso — `src/config.py` y `src/utilidades.py` listos
+
+---
+*Proyecto desarrollado bajo principios de Ingeniería de Datos: Idempotencia, Trazabilidad, Evolución Aditiva y Separación Bronze/Silver/Gold.*
+*Última actualización de este README: 2026-11-30*

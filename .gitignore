@@ -1,0 +1,52 @@
+# --- Entorno virtual ---
+.venv/
+venv/
+env/
+ENV/
+
+# --- Datos crudos locales y salidas del pipeline ---
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# --- Credenciales y secretos (nunca deben subirse) ---
+.env
+.env.*
+*.pem
+*.key
+secrets/
+credentials/
+*_r2_access_key*
+*_secret_access_key*
+wrangler.toml
+wrangler.jsonc
+.dev.vars
+
+# --- Cache y artefactos de Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+
+# --- Editores y sistema operativo ---
+.vscode/
+.idea/
+*.swp
+*.swo
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# --- Salidas temporales de los scripts auxiliares ---
+tmp/
+temp/
+salida/
+out/

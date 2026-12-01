@@ -1,0 +1,150 @@
+# AGENTS.md — manual de trabajo para cualquier IA o agente en este repo
+
+> **Este archivo es para ti, no para el dueño del repo.** Dice qué leer, en qué orden, qué NO
+> existe todavía, cómo se corre y qué reglas no se rompen.
+
+---
+
+## 1 · Protocolo de arranque
+
+Antes de tocar nada, lee en este orden. No es opcional: este proyecto tiene decisiones que no se
+deducen del código.
+
+| # | Archivo | Qué te va a decir | Tiempo |
+|---|---|---|---|
+| 1 | `README.md` | Qué es esto, en qué estado está, cómo se corre | 2 min |
+| 2 | **`docs/PENDIENTE.md`** | **Qué falta y quién lo hace.** Empieza por aquí si viniste a trabajar | 2 min |
+| 3 | `docs/ESTADO.md` | Qué está hecho, con los números medidos | 2 min |
+| 4 | **`docs/DECISIONES.md`** | **Por qué** se tomó cada decisión (D-001…D-027). Es el documento que manda | 8 min |
+| 5 | `docs/PLAN.md` | Visión, alcance, metodología, roadmap por fases | 6 min |
+| 6 | `docs/ARQUITECTURA.md` | Módulos, secuencia de corrida, esquema D1, diagramas | 8 min |
+| 7 | `docs/CONTRATO-DATOS.md` | Los 56 campos del contrato v1 que ve la web | 6 min |
+| 8 | `docs/REGLAS-CALIDAD.md` | Catálogo R01–R14 con la línea base medida | 8 min |
+| 9 | `docs/TRAMPAS-DE-DATOS.md` | Las trampas medidas de esta fuente y la regla de cada una | 3 min |
+
+**Precedencia cuando dos documentos se contradigan:**
+`DECISIONES.md` > `ARQUITECTURA.md` > `CONTRATO-DATOS.md` > `REGLAS-CALIDAD.md` > `PLAN.md` > `README.md`.
+
+**Si algo contradice el código**, el código está mal: gana la documentación. Si no puedes resolverlo,
+anótalo como decisión pendiente en `docs/PENDIENTE.md` y **no lo arregles por tu cuenta**.
+
+---
+
+## 2 · Lo que EXISTE y lo que NO
+
+Esta tabla es la que más errores ahorra.
+
+### Existe y funciona
+
+| Archivo | Qué hace | Cómo se valida |
+|---|---|---|
+| `src/config.py` | Las 40 constantes del pipeline + autoverificación | `python src\config.py` |
+| `src/utilidades.py` | Funciones puras compartidas (texto, número, mediana, coincidencia de modelo) | `python src\utilidades.py` |
+| `scripts/verificar_coherencia.py` | Comprueba que los 6 documentos de `docs/` sean coherentes entre sí | `python scripts\verificar_coherencia.py` |
+
+### NO existe todavía (Fase 2)
+
+| Archivo | Qué hará | Estado |
+|---|---|---|
+| `src/extracto/cliente_api.py` | Cliente HTTP con rate-limit, reintentos y verificación de esquema | ❌ pendiente |
+| `src/extracto/fuentes.py` | `catalogo()` y `ventas()` | ❌ pendiente |
+| `src/calidad/reglas.py` | R01–R14 como funciones puras + registro `rules_v1` | ❌ pendiente |
+| `src/calidad/evaluador.py` | Veredicto por vehículo (ok / advertencia / error) | ❌ pendiente |
+| `src/metricas/diarias.py` | Total, mediana, binario sin/con errores | ❌ pendiente |
+| `src/metricas/presencia.py` | Nuevos, desaparecidos, cruce con ventas, modelos vigilados | ❌ pendiente |
+| `src/metricas/cambios_precio.py` | Bajadas y subidas de precio | ❌ pendiente |
+| `src/almacenamiento/r2.py` | Sube crudos inmutables y publica los JSON (API S3) | ❌ pendiente |
+| `src/almacenamiento/d1.py` | Lee/escribe D1 por REST, con lotes | ❌ pendiente |
+| `src/publicacion/reporte.py` | Arma `latest.json` / `history.json` / `health.json` | ❌ pendiente |
+| `src/main.py` | Orquestador idempotente | ❌ pendiente |
+| `tests/` | Pruebas unitarias y de integración | ❌ pendiente |
+| `.github/workflows/reporte-diario.yml` | Cron diario + reejecución manual | ❌ pendiente |
+
+> ⚠️ **No inventes módulos que no están en esta tabla.** Si necesitas una función nueva, va dentro
+> de un módulo existente. Si de verdad hace falta un módulo nuevo, se documenta en
+> `docs/ARQUITECTURA.md` **antes** de escribirlo.
+
+---
+
+## 3 · Cómo se corre
+
+```cmd
+python -m src.main
+```
+
+El pipeline se ejecuta **como paquete** desde la raíz del proyecto. `python src\main.py` **no
+funciona**: los módulos se importan como `from src import config`, que requiere que la raíz esté
+en el `sys.path`.
+
+**Autoverificación (no requieren credenciales ni red):**
+
+```cmd
+python src\config.py
+python src\utilidades.py
+python scripts\verificar_coherencia.py
+```
+
+Los tres devuelven código de salida `1` si algo no cuadra. **Ejecútalos antes de cada commit.**
+
+---
+
+## 4 · Reglas que no se rompen
+
+1. **No escribas código sin la orden explícita del dueño ("haz código").** El dueño decide quién
+   programa: esta IA u otra.
+2. **Todo va en español**: código, comentarios, docstrings, nombres de variables, documentación.
+3. **El crudo se guarda verbatim.** Nunca se transforma lo que devuelve la API al archivarlo. Las
+   transformaciones van en la capa Silver, y si las reglas cambian se reprocesa desde el crudo.
+4. **La fecha de reporte (VET) es la clave de idempotencia.** Un día fallido **no** genera reporte:
+   el hueco queda visible.
+5. **El contrato de datos v1 es aditivo.** Nunca se renombra ni se elimina un campo dentro de v1.
+6. **Los secretos son Secrets de GitHub.** Nunca en el repo, nunca en el chat, nunca en la web.
+7. **La caché de extracción es solo local.** En GitHub Actions se desactiva (D-026).
+8. **Toda decisión técnica se registra** en `docs/DECISIONES.md` antes de implementarse.
+
+---
+
+## 5 · Vocabulario de este proyecto (y por qué importa)
+
+Este repo es **CARRO_DATA_VE**. Su vocabulario es propio:
+
+| Elemento | En CARRO_DATA_VE |
+|---|---|
+| Decisiones | `D-001` … `D-027` (tres dígitos) |
+| Reglas de calidad | `R01` … `R14` |
+| Contrato de datos | `v1`, 56 campos |
+| Versión de reglas | `rules_v1` |
+| Buckets R2 | `conduce-raw` (privado) / `conduce-publico` (público) |
+| Dominio de datos | `datosve.maryendigital.com` |
+
+> ⚠️ **El dueño tiene otro repositorio (`toyota_pruebas` / DATA_VEH) que usa OTRO vocabulario:**
+> decisiones `D-01…D-23` (dos dígitos), trampas `T-API-*`, `T-ML-*`, `T-CD-*`, `P-*`, `DP-*`, y un
+> estándar de puntuación "oráculo" con DuckDB que **aquí no existe**.
+>
+> **Mezclar ambos ya pasó una vez**: se escribieron en la memoria de un repo cifras y trampas que
+> eran del otro. Si algo no lo mediste con un comando **sobre CARRO_DATA_VE**, no lo afirmes.
+> En particular: las trampas de `docs/TRAMPAS-DE-DATOS.md` son **medidas por nosotros en esta
+> fuente**, no heredadas de ningún otro proyecto.
+
+---
+
+## 6 · Verificación antes de commit
+
+```cmd
+python src\config.py && python src\utilidades.py && python scripts\verificar_coherencia.py
+```
+
+Los tres deben salir con código `0`. Si `verificar_coherencia.py` falla, **el commit no se hace**:
+significa que la documentación y el código se contradicen.
+
+---
+
+## 7 · Estado actual
+
+**Fase 1 (documentación) cerrada y verificada** · **Fase 2 (código) iniciada**
+
+Lo último medido sobre la fuente real (catálogo de 3.963 vehículos, 30-nov-2026):
+~1,2% de fichas con error, 27,5% con advertencia (dominada por versión vacía), 61 precios fuera
+de rango, 8 filas sin ciudad (el string `"None"`), 230 grupos de gemelos.
+
+Detalle completo en `docs/ESTADO.md` y `docs/TRAMPAS-DE-DATOS.md`.
