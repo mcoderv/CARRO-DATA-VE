@@ -36,7 +36,7 @@ se pueda probar solo, sin red y sin credenciales.
 | Requisito | Estado |
 |---|---|
 | Owner (Maryen Digital) | ✅ |
-| Repositorio en GitHub | ✅ `mcoderv/CARRO_DATA_VE` (privado) |
+| Repositorio en GitHub | ✅ `mcoderv/CARRO-DATA-VE` (privado, rama `main`) |
 | Bucket `conduce-raw` creado | ⬜ falta |
 | Bucket `conduce-publico` creado | ⬜ falta |
 | Dominio `datosve.maryendigital.com` conectado | ⬜ falta |

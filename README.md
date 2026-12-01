@@ -98,6 +98,9 @@ El workflow `reporte-diario.yml` se ejecuta automáticamente a las 02:30 VET (06
 - Si ayer falló, el reporte compara contra el último día exitoso y lo declara en `fecha_comparacion`.
 - El manifiesto de cada corrida incluye versión de reglas, versión de pipeline, conteo de peticiones y duración.
 
+## Repositorio
+https://github.com/mcoderv/CARRO-DATA-VE — privado, rama `main`.
+
 ## Estado del Proyecto
 - **Contrato de datos:** v1 ✅ aprobado
 - **Reglas de calidad:** v1 ✅ aprobadas
