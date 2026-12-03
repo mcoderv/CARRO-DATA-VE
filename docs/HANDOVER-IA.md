@@ -1,0 +1,219 @@
+# HANDOVER-IA — estado del proyecto para quien lo retome
+
+> **Este documento es la memoria de traspaso de CARRO_DATA_VE.** Esta escrito para que una IA (o
+> una persona) que abra el repositorio por primera vez sepa exactamente donde esta el proyecto, que
+> falta y como se trabaja aqui.
+>
+> Se actualiza al cerrar cada sesion. Si el repositorio y este documento se contradicen, gana
+> `docs/DECISIONES.md`; si los tres se contradicen, pregunta antes de actuar.
+
+Ultima actualizacion: **2026-12-03**. HEAD: `3de8daf`. Piezas terminadas: **4 de 16**.
+
+---
+
+## 1 · Que es este proyecto (y que no es)
+
+**CARRO_DATA_VE** es un pipeline de ingenieria de datos que extrae, valida, transforma y publica
+diariamente metricas del mercado automotriz venezolano desde ConduceApp.com, con historico
+confiable para tendencias y contenido de mercado.
+
+- **NO es un bot de trading.** No lo era el proyecto del dueno en otro repositorio.
+- **NO es el repositorio `toyota_pruebas` (DATA_VEH).** Ahi el vocabulario es otro: decisiones
+  `D-01...D-23` (dos digitos), trampas `T-API-*`, `P-*`, `DP-*`, y un estandar de puntuacion
+  "oraculo" con DuckDB. **Mezclar ambos ya paso una vez.** Aqui las decisiones son `D-001...D-031`
+  (tres digitos), las reglas son `R01...R14` y el contrato v1 tiene 56 campos.
+- **Las trampas de `docs/TRAMPAS-DE-DATOS.md` estan medidas por nosotros sobre esta fuente.** Si
+  no lo mediste con un comando sobre esta fuente, no lo afirmes.
+- Stack: Python 3.12 + GitHub Actions (cron 02:30 VET) + Cloudflare R2 (crudo inmutable) +
+  D1 (metricas) + 3 JSON publicos en `datosve.maryendigital.com` + web sin backend en
+  `maryendigital.com`.
+
+---
+
+## 2 · Donde esta todo
+
+| Donde | Que |
+|---|---|
+| Repositorio | `mcoderv/CARRO-DATA-VE` — **privado**, rama `main` |
+| Carpeta de trabajo del dueno | `C:\Users\MD\Desktop\VSCODE\CARRO_DATA_VE` (Windows, con venv activo) |
+| Documentacion | `docs/`: PLAN, DECISIONES, ARQUITECTURA, CONTRATO-DATOS, REGLAS-CALIDAD, TRAMPAS-DE-DATOS, ESTADO, PENDIENTE |
+| Datos crudos | **No se versionan.** `data/` esta en `.gitignore`; el repo lleva el metodo, no el dato |
+
+---
+
+## 3 · Estado: 4 de 16 piezas
+
+| # | Pieza | Estado |
+|---|---|---|
+| 1 | `src/config.py` | HECHO — 488 lineas: ~40 constantes y las funciones derivadas `zona_horaria()`, `hoy_utc()`, `anio_max()`, `cache_habilitada()` |
+| 2 | `src/utilidades.py` | HECHO — 385 lineas: `normalizar_texto`, `es_valor_ausente`, `a_numero`, `mediana`, `coincide_modelo`, `anio_de_slug` |
+| 3 | `src/extracto/cliente_api.py` | HECHO — 864 lineas: cliente HTTP (D-029) |
+| 4 | `src/extracto/fuentes.py` | HECHO — 329 lineas: `catalogo()` y `ventas()` verbatim (D-030) |
+| 5 | `src/calidad/reglas.py` | PENDIENTE — **es el siguiente**: R01...R14 como funciones puras + REGISTRY `rules_v1` |
+| 6 | `src/calidad/evaluador.py` | PENDIENTE — veredicto ok/advertencia/error; un vehiculo con 3 errores cuenta **una** vez |
+| 7 | `src/metricas/diarias.py` | PENDIENTE — total, sin/con errores, con advertencias, dos medianas |
+| 8 | `src/metricas/presencia.py` | PENDIENTE — nuevos, desaparecidos (vendidos vs retirados), desglose Corolla/4Runner |
+| 9 | `src/metricas/cambios_precio.py` | PENDIENTE — bajadas y subidas frente al ultimo precio |
+| 10 | `src/almacenamiento/r2.py` | PENDIENTE — crudo inmutable + SHA-256, publica los 3 JSON |
+| 11 | `src/almacenamiento/d1.py` | PENDIENTE — REST D1, lotes de 200, reintentos |
+| 12 | `src/publicacion/reporte.py` | PENDIENTE — 3 JSON con 56 campos e invariantes |
+| 13 | `src/main.py` | PENDIENTE — orquestador idempotente |
+| 14 | `tests/` | PENDIENTE — **sin red y sin credenciales** |
+| 15 | `.github/workflows/reporte-diario.yml` | PENDIENTE — cron `30 2 * * *` + `workflow_dispatch` |
+| 16 | Integracion en `maryendigital.com` | PENDIENTE — la web consume `latest.json` y avisa si tiene mas de 48 h |
+
+**Herramientas:** `scripts/verificar_coherencia.py` (54 comprobaciones en 8 grupos) y
+`scripts/verificar_todo.py` (corredor, D-031).
+
+---
+
+## 4 · Comandos
+
+**Un solo comando antes de cada commit** (no requiere red ni credenciales):
+
+    cd /d C:\Users\MD\Desktop\VSCODE\CARRO_DATA_VE
+    python scripts\verificar_todo.py
+
+Salida esperada: "RESUMEN: 5 chequeos | 5 correctos | 0 fallos" y "RESULTADO: 54 correctos |
+0 fallos | 1 avisos". El aviso es el esperado: los modulos de Fase 2 que faltan.
+
+Los cinco por separado, para depurar uno concreto:
+
+    python src\config.py
+    python src\utilidades.py
+    python src\extracto\cliente_api.py
+    python src\extracto\fuentes.py
+    python scripts\verificar_coherencia.py
+
+**`python -m src.main` todavia NO existe** (`src/main.py` es la pieza 13). `python src\main.py`
+nunca va a funcionar: los modulos se importan como `from src import config`.
+
+Sincronizacion con el remoto: `git pull`. Si el merge se aborta por cambios locales,
+`git reset --hard origin/main`.
+
+---
+
+## 5 · Reglas que no se rompen
+
+1. **No se escribe codigo sin la orden explicita del dueno ("haz codigo").** El decide quien programa.
+2. **Preguntar antes de crear artefactos no pedidos.** Cada archivo de mas son tokens que el dueno
+   tiene que revisar, mantener o borrar.
+3. **Todo en espanol**: codigo, comentarios, docstrings, nombres, documentacion.
+   **El codigo Python se escribe en ASCII puro** (sin tildes ni enye); los `.md` si llevan tildes.
+   Ningun `.md` puede contener caracteres CJK ni de ancho completo (U+FF01-FF60, U+3000-303F).
+4. **El crudo se guarda verbatim** (D-004, D-022, PLAN.md). `fuentes.py` devuelve lo que dio la
+   API, sin transformar. La normalizacion ocurre en la capa Silver, nunca en la extraccion.
+5. **La fecha de reporte en VET es la clave de idempotencia.** Un dia fallido no genera reporte:
+   el hueco queda visible.
+6. **El contrato v1 es aditivo**: nunca se renombra ni se elimina un campo.
+7. **Los secretos son Secrets de GitHub**: nunca en el repositorio, ni en el chat, ni en la web.
+8. **La cache de extraccion es solo local** (D-026). En CI se desactiva (`CACHE_HABILITADA=1|0`
+   la fuerza).
+9. **Toda decision tecnica se registra en `docs/DECISIONES.md` antes de implementarse.**
+10. **Una pieza a la vez**, con su comando de validacion.
+11. **La API devuelve el string "None"**, no null. `es_valor_ausente()` lo reconoce.
+
+---
+
+## 6 · Lo medido sobre la fuente real (2026-12-03)
+
+    GET https://conduceapp.com/api/v1/landing/catalog     -> {"success":true,"data":[...]}  4.078 vehiculos
+    GET https://conduceapp.com/api/v1/landing/sale-prices  -> {"success":true,"data":{"models":[169],"sales":[480],"summary":{...}}}
+    Cabeceras: x-ratelimit-limit: 200 | x-ratelimit-remaining: 199
+
+- Catalogo con 13 campos: id, slug, url, image, year (str), brand, model, version, vehicle_type,
+  city_id, city_name, country_id, price (int). Ventas con 10: slug, url, year, brand, model,
+  version, vehicle_type, mileage, price, sold_date (sin id; la llave es el slug).
+- `vehicle_type` en {car, motorcycle}; `country_id` 5 = Venezuela.
+- `model` trae `Corolla` (292 a 299), `Corolla Cross` (111 a 110) y `4Runner` (308 a 297).
+- 22 marcas en mayusculas (JAC, BMW, MG, KTM), 65 modelos con capitalizacion irregular
+  (`frontier pro`, `320i`, `FJ Cruiser`), 609 modelos distintos, ninguno vacio.
+- Anomalias medidas: anio 1415 (Silverado id 10775), anio 2506 (Empire Kee id 10338),
+  anio 2029 (Corolla id 10884), 35 precios en 0, 8 sin ciudad (`city_name = "None"`),
+  230-241 grupos de gemelos, versiones sucias id 11550 e id 10738, 6 versiones "-",
+  1.090 sin version.
+- **La fuente es un estado vivo**: se mueve **dentro del dia** (4.071 por la manana, luego 4.077 y
+  4.078). Las cifras de los documentos son una foto, no un contrato: lo que debe reproducirse son
+  las invariantes, no los numeros.
+
+### Las dos trampas que cuestan una corrida si no se saben
+
+1. **403 por User-Agent.** Con el User-Agent por defecto de Python la API responde **403 Forbidden**;
+   con `config.HTTP_USER_AGENT` (`CARRO_DATA_VE/1.0.0 (+https://conduceapp.com)`) responde 200.
+   Medido 2 de 2. El cliente lo manda siempre y su autoverificacion lo comprueba.
+2. **La primera lista de `/sale-prices` NO es la de ventas.** `data.models` son agregados por
+   modelo (sin slug ni price); `data.sales` son las ventas individuales. El camino se declara
+   explicito: `("data",)` para el catalogo y `("data", "sales")` para las ventas.
+
+---
+
+## 7 · El verificador: que comprueba y que no
+
+`scripts/verificar_coherencia.py`, 54 comprobaciones en 8 grupos: A integridad, B decisiones,
+C reglas, D contrato contra D1, E constantes, F referencias, G cron y **H, que cruza el codigo con
+los documentos**: la palabra "normalizado" escrita en mayusculas esta prohibida en los `.md`, la
+palabra "verbatim" es obligatoria en los cinco documentos clave, `ANIO_MAX_OFFSET` del codigo se
+compara con las cuatro declaraciones normativas, y el anio literal escrito en los documentos se
+compara con el techo recalculado.
+
+**Limite honesto:** comprueba tokens compartidos entre documentos, no afirmaciones. No detecta
+contradicciones semanticas en prosa libre ni hace aritmetica sobre narrativas. Por eso los dos
+defectos de la Fase 1 (una palabra equivocada en un diagrama y un margen que no cubria el anio
+2029) los encontro la lectura, no el script.
+
+---
+
+## 8 · Decisiones vigentes que condicionan el codigo
+
+D-001 dos buckets R2 · D-003 repositorio privado · D-004 separar guardar de publicar · D-007 cron
+`30 2 * * *` con `America/Caracas` (02:30 VET = 06:30 UTC) · D-012 ERROR/ADVERTENCIA (el binario
+no se altera) · D-013 R03: anio valido en [1900 ... anio actual + 1] · D-015 R10 en
+[$1.000-$500.000] · D-019 tabla de presencia `vehiculos_vistos` · D-024 idempotencia por fecha VET
+· D-025 web sin backend · D-026 cache solo local · D-027 coincidencia de modelo por **igualdad
+normalizada** con alias explicitos (una subcadena daria 403 Corolla en vez de 292, +38 %) ·
+D-028 el Corolla 2029 cuenta como ERROR (techo +1) · D-029 urllib de la libreria estandar y
+User-Agent propio · D-030 `fuentes.py` verbatim y respuesta completa con el cuerpo en bytes ·
+D-031 un unico comando de verificacion.
+
+Pendientes: P-001 reglas propias del feed de ventas · P-002 mitigacion del cron caido en silencio ·
+P-004 que hacer con los dias fallidos al reprocesar · P-005 validacion efectiva de imagenes.
+Aplazado por el dueno: vigilar `Corolla Cross` como tercer modelo (no bloquea).
+
+---
+
+## 9 · Como se entrega el trabajo — GitHub es de SOLO LECTURA para el agente
+
+**Regla del dueno:** *"es muy importante que no modifiques archivos en github, solo puedes leer lo
+que se procese primero en mi pc local y luego yo lo suba a github"*. Aplica a todos sus repos.
+
+1. **Cero escrituras en GitHub.** El agente nunca empuja, ni crea, ni borra, ni abre PRs. En GitHub
+   solo lee: `get_repository_tree`, `get_file_contents`, `list_commits`.
+2. **La entrega es por archivos**, no por commits: un archivo por entrega, con su **ruta exacta de
+   destino** y su **sha256**. Si la tarjeta de descarga no llega al disco, la via que funciona es una
+   URL temporal (`mcode-tools upload_temp_url`, expira en 1 hora, se baja con `curl -o`).
+   **Nunca un ZIP.**
+3. **El dueno hace el commit y el push**, y corre `python scripts\verificar_todo.py` en su PC.
+   **El veredicto lo da el comando en su maquina, no el agente.**
+4. **Al comparar hashes, normalizar los fines de linea**: git en Windows convierte LF y CRLF al
+   hacer checkout, asi que el hash del disco puede no coincidir con el del repositorio sin que
+   falte nada. Por eso el sha canonico de `docs/PLAN.md` en el repo es el de la version con LF, no
+   el del adjunto original.
+5. **Comprobar que el archivo destino no se solapa con una version vieja**: una vez se quedo fuera
+   un archivo editado y el verificador dio FALLO porque en el repositorio seguia la version anterior.
+
+---
+
+## 10 · Primeras tres acciones para quien siga
+
+1. **Pedir la orden "haz codigo"** para la pieza 5 (`src/calidad/reglas.py`). Diseno: cada regla
+   es una **funcion pura** `(vehiculo, config) -> ReglaResultado` con codigo, nivel, activada y
+   detalle (el contrato ya esta en `docs/REGLAS-CALIDAD.md`, seccion REGLA), mas un REGISTRY con la
+   version `rules_v1`. Un caso de prueba por regla, con su ejemplo real medido.
+   Ojo: `src/utilidades.py` ya tiene `normalizar_texto`, `es_valor_ausente`, `a_numero`,
+   `coincide_modelo` y `anio_de_slug`: no duplicar.
+2. **Medir antes de afirmar.** La linea base de R01...R14 esta en `docs/REGLAS-CALIDAD.md` (medida
+   el 30-nov-2026) y hay deriva medida (03-dic-2026). Si una cifra no sale de un comando, no se escribe.
+3. **Lo que depende del dueno** (bloquea las piezas 10, 11, 15 y 16; no bloquea 5 a 9 ni 12): crear
+   los buckets `conduce-raw` (privado) y `conduce-publico` (publico), la base D1, conectar
+   `datosve.maryendigital.com` (no `r2.dev`) y cargar los 5 secrets: `R2_ACCESS_KEY_ID`,
+   `R2_SECRET_ACCESS_KEY`, `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID`.

@@ -13,14 +13,15 @@ deducen del código.
 | # | Archivo | Qué te va a decir | Tiempo |
 |---|---|---|---|
 | 1 | `README.md` | Qué es esto, en qué estado está, cómo se corre | 2 min |
-| 2 | **`docs/PENDIENTE.md`** | **Qué falta y quién lo hace.** Empieza por aquí si viniste a trabajar | 2 min |
-| 3 | `docs/ESTADO.md` | Qué está hecho, con los números medidos | 2 min |
-| 4 | **`docs/DECISIONES.md`** | **Por qué** se tomó cada decisión (D-001…D-027). Es el documento que manda | 8 min |
-| 5 | `docs/PLAN.md` | Visión, alcance, metodología, roadmap por fases | 6 min |
-| 6 | `docs/ARQUITECTURA.md` | Módulos, secuencia de corrida, esquema D1, diagramas | 8 min |
-| 7 | `docs/CONTRATO-DATOS.md` | Los 56 campos del contrato v1 que ve la web | 6 min |
-| 8 | `docs/REGLAS-CALIDAD.md` | Catálogo R01–R14 con la línea base medida | 8 min |
-| 9 | `docs/TRAMPAS-DE-DATOS.md` | Las trampas medidas de esta fuente y la regla de cada una | 3 min |
+| 2 | **`docs/HANDOVER-IA.md`** | **Estado del proyecto y manual de traspaso: qué está hecho, qué falta y cómo se trabaja aquí** | 3 min |
+| 3 | **`docs/PENDIENTE.md`** | **Qué falta y quién lo hace.** Empieza por aquí si viniste a trabajar | 2 min |
+| 4 | `docs/ESTADO.md` | Qué está hecho, con los números medidos | 2 min |
+| 5 | **`docs/DECISIONES.md`** | **Por qué** se tomó cada decisión (D-001…D-031). Es el documento que manda | 8 min |
+| 6 | `docs/PLAN.md` | Visión, alcance, metodología, roadmap por fases | 6 min |
+| 7 | `docs/ARQUITECTURA.md` | Módulos, secuencia de corrida, esquema D1, diagramas | 8 min |
+| 8 | `docs/CONTRATO-DATOS.md` | Los 56 campos del contrato v1 que ve la web | 6 min |
+| 9 | `docs/REGLAS-CALIDAD.md` | Catálogo R01–R14 con la línea base medida | 8 min |
+| 10 | `docs/TRAMPAS-DE-DATOS.md` | Las trampas medidas de esta fuente y la regla de cada una | 3 min |
 
 **Precedencia cuando dos documentos se contradigan:**
 `DECISIONES.md` > `ARQUITECTURA.md` > `CONTRATO-DATOS.md` > `REGLAS-CALIDAD.md` > `PLAN.md` > `README.md`.
@@ -113,6 +114,9 @@ python scripts\verificar_coherencia.py
 6. **Los secretos son Secrets de GitHub.** Nunca en el repo, nunca en el chat, nunca en la web.
 7. **La caché de extracción es solo local.** En GitHub Actions se desactiva (D-026).
 8. **Toda decisión técnica se registra** en `docs/DECISIONES.md` antes de implementarse.
+9. **GitHub es de SOLO LECTURA para el agente.** El owner hace el commit y el push; el agente le
+   entrega los archivos con su ruta exacta de destino y su sha256 (ver `docs/HANDOVER-IA.md` §9).
+   En GitHub solo se lee: nada de push, ni crear, ni borrar, ni abrir PRs.
 
 ---
 

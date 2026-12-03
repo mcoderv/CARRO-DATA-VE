@@ -18,6 +18,7 @@
 | `docs/TRAMPAS-DE-DATOS.md` | ✅ | 11 trampas medidas por nosotros |
 | `docs/ESTADO.md` (este) | ✅ | — |
 | `docs/PENDIENTE.md` | ✅ | — |
+| `docs/HANDOVER-IA.md` | ✅ | memoria de traspaso: qué está hecho, qué falta y cómo se entrega el trabajo |
 | `README.md` | ✅ | punto de entrada |
 | `AGENTS.md` | ✅ | manual de arranque para cualquier IA |
 | `.gitignore` | ✅ | excluye `.venv`, `data/`, credenciales |
