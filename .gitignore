@@ -50,3 +50,9 @@ tmp/
 temp/
 salida/
 out/
+
+# --- Transcripciones de chat de origen: NO se versionan ---
+# Su contenido ya vive destilado en docs/DECISIONES.md, docs/TRAMPAS-DE-DATOS.md
+# y docs/PLAN.md. Se conservan en local como respaldo, fuera de git.
+chat-*.txt
+pasted-text.txt
