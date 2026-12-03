@@ -298,7 +298,7 @@ Toyota RAV4 Luxury 2026 · Caracas · $56.000
 
 **Ejemplo:** — (preventiva)
 
-**Implementación:** comparación en minúsculas contra el conjunto conocido. El valor original se conserva.
+**Implementación:** comparación contra el conjunto conocido `MODOS_VEHICULO` de `src/config.py`, que se guarda **ya normalizado en mayúsculas** (`{"CAR", "MOTORCYCLE"}`). La comparación es `normalizar_texto(vehiculo["vehicle_type"]) in MODOS_VEHICULO`: si el conjunto estuviera en crudo ("car"), la comparación nunca casaría y R13 dispararía sobre todo el catálogo. `src/utilidades.py` lo verifica en su autoverificación para que el error no pueda colarse. El valor original del vehículo se conserva sin cambios.
 
 ---
 

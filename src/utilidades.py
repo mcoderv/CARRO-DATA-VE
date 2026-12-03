@@ -261,6 +261,15 @@ def _autoverificar() -> list[str]:
     if a_entero("2020.7") != 2020:
         problemas.append("a_entero('2020.7') no devolvio 2020")
 
+    # Las constantes de config que se comparan contra texto normalizado
+    # deben estar YA normalizadas: si no, la comparacion nunca casa.
+    for valor in config.MODOS_VEHICULO:
+        if valor != normalizar_texto(valor):
+            problemas.append(
+                "config.MODOS_VEHICULO contiene '" + str(valor) + "' sin normalizar: "
+                "debe ir en mayusculas para que la comparacion con normalizar_texto() funcione"
+            )
+
     casos_ausente = [
         (None, True), ("", True), ("   ", True), ("-", True),
         ("None", True), ("none", True), ("null", True), ("N/A", True),
@@ -333,6 +342,10 @@ def _imprimir() -> int:
     print("-- normalizar_texto --")
     for v in ("  Toyota ", "corolla cross", "JAC", "José", None):
         print(f"   {v!r:<22} -> {normalizar_texto(v)!r}")
+    print("")
+    print("-- config.MODOS_VEHICULO --")
+    print("   " + str(sorted(config.MODOS_VEHICULO)) + "  (normalizado: " +
+          str(all(v == normalizar_texto(v) for v in config.MODOS_VEHICULO)) + ")")
     print("")
     print("-- es_valor_ausente --")
     for v in (None, "", "  ", "-", "None", "none", "N/A", "Toyota"):

@@ -100,6 +100,17 @@ def campos_tabla(texto: str) -> list[str]:
     return re.findall(r"^\| `([a-zA-Z_][a-zA-Z_0-9]*)`", texto, re.M)
 
 
+def contiene_token(texto: str, token: str) -> bool:
+    """True si `token` aparece como pieza completa, no como parte de otra palabra.
+
+    Sin esto, un renombrado como "conduce-publico" -> "conduce-publicoX" pasaria
+    inadvertido: el nombre viejo sigue siendo subcadena del nuevo y el chequeo
+    de constantes lo daria por bueno.
+    """
+    patron = r"(?<![\w.-])" + re.escape(token) + r"(?![\w.-])"
+    return re.search(patron, texto) is not None
+
+
 def normalizar(texto: str) -> str:
     """Quita acentos y pasa a mayusculas, para comparar de forma robusta."""
     tabla = str.maketrans("áéíóúÁÉÍÓÚñÑüÜ", "aeiouAEIOUnNuU")
@@ -407,7 +418,7 @@ def main() -> int:
 
     for etiqueta, formas, requeridos in constantes:
         faltan = [d for d in requeridos
-                  if not any(f in docs_txt[d] for f in formas)]
+                  if not any(contiene_token(docs_txt[d], f) for f in formas)]
         if faltan:
             fallo("E", f"Constante '{etiqueta}' esta en todos los documentos",
                   "falta en: " + ", ".join(faltan))
@@ -432,7 +443,7 @@ def main() -> int:
         fallo("E", "Piso de ano 1900 coincide en reglas y arquitectura")
 
     # r2.dev solo puede aparecer como opcion descartada, nunca como URL de consumo
-    if "r2.dev" in contrato:
+    if contiene_token(contrato, "r2.dev"):
         contexto = contrato[max(0, contrato.find("r2.dev") - 120):contrato.find("r2.dev") + 120]
         if "no se usa" in contexto or "descartad" in contexto.lower():
             ok("E", "r2.dev solo aparece como opcion descartada")

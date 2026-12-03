@@ -156,8 +156,18 @@ alquileres de vehiculos a ~$100, que contaminarian la mediana."""
 PRECIO_MAX: Final[int] = 500000
 """Techo de precio valido (regla R10)."""
 
-MODOS_VEHICULO: Final[frozenset[str]] = frozenset({"car", "motorcycle"})
-"""Tipos conocidos (regla R13). Si la fuente anade uno, la regla avisa."""
+MODOS_VEHICULO: Final[frozenset[str]] = frozenset({"CAR", "MOTORCYCLE"})
+"""Tipos conocidos (regla R13), YA EN FORMA NORMALIZADA (mayusculas).
+
+Se guardan normalizados a proposito. La comparacion siempre es
+`normalizar_texto(vehiculo["vehicle_type"]) in MODOS_VEHICULO`: si el
+conjunto estuviera en crudo ("car"), la comparacion NUNCA casaria y R13
+dispararia sobre TODO el catalogo en vez de avisar de un tipo raro.
+
+`src/utilidades.py` lo comprueba en su autoverificacion, de modo que el
+error no puede volver colarse en silencio. Si la fuente anade un tipo, se
+anade aqui en mayusculas.
+"""
 
 COUNTRY_ID_VENEZUELA: Final[int] = 5
 """Identificador de pais esperado (regla R14)."""

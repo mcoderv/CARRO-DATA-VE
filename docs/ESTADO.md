@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO — CARRO_DATA_VE
 
-**Actualizado:** 2026-11-30  
+**Actualizado:** 2026-12-03  
 **Fase actual:** Fase 2 (implementación) — iniciada  
 **Fuente de las cifras:** mediciones propias sobre `https://conduceapp.com/api/v1/`
 
@@ -31,7 +31,41 @@
 
 ## 2 · Números medidos sobre la fuente real
 
-**Catálogo `/landing/catalog` — 3.963 vehículos, 30-nov-2026:**
+> **ATENCION: estas cifras son una FOTO de un dia, no un contrato.**
+> El catalogo de ConduceApp es un **estado vivo**: los vehiculos se venden, se
+> retiran y se publican todos los dias. La linea base de este documento se midio
+> el **30-nov-2026** y **cambia a diario**.
+>
+> Control de deriva medido el **03-dic-2026** (3 dias despues), contra la misma fuente:
+>
+> | Cifra | 30-nov (documentada) | 03-dic (real) | Delta |
+> |---|---|---|---|
+> | Vehiculos en el catalogo | 3.963 | 4.071 | +108 |
+> | Ventas en el feed | 470 | 479 | +9 |
+> | Precio maximo | $370.000 | $265.000 | -$105.000 |
+> | Toyota Corolla | 292 | 299 | +7 |
+> | Toyota 4Runner | 308 | 297 | -11 |
+> | Corolla Cross | 111 | 110 | -1 |
+> | R03 ano imposible | 3 | 2 | -1 |
+> | R09 version sucia | 2 | 0 | -2 |
+> | R10 precio atipico | 61 | 63 | +2 |
+> | R12 gemelos | 230 | 241 | +11 |
+> | R04 precio <= 0 | 35 | 35 | = |
+> | R06 / R14 sin ubicacion | 8 / 8 | 8 / 8 | = |
+> | Rate limit | 200 | 200 | = |
+>
+> **Que significa para el pipeline:** la primera corrida **no** va a reproducir estas
+> cifras, y no debe: son el estado de otro dia. Lo que sí debe reproducirse son las
+> **invariantes** (total = sin_errores + con_errores; desaparecidos = vendidos +
+> retirados) y el **comportamiento** de las reglas, no su numero absoluto.
+>
+> Por eso el historico se guarda dia por dia: una serie de N dias es la que revela
+> la tendencia. Un solo dia es una foto, y las fotos envejecen.
+>
+> La auditoria que produjo esta tabla esta en el historico del repo: compara los
+> documentos contra la fuente real y contra el codigo de Fase 1.
+
+**Catalogo `/landing/catalog` — 3.963 vehiculos, 30-nov-2026:**
 
 | Métrica | Valor |
 |---|---|
