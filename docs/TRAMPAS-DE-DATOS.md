@@ -162,15 +162,63 @@ x-ratelimit-remaining: 199
 ```
 
 **Regla:** el pipeline solo hace **2 peticiones por corrida** (catálogo + ventas), muy por debajo
-del límite. Aun así, `src/extracto/cliente_api.py` debe:
-- leer `x-ratelimit-remaining` y pausar cuando baje del umbral (`HTTP_UMBRAL_RATE_LIMIT`),
-- respetar `Retry-After` cuando la API devuelva `429`,
-- aplicar backoff exponencial con jitter entre reintentos,
-- **nunca** reintentar un `429` a ciegas: primero espera lo que diga `Retry-After`.
+del límite. Aun así, `src/extracto/cliente_api.py` (ya construido el 2026-12-03) lo cumple:
+- lee `x-ratelimit-remaining` y pausa de forma proporcional cuando baja del umbral (`HTTP_UMBRAL_RATE_LIMIT`),
+- respeta `Retry-After` cuando la API devuelva `429`,
+- aplica backoff exponencial con jitter entre reintentos (2 s, 4 s, 8 s),
+- **nunca** reintenta un `429` a ciegas: primero espera lo que diga `Retry-After`.
 
 ---
 
-## 11 · Lo que NO sabemos (y no hay que afirmar)
+## 11 · La API rechaza el User-Agent por defecto de Python (403)
+
+**Trampa.** Si pides la API con el User-Agent que trae Python por defecto
+(`Python-urllib/3.11`), la respuesta es **403 Forbidden**. La misma URL, con
+nuestro User-Agent, devuelve **200**.
+
+**Medido el 2026-12-03:** dos peticiones con `Python-urllib/3.11` → 403; dos con
+`CARRO_DATA_VE/1.0.0 (+https://conduceapp.com)` → 200. Un User-Agent de
+navegador real también devuelve 200.
+
+**Regla:** toda petición envía `config.HTTP_USER_AGENT`. El cliente HTTP no
+tiene opción de no enviarlo, y su autoverificación comprueba que la constante
+no sea el UA por defecto de Python. El 403 tampoco es un límite de tasa ni un
+fallo de red: si aparece, lo primero es mirar el User-Agent.
+
+---
+
+## 12 · En `/sale-prices` la primera lista NO es la de ventas
+
+**Trampa.** `/landing/sale-prices` no devuelve una lista de ventas, sino un
+objeto con tres claves:
+
+```text
+{
+  "success": true,
+  "data": {
+    "models":  [ ... 169 resumenes por modelo ... ],
+    "sales":   [ ... 480 ventas individuales ... ],
+    "summary": { first_sale, last_sale, median_overall, models_count, total_sales }
+  }
+}
+```
+
+`data.models` son agregados por modelo (`brand`, `model`, `sales`, `median`,
+`min`, `max`, `last_sale`, `year_from`, `year_to`) y **no** traen `slug`,
+`price` ni `sold_date`. `data.sales` trae una venta por fila (`slug`, `url`,
+`year`, `brand`, `model`, `version`, `vehicle_type`, `mileage`, `price`,
+`sold_date`).
+
+**Regla:** el camino hasta los registros se declara de forma explicita:
+`("data",)` para el catalogo y `("data", "sales")` para las ventas. Nunca se
+toma "la primera lista que aparezca": un cliente que coja `data.models` por
+error creera que hay 169 ventas y no encontrara ni un `slug`.
+
+**Medido el 2026-12-03:** catalogo 4.077 vehiculos, ventas 480, `models` 169.
+
+---
+
+## 13 · Lo que NO sabemos (y no hay que afirmar)
 
 | Pregunta | Estado |
 |---|---|

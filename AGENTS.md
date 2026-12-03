@@ -40,13 +40,13 @@ Esta tabla es la que más errores ahorra.
 |---|---|---|
 | `src/config.py` | Las 40 constantes del pipeline + autoverificación | `python src\config.py` |
 | `src/utilidades.py` | Funciones puras compartidas (texto, número, mediana, coincidencia de modelo) | `python src\utilidades.py` |
-| `scripts/verificar_coherencia.py` | Comprueba que los 6 documentos de `docs/` sean coherentes entre sí | `python scripts\verificar_coherencia.py` |
+| `src/extracto/cliente_api.py` | Cliente HTTP: timeout, reintentos, `Retry-After`, rate-limit, caché local y verificación de esquema | `python src\extracto\cliente_api.py` |
+| `scripts/verificar_coherencia.py` | Comprueba que los 5 documentos de la Fase 1 en `docs/` sean coherentes entre sí | `python scripts\verificar_coherencia.py` |
 
 ### NO existe todavía (Fase 2)
 
 | Archivo | Qué hará | Estado |
 |---|---|---|
-| `src/extracto/cliente_api.py` | Cliente HTTP con rate-limit, reintentos y verificación de esquema | ❌ pendiente |
 | `src/extracto/fuentes.py` | `catalogo()` y `ventas()` | ❌ pendiente |
 | `src/calidad/reglas.py` | R01–R14 como funciones puras + registro `rules_v1` | ❌ pendiente |
 | `src/calidad/evaluador.py` | Veredicto por vehículo (ok / advertencia / error) | ❌ pendiente |
@@ -81,6 +81,7 @@ en el `sys.path`.
 ```cmd
 python src\config.py
 python src\utilidades.py
+python src\extracto\cliente_api.py
 python scripts\verificar_coherencia.py
 ```
 
@@ -110,7 +111,7 @@ Este repo es **CARRO_DATA_VE**. Su vocabulario es propio:
 
 | Elemento | En CARRO_DATA_VE |
 |---|---|
-| Decisiones | `D-001` … `D-027` (tres dígitos) |
+| Decisiones | `D-001` … `D-029` (tres dígitos) |
 | Reglas de calidad | `R01` … `R14` |
 | Contrato de datos | `v1`, 56 campos |
 | Versión de reglas | `rules_v1` |
@@ -131,7 +132,7 @@ Este repo es **CARRO_DATA_VE**. Su vocabulario es propio:
 ## 6 · Verificación antes de commit
 
 ```cmd
-python src\config.py && python src\utilidades.py && python scripts\verificar_coherencia.py
+python src\config.py && python src\utilidades.py && python src\extracto\cliente_api.py && python scripts\verificar_coherencia.py
 ```
 
 Los tres deben salir con código `0`. Si `verificar_coherencia.py` falla, **el commit no se hace**:
@@ -141,7 +142,7 @@ significa que la documentación y el código se contradicen.
 
 ## 7 · Estado actual
 
-**Fase 1 (documentación) cerrada y verificada** · **Fase 2 (código) iniciada**
+**Fase 1 (documentación) cerrada y verificada** · **Fase 2 (código) en curso**: `config.py`, `utilidades.py` y `extracto/cliente_api.py` listos
 
 Lo último medido sobre la fuente real (catálogo de 3.963 vehículos, 30-nov-2026):
 ~1,2% de fichas con error, 27,5% con advertencia (dominada por versión vacía), 61 precios fuera

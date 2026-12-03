@@ -23,6 +23,7 @@
 | `.gitignore` | ✅ | excluye `.venv`, `data/`, credenciales |
 | `src/config.py` | ✅ | `python src\config.py` → CONFIG OK |
 | `src/utilidades.py` | ✅ | `python src\utilidades.py` → UTILIDADES OK |
+| `src/extracto/cliente_api.py` | ✅ | `python src\extracto\cliente_api.py` → CLIENTE API OK |
 | `scripts/verificar_coherencia.py` | ✅ | 50 comprobaciones, 0 fallos |
 
 **Fase 1 (documentación): CERRADA** y verificada automáticamente.
@@ -53,6 +54,10 @@
 > | R04 precio <= 0 | 35 | 35 | = |
 > | R06 / R14 sin ubicacion | 8 / 8 | 8 / 8 | = |
 > | Rate limit | 200 | 200 | = |
+>
+> **Segunda medición del 03-dic-2026** (por la tarde, al construir el cliente HTTP): catálogo
+> **4.077** vehículos y ventas **480** (`models` 169). Por la mañana eran 4.071 y 479: la fuente
+> se mueve **dentro del día**, no solo entre días.
 >
 > **Que significa para el pipeline:** la primera corrida **no** va a reproducir estas
 > cifras, y no debe: son el estado de otro dia. Lo que sí debe reproducirse son las

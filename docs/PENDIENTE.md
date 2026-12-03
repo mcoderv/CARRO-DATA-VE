@@ -14,7 +14,7 @@ se pueda probar solo, sin red y sin credenciales.
 |---|---|---|---|
 | 1 | `src/config.py` | — | `python src\config.py` sale con código 0 ✅ **hecho** |
 | 2 | `src/utilidades.py` | 1 | `python src\utilidades.py` sale con código 0 ✅ **hecho** |
-| 3 | `src/extracto/cliente_api.py` | 1, 2 | Devuelve el JSON de una URL; respeta `Retry-After` ante un 429; reintenta con backoff; lee `x-ratelimit-remaining`; falla con mensaje claro si el esquema no cuadra |
+| 3 | `src/extracto/cliente_api.py` | 1, 2 | `python src\extracto\cliente_api.py` sale con código 0 ✅ **hecho** |
 | 4 | `src/extracto/fuentes.py` | 3 | `catalogo()` y `ventas()` devuelven la respuesta **verbatim**, sin transformar |
 | 5 | `src/calidad/reglas.py` | 2 | Las 14 reglas son funciones puras `(vehiculo, config) -> resultado`; hay un test por regla con su ejemplo real |
 | 6 | `src/calidad/evaluador.py` | 5 | Un vehículo con 3 errores cuenta una vez; el veredicto es ok / advertencia / error |
@@ -42,7 +42,7 @@ se pueda probar solo, sin red y sin credenciales.
 | Dominio `datosve.maryendigital.com` conectado | ⬜ falta |
 | Base D1 creada | ⬜ falta |
 | 5 secrets en GitHub | ⬜ falta |
-| Orden "haz código" | ⬜ pendiente para el siguiente módulo |
+| Orden "haz código" | ⬜ pendiente para la pieza 4 (`src/extracto/fuentes.py`) |
 
 ---
 
@@ -54,6 +54,7 @@ se pueda probar solo, sin red y sin credenciales.
 | P-002 | Mitigación del cron caído en silencio | Riesgo residual aceptado: si el cron no dispara, nadie escribe `health.json` y no hay alerta |
 | P-004 | Qué hacer con los días fallidos al reprocesar | Hoy no hay reprocesado; el hueco queda visible |
 | P-005 | Validación efectiva de imágenes | Fichas con URL rota no se detectan |
+| P-006 | ¿`fuentes.py` devuelve el JSON **verbatim** o **normalizado**? `docs/ARQUITECTURA.md` se contradice: el mapa de módulos dice "NORMALIZADOS" y la tabla de responsabilidades dice "verbatim"; `docs/PENDIENTE.md` dice verbatim | Es la pieza 4: sin resolverlo, el crudo archivado podría quedar transformado sin querer (D-004) |
 
 ---
 
@@ -65,11 +66,11 @@ se pueda probar solo, sin red y sin credenciales.
 | 2 | Cargar los 5 secrets en GitHub | Owner |
 | 3 | Decidir si `Corolla Cross` se vigila como tercer modelo | Owner — **aplazado** el 03-dic-2026; no bloquea |
 | 4 | ~~Decidir el techo de R03~~ | **Resuelto** el 03-dic-2026: se queda en +1 (D-028) |
-| 5 | Siguiente pieza de la Fase 2 (pieza 3: `src/extracto/cliente_api.py`) | IA, con orden del owner |
+| 5 | Siguiente pieza de la Fase 2 (pieza 4: `src/extracto/fuentes.py`) | IA, con orden del owner |
 
 ---
 
 ## Regla del proyecto
 
 **No se escribe código sin la orden explícita del owner ("haz código").** Cuando la haya, se
-construye la pieza 3 de la lista y se entrega con su comando de validación, un paso a la vez.
+construye la pieza 4 de la lista y se entrega con su comando de validación, un paso a la vez.

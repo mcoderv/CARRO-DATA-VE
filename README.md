@@ -85,6 +85,11 @@ python src\utilidades.py
 Ejecuta las funciones puras contra casos conocidos, incluido el que motiva la regla de coincidencia de modelos.
 
 ```cmd
+python src\extracto\cliente_api.py
+```
+Autoverifica el cliente HTTP sin red y sin esperas reales: reintentos, `Retry-After`, backoff con jitter, pausa por rate-limit, cache local y verificación de esquema. Con `--vivo` hace una petición real a cada endpoint.
+
+```cmd
 python scripts\verificar_coherencia.py
 ```
 Comprueba que los 5 documentos de `docs/` sean coherentes entre sí: referencias cruzadas, IDs de decisión y de regla, versiones, constantes críticas y campos del contrato contra el esquema D1. Devuelve código de salida 1 si hay discrepancias.
@@ -107,7 +112,7 @@ https://github.com/mcoderv/CARRO-DATA-VE — privado, rama `main`.
 - **Esquema D1:** ✅ diseñado (6 tablas + 1 opcional)
 - **Workflow:** ✅ diseñado
 - **Fase 1 (documentación):** ✅ cerrada y verificada
-- **Fase 2 (código):** 🚧 en curso — `src/config.py` y `src/utilidades.py` listos
+- **Fase 2 (código):** 🚧 en curso — `src/config.py`, `src/utilidades.py` y `src/extracto/cliente_api.py` listos
 
 ---
 *Proyecto desarrollado bajo principios de Ingeniería de Datos: Idempotencia, Trazabilidad, Evolución Aditiva y Separación Bronze/Silver/Gold.*

@@ -92,6 +92,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-026 | Caché de extracción solo en desarrollo local | 2026-11-30 | ARQUITECTURA.md v1.1 |
 | D-027 | Coincidencia de modelo por igualdad normalizada, con alias explícitos | 2026-11-30 | ARQUITECTURA.md v1.1, REGLAS-CALIDAD.md v1.1 |
 | D-028 | R03 se queda en +1: el Corolla año 2029 cuenta como error | 2026-12-03 | REGLAS-CALIDAD.md v1.1, TRAMPAS-DE-DATOS.md v1.1 |
+| D-029 | Cliente HTTP con urllib de la libreria estandar y User-Agent propio | 2026-12-03 | TRAMPAS-DE-DATOS.md v1.1, `src/extracto/cliente_api.py` |
 
 ---
 
@@ -467,6 +468,19 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 
 ---
 
+### D-029: Cliente HTTP con urllib de la libreria estandar y User-Agent propio
+**Fecha:** 2026-12-03  
+**Contexto:** La pieza 3 de la Fase 2 (`src/extracto/cliente_api.py`) es la unica que habla con la red. `docs/ARQUITECTURA.md` (secciones 4 y 10) deja abiertas dos decisiones: si usar `urllib` de la libreria estandar o `requests`, y como se verifica que la respuesta tenga la forma esperada. Medir la API antes de escribir el codigo dio dos hechos que condicionan el diseno: (1) con el User-Agent por defecto de Python (`Python-urllib/3.11`) la API responde **403 Forbidden**, y con el propio responde 200; (2) `/landing/sale-prices` devuelve `data.models` (agregados por modelo) y `data.sales` (ventas individuales), y solo la segunda lista trae `slug`, `price` y `sold_date`.  
+**Opciones:**  
+1. `requests` (dependencia externa) o `urllib` (libreria estandar)  
+2. Verificacion de esquema tomando "la primera lista que aparezca", o con una ruta explicita declarada por el llamador  
+**Decisión:** Opcion 1 = `urllib` de la libreria estandar; opcion 2 = ruta explicita.  
+**Justificación:** `urllib` evita una dependencia externa en el unico punto donde el pipeline puede fallar por falta de una instalacion. La ruta explicita evita el error que la medicion hace evidente: tomar `data.models` por error produce 169 "ventas" sin un solo `slug`. Ademas, el 403 por User-Agent es una trampa silenciosa: no es un fallo de red ni un limite de tasa, asi que se documenta como trampa medida.  
+**Consecuencias:** `src/extracto/cliente_api.py` no importa `requests`: el transporte real usa `urllib.request` y envia siempre `config.HTTP_USER_AGENT` (D-029 deja `requests` como opcion para el cliente de D1, que es la pieza 11). El cliente no sabe que es un catalogo ni una venta: el llamador declara `campos_esperados` y `ruta_items` (`("data",)` para el catalogo, `("data", "sales")` para las ventas). La verificacion es estricta a proposito: si falta la clave pedida, la lista llega vacia o el primer registro no trae los campos esperados, la corrida falla con un mensaje claro en vez de producir ceros (un vehiculo sin `price` lo detecta la regla R04, no un esquema roto). Dos politicas internas quedan en el modulo porque no son parametros del pipeline: `RETRY_AFTER_MAX_S` (300 s, tope para que un `Retry-After` enorme no deje el cron colgado) y `JITTER` (0,25). El reloj, el transporte y la espera son inyectables, de modo que las pruebas corren sin red y sin esperar de verdad. `docs/ARQUITECTURA.md` seccion 4 ya admitia `urllib` de la libreria estandar, asi que no requiere cambio.  
+**Versión afectada:** TRAMPAS-DE-DATOS.md v1.1, AGENTS.md, PENDIENTE.md, ESTADO.md, README.md, `src/extracto/cliente_api.py`
+
+---
+
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
 
 Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sección 5 cuando se decidan.
@@ -490,6 +504,7 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.1 | 2026-11-30 | Añadida D-026 (caché solo en local) al iniciar la Fase 2 | Qwen3.8 |
 | 1.2 | 2026-11-30 | Añadida D-027 (coincidencia de modelo por igualdad). P-003 resuelta | Qwen3.8 |
 | 1.3 | 2026-12-03 | Añadida D-028 (el Corolla 2029 se cuenta como error; R03 se queda en +1) | MCode |
+| 1.4 | 2026-12-03 | Añadida D-029 (cliente HTTP con urllib y User-Agent propio). Pieza 3 de la Fase 2 | MCode |
 
 ---
 
