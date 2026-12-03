@@ -117,7 +117,7 @@ CARRO_DATA_VE/
 │   ├── extracto/
 │   │   ├── __init__.py
 │   │   ├── cliente_api.py         Cliente HTTP: rate-limit, reintentos, timeout
-│   │   └── fuentes.py             catalogo() y ventas() →ORMALIZADOS
+│   │   └── fuentes.py             catalogo() y ventas() → verbatim, sin transformar
 │   ├── calidad/
 │   │   ├── __init__.py
 │   │   ├── reglas.py              R01-R14 como funciones puras + REGISTRY
@@ -144,6 +144,13 @@ CARRO_DATA_VE/
 └── .github/workflows/
     └── reporte-diario.yml
 ```
+
+> **Corrección (2026-12-03):** este mapa decía `fuentes.py · catalogo() y ventas() →NORMALIZADOS`.
+> Era una línea mal redactada y contradecía lo que el propio documento establece más abajo:
+> `fuentes.py` devuelve la respuesta de la API **verbatim, sin transformar**. La regla viene de
+> `PLAN.md` ("archivar verbatim en capa Bronze, filtrar en análisis"), de `DECISIONES.md` **D-022**
+> y **D-004**, de la tabla de responsabilidades de esta misma sección y de `AGENTS.md` regla 3.
+> La normalización ocurre más adelante, en la capa Silver, nunca en la extracción.
 
 ### Responsabilidad por módulo
 

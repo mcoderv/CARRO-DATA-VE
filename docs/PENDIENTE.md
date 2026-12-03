@@ -54,7 +54,6 @@ se pueda probar solo, sin red y sin credenciales.
 | P-002 | Mitigación del cron caído en silencio | Riesgo residual aceptado: si el cron no dispara, nadie escribe `health.json` y no hay alerta |
 | P-004 | Qué hacer con los días fallidos al reprocesar | Hoy no hay reprocesado; el hueco queda visible |
 | P-005 | Validación efectiva de imágenes | Fichas con URL rota no se detectan |
-| P-006 | ¿`fuentes.py` devuelve el JSON **verbatim** o **normalizado**? `docs/ARQUITECTURA.md` se contradice: el mapa de módulos dice "NORMALIZADOS" y la tabla de responsabilidades dice "verbatim"; `docs/PENDIENTE.md` dice verbatim | Es la pieza 4: sin resolverlo, el crudo archivado podría quedar transformado sin querer (D-004) |
 
 ---
 

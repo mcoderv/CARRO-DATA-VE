@@ -96,6 +96,8 @@ Los tres devuelven código de salida `1` si algo no cuadra. **Ejecútalos antes 
 2. **Todo va en español**: código, comentarios, docstrings, nombres de variables, documentación.
 3. **El crudo se guarda verbatim.** Nunca se transforma lo que devuelve la API al archivarlo. Las
    transformaciones van en la capa Silver, y si las reglas cambian se reprocesa desde el crudo.
+   Consecuencia concreta: `extracto/fuentes.py` devuelve la respuesta de la API **tal cual**,
+   sin normalizar ni limpiar nada (D-004, D-022, `PLAN.md`).
 4. **La fecha de reporte (VET) es la clave de idempotencia.** Un día fallido **no** genera reporte:
    el hueco queda visible.
 5. **El contrato de datos v1 es aditivo.** Nunca se renombra ni se elimina un campo dentro de v1.
