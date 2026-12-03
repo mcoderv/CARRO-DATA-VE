@@ -43,6 +43,7 @@ Esta tabla es la que más errores ahorra.
 | `src/extracto/cliente_api.py` | Cliente HTTP: timeout, reintentos, `Retry-After`, rate-limit, caché local y verificación de esquema | `python src\extracto\cliente_api.py` |
 | `src/extracto/fuentes.py` | `catalogo()` y `ventas()`: las dos fuentes, **verbatim** | `python src\extracto\fuentes.py` |
 | `scripts/verificar_coherencia.py` | Comprueba que los 5 documentos de la Fase 1 en `docs/` sean coherentes entre sí | `python scripts\verificar_coherencia.py` |
+| `scripts/verificar_todo.py` | Corredor: corre los cinco chequeos y devuelve un único código de salida | `python scripts\verificar_todo.py` |
 
 ### NO existe todavía (Fase 2)
 
@@ -76,7 +77,16 @@ El pipeline se ejecuta **como paquete** desde la raíz del proyecto. `python src
 funciona**: los módulos se importan como `from src import config`, que requiere que la raíz esté
 en el `sys.path`.
 
-**Autoverificación (no requieren credenciales ni red):**
+**Un solo comando (no requiere credenciales ni red):**
+
+```cmd
+python scripts\verificar_todo.py
+```
+
+Corre los cinco chequeos, imprime un resumen y devuelve código de salida `1` si alguno falla.
+Si algo falla, imprime la salida completa de ese chequeo. **Ejecútalo antes de cada commit.**
+
+Cada chequeo también se puede correr por separado (así se depura uno concreto):
 
 ```cmd
 python src\config.py
@@ -85,8 +95,6 @@ python src\extracto\cliente_api.py
 python src\extracto\fuentes.py
 python scripts\verificar_coherencia.py
 ```
-
-Los tres devuelven código de salida `1` si algo no cuadra. **Ejecútalos antes de cada commit.**
 
 ---
 
@@ -135,11 +143,12 @@ Este repo es **CARRO_DATA_VE**. Su vocabulario es propio:
 ## 6 · Verificación antes de commit
 
 ```cmd
-python src\config.py && python src\utilidades.py && python src\extracto\cliente_api.py && python src\extracto\fuentes.py && python scripts\verificar_coherencia.py
+python scripts\verificar_todo.py
 ```
 
-Los tres deben salir con código `0`. Si `verificar_coherencia.py` falla, **el commit no se hace**:
-significa que la documentación y el código se contradicen.
+Debe salir con código `0`. Si algún chequeo falla, **el commit no se hace**: significa que la
+documentación y el código se contradicen. El runner dice cuál fue el chequeo que falló y
+muestra su salida, así que no hay que ir a buscar qué se rompió.
 
 ---
 

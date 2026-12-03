@@ -75,6 +75,13 @@ La web consume tres archivos JSON desde `https://datosve.maryendigital.com/publi
 
 ### Comandos de verificación
 ```cmd
+python scripts\verificar_todo.py
+```
+Corre los cinco chequeos del proyecto (configuración, utilidades, cliente HTTP, fuentes y coherencia de documentos), imprime un resumen y devuelve código de salida `1` si alguno falla, mostrando la salida del que falló. No requiere red ni credenciales.
+
+Cada chequeo por separado:
+
+```cmd
 python src\config.py
 ```
 Imprime la configuración efectiva y la autoverifica (código de salida 1 si algo no cuadra).

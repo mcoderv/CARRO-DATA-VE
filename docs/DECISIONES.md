@@ -94,6 +94,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-028 | R03 se queda en +1: el Corolla año 2029 cuenta como error | 2026-12-03 | REGLAS-CALIDAD.md v1.1, TRAMPAS-DE-DATOS.md v1.1 |
 | D-029 | Cliente HTTP con urllib de la libreria estandar y User-Agent propio | 2026-12-03 | TRAMPAS-DE-DATOS.md v1.1, `src/extracto/cliente_api.py` |
 | D-030 | `fuentes.py` devuelve verbatim y expone la respuesta completa para archivar | 2026-12-03 | ARQUITECTURA.md v1.1, `src/extracto/fuentes.py` |
+| D-031 | Un único comando de verificación (`scripts/verificar_todo.py`) | 2026-12-03 | AGENTS.md, README.md |
 
 ---
 
@@ -495,6 +496,20 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 
 ---
 
+### D-031: Un único comando de verificación del proyecto
+**Fecha:** 2026-12-03  
+**Contexto:** El proyecto tiene cinco comprobaciones (los cuatro módulos con autoverificación y el verificador de coherencia). Cada módulo conserva su comando propio porque **cada pieza tiene que poder probarse sola** (criterio de `docs/PENDIENTE.md`). Pero recordar cinco comandos antes de cada commit es fricción real, y la cadena con `&&` de `AGENTS.md` solo funciona en CMD, no en PowerShell ni en Linux.  
+**Opciones:**  
+1. Dejar los cinco comandos y la cadena con `&&`  
+2. Un corredor que corra los cinco y devuelva un único código de salida  
+3. Unir los módulos para reducir el número de comprobaciones  
+**Decisión:** Opción 2: `scripts/verificar_todo.py`. Los módulos **no** se tocan.  
+**Justificación:** La estructura de módulos es la que garantiza el criterio de construcción pieza a pieza y cada módulo con dependencias distintas: unir el cliente HTTP con las fuentes metería el dominio en la capa de red, y unir las reglas con el evaluador rompería que las reglas no toquen disco ni red. Lo que sobraba no eran los módulos sino los comandos. El corredor usa el mismo intérprete (`sys.executable`), funciona desde cualquier directorio y, cuando algo falla, imprime la salida completa del chequeo que falló: el diagnóstico no se pierde.  
+**Consecuencias:** Un solo comando antes de cada commit, en Windows, Linux y CI por igual. El runner es un corredor, no un sustituto: cada chequeo sigue disponible por separado. Las autoverificaciones de los módulos (721 de las 2.708 líneas del proyecto, un 27 %) siguen siendo mini-suites; cuando se construya `tests/` (pieza 14) se 못하고 a pytest y cada módulo conservará solo un chequeo de humo.  
+**Versión afectada:** AGENTS.md, README.md, ESTADO.md, `scripts/verificar_todo.py`
+
+---
+
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
 
 Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sección 5 cuando se decidan.
@@ -520,6 +535,7 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.3 | 2026-12-03 | Añadida D-028 (el Corolla 2029 se cuenta como error; R03 se queda en +1) | MCode |
 | 1.4 | 2026-12-03 | Añadida D-029 (cliente HTTP con urllib y User-Agent propio). Pieza 3 de la Fase 2 | MCode |
 | 1.5 | 2026-12-03 | Añadida D-030 (`fuentes.py` verbatim y respuesta completa para archivar). Pieza 4 de la Fase 2 | MCode |
+| 1.6 | 2026-12-03 | Añadida D-031 (un único comando de verificación del proyecto) | MCode |
 
 ---
 

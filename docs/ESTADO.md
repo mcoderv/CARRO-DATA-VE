@@ -25,7 +25,8 @@
 | `src/utilidades.py` | ✅ | `python src\utilidades.py` → UTILIDADES OK |
 | `src/extracto/cliente_api.py` | ✅ | `python src\extracto\cliente_api.py` → CLIENTE API OK |
 | `src/extracto/fuentes.py` | ✅ | `python src\extracto\fuentes.py` → FUENTES OK |
-| `scripts/verificar_coherencia.py` | ✅ | 50 comprobaciones, 0 fallos |
+| `scripts/verificar_coherencia.py` | ✅ | 54 comprobaciones, 0 fallos |
+| `scripts/verificar_todo.py` | ✅ | corre los 5 chequeos, un único código de salida |
 
 **Fase 1 (documentación): CERRADA** y verificada automáticamente.
 
