@@ -145,8 +145,9 @@ CARRO_DATA_VE/
     └── reporte-diario.yml
 ```
 
-> **Corrección (2026-12-03):** este mapa decía `fuentes.py · catalogo() y ventas() →NORMALIZADOS`.
-> Era una línea mal redactada y contradecía lo que el propio documento establece más abajo:
+> **Corrección (2026-12-03):** la línea de `fuentes.py` en este mapa tenía una palabra
+> equivocada (decía que sus dos funciones devolvían los datos *normalizados*). Era una línea mal
+> redactada y contradecía lo que el propio documento establece más abajo:
 > `fuentes.py` devuelve la respuesta de la API **verbatim, sin transformar**. La regla viene de
 > `PLAN.md` ("archivar verbatim en capa Bronze, filtrar en análisis"), de `DECISIONES.md` **D-022**
 > y **D-004**, de la tabla de responsabilidades de esta misma sección y de `AGENTS.md` regla 3.
