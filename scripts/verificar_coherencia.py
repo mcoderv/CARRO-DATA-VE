@@ -5,6 +5,15 @@ verificar_coherencia.py -- CARRO_DATA_VE
 Verifica que los documentos de la Fase 1 sean coherentes entre si:
 referencias cruzadas, versiones, constantes criticas y campos del contrato.
 
+Grupos: A (integridad), B (decisiones), C (reglas), D (contrato <-> D1),
+E (constantes criticas), F (referencias internas), G (cron y zona horaria),
+H (el crudo es verbatim y el techo de anos coincide con el codigo).
+
+El grupo H es el primero que cruza CODIGO y DOCUMENTACION: hasta ahi el
+script solo comparaba documentos entre si, y por eso pasaron inadvertidas
+una linea del mapa de modulos que contradicia a la tabla de
+responsabilidades, y un margen +2 que no llegaba a cubrir el ano 2029.
+
 Uso (desde la raiz del proyecto):
     python scripts\\verificar_coherencia.py
 
@@ -76,6 +85,24 @@ def leer(nombre: str) -> str | None:
         if ruta.is_file():
             return ruta.read_text(encoding="utf-8")
     return None
+
+
+def leer_config() -> tuple[int, int] | None:
+    """(margen, techo) del codigo real, o None si no se pudo leer.
+
+    Es el primer cruce entre codigo y documentacion: el valor que vale es
+    el que ejecuta el pipeline, no el que dice un documento.
+    """
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    try:
+        from src import config
+    except Exception:
+        return None
+    try:
+        return int(config.ANIO_MAX_OFFSET), int(config.anio_max())
+    except Exception:
+        return None
 
 
 def seccion(texto: str, patron: str) -> str:
@@ -498,13 +525,93 @@ def main() -> int:
               "no menciona America/Caracas ni 06:30")
 
     # ------------------------------------------------------------------
+    # ------------------------------------------------------------------
+    # H. El crudo es verbatim y el techo de anos coincide con el codigo
+    # ------------------------------------------------------------------
+
+    # H1a: el crudo no puede describirse como "normalizado". En minuscula la
+    # palabra es legitima (texto normalizado, MODOS_VEHICULO); en mayusculas
+    # solo aparecia en la linea equivocada del diagrama de modulos.
+    usos_mayusculas = []
+    for ruta in sorted(ROOT.glob("*.md")) + sorted(DOCS.glob("*.md")):
+        for numero, linea in enumerate(ruta.read_text(encoding="utf-8").splitlines(), 1):
+            if "NORMALIZAD" in linea:
+                usos_mayusculas.append(f"{ruta.name}:{numero}")
+    if usos_mayusculas:
+        fallo("H", "El crudo no se describe como 'normalizado' en ningun documento",
+              "en mayusculas: " + ", ".join(usos_mayusculas[:6]))
+    else:
+        ok("H", "El crudo no se describe como 'normalizado' en ningun documento")
+
+    # H1b: la convencion "verbatim" tiene que estar declarada donde manda.
+    documentos_verbatim = ("PLAN.md", "DECISIONES.md", "ARQUITECTURA.md",
+                            "REGLAS-CALIDAD.md", "AGENTS.md")
+    faltan_verbatim = [d for d in documentos_verbatim
+                        if "verbatim" not in (leer(d) or "").lower()]
+    if faltan_verbatim:
+        fallo("H", "La convencion 'verbatim' esta declarada en los documentos clave",
+              "no aparece en: " + ", ".join(faltan_verbatim))
+    else:
+        ok("H", "La convencion 'verbatim' esta declarada en los documentos clave",
+           f"{len(documentos_verbatim)} documentos")
+
+    # H2: el techo de anos del codigo es el que vale; los documentos deben
+    # decir lo mismo. Si el codigo cambia y el documento no, esto falla.
+    config_codigo = leer_config()
+    if config_codigo is None:
+        fallo("H", "El techo de anos del codigo coincide con el de los documentos",
+              "no se pudo leer src/config.py")
+    else:
+        margen_codigo, techo_codigo = config_codigo
+
+        declarados = []
+        tabla_config = re.search(r"ANIO_MAX_OFFSET[^0-9]{0,20}?([0-9]+)", arquitectura)
+        if tabla_config:
+            declarados.append(("ARQUITECTURA.md tabla de configuracion",
+                               int(tabla_config.group(1))))
+        for texto, nombre in ((reglas, "REGLAS-CALIDAD.md"),
+                               (decisiones, "DECISIONES.md"),
+                               (leer("TRAMPAS-DE-DATOS.md") or "", "TRAMPAS-DE-DATOS.md")):
+            for valor in re.findall(r"a[ñn]o actual *\+ *([0-9]+)", texto, re.I):
+                declarados.append((nombre, int(valor)))
+
+        if not declarados:
+            fallo("H", "El techo de anos del codigo coincide con el de los documentos",
+                  "no se encontro ningun techo declarado en los documentos")
+        else:
+            erroneos = [f"{d}: {v}" for d, v in declarados if v != margen_codigo]
+            if erroneos:
+                fallo("H", "El techo de anos del codigo coincide con el de los documentos",
+                      f"el codigo usa +{margen_codigo} y los documentos dicen: "
+                      + "; ".join(erroneos[:5]))
+            else:
+                ok("H", "El techo de anos del codigo coincide con el de los documentos",
+                   f"margen +{margen_codigo} en {len(declarados)} sitios")
+
+        # El ano literal escrito en los documentos envejece solo: en enero de
+        # 2027 seguira diciendo 2027 cuando el techo real sera 2028.
+        anios = []
+        for texto, nombre in ((reglas, "REGLAS-CALIDAD.md"),
+                               (decisiones, "DECISIONES.md"),
+                               (leer("TRAMPAS-DE-DATOS.md") or "", "TRAMPAS-DE-DATOS.md")):
+            for valor in re.findall(r"hoy:? *([0-9]{4})(?!-)", texto, re.I):
+                anios.append((nombre, int(valor)))
+        desfasados = sorted({f"{d}: {v}" for d, v in anios if v != techo_codigo})
+        if desfasados:
+            aviso("H", "El ano del techo escrito en los documentos esta al dia",
+                  f"el techo recalculado hoy es {techo_codigo} y los documentos dicen: "
+                  + "; ".join(desfasados[:5]))
+        else:
+            ok("H", "El ano del techo escrito en los documentos esta al dia",
+               str(techo_codigo))
+
     return imprimir()
 
 
 def imprimir() -> int:
     print("")
     print("=" * 78)
-    print(" VERIFICACION DE COHERENCIA -- CARRO_DATA_VE (Fase 1)")
+    print(" VERIFICACION DE COHERENCIA -- CARRO_DATA_VE (Fase 1 + codigo)")
     print("=" * 78)
     grupo_actual = None
     for grupo, estado, nombre, detalle in resultados:
@@ -526,7 +633,7 @@ def imprimir() -> int:
     if n_fallo:
         print(" La Fase 1 NO debe cerrarse hasta resolver los fallos.")
     else:
-        print(" Documentos coherentes. La Fase 1 puede cerrarse.")
+        print(" Documentos y codigo coherentes entre si.")
     print("=" * 78)
     return 1 if n_fallo else 0
 

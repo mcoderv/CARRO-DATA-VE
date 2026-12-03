@@ -93,6 +93,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-027 | Coincidencia de modelo por igualdad normalizada, con alias explícitos | 2026-11-30 | ARQUITECTURA.md v1.1, REGLAS-CALIDAD.md v1.1 |
 | D-028 | R03 se queda en +1: el Corolla año 2029 cuenta como error | 2026-12-03 | REGLAS-CALIDAD.md v1.1, TRAMPAS-DE-DATOS.md v1.1 |
 | D-029 | Cliente HTTP con urllib de la libreria estandar y User-Agent propio | 2026-12-03 | TRAMPAS-DE-DATOS.md v1.1, `src/extracto/cliente_api.py` |
+| D-030 | `fuentes.py` devuelve verbatim y expone la respuesta completa para archivar | 2026-12-03 | ARQUITECTURA.md v1.1, `src/extracto/fuentes.py` |
 
 ---
 
@@ -481,6 +482,19 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 
 ---
 
+### D-030: `fuentes.py` devuelve verbatim y expone la respuesta completa para archivar
+**Fecha:** 2026-12-03  
+**Contexto:** La pieza 4 (`src/extracto/fuentes.py`) da acceso a las dos fuentes: el catálogo y el feed de ventas. `docs/ARQUITECTURA.md` (sección 5) fija que su salida es `list[dict]` y que devuelve la respuesta **verbatim**. Pero el crudo que se archiva en R2 es "la respuesta verbatim de `/landing/catalog`" (secciones 8 y 9), no la lista re-serializada: si solo existiera la lista, el archivo perdería el envoltorio (`success`, `summary`) y no sería la respuesta, sino una reconstrucción.  
+**Opciones:**  
+1. Solo `catalogo()` y `ventas()`, con la lista  
+2. La lista, más una función que devuelve la respuesta completa con el cuerpo crudo en bytes  
+**Decisión:** Opción 2: `catalogo()` y `ventas()` devuelven la lista; `respuesta_catalogo()` y `respuesta_ventas()` devuelven la respuesta completa.  
+**Justificación:** El archivo crudo tiene que ser lo que mandó el servidor, byte a byte, para que el SHA-256 sea el del original y para que reprocesar el histórico no dependa de cómo se serialice el JSON en Python. Re-serializar la lista pierde bytes y el envoltorio.  
+**Consecuencias:** `RespuestaAPI` (en `src/extracto/cliente_api.py`) gana el campo `cuerpo: bytes`, y la clase de respuesta cruda pasa a ser pública (`RespuestaCruda`) porque las pruebas tienen que construir respuestas falsas. **Una petición por endpoint:** llamar a `catalogo()` y a `respuesta_catalogo()` son dos peticiones (en local la caché las hace gratis; en CI no hay caché, y el presupuesto documentado de 2 peticiones por corrida se multiplicaría por dos). La capa de archivo debe llamar a `respuesta_*` una vez y sacar de ahí tanto los registros como los bytes. `catalogo()` y `ventas()` devuelven los mismos objetos que envió la API: sin copias, sin limpios. El precio 0, la ciudad con el string `"None"` y el año 1415 llegan intactos a las reglas R03, R04 y R14, que son quienes deciden.  
+**Versión afectada:** ARQUITECTURA.md v1.1, DECISIONES.md, PENDIENTE.md, ESTADO.md, AGENTS.md, README.md, `src/extracto/fuentes.py`, `src/extracto/cliente_api.py`
+
+---
+
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
 
 Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sección 5 cuando se decidan.
@@ -505,6 +519,7 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.2 | 2026-11-30 | Añadida D-027 (coincidencia de modelo por igualdad). P-003 resuelta | Qwen3.8 |
 | 1.3 | 2026-12-03 | Añadida D-028 (el Corolla 2029 se cuenta como error; R03 se queda en +1) | MCode |
 | 1.4 | 2026-12-03 | Añadida D-029 (cliente HTTP con urllib y User-Agent propio). Pieza 3 de la Fase 2 | MCode |
+| 1.5 | 2026-12-03 | Añadida D-030 (`fuentes.py` verbatim y respuesta completa para archivar). Pieza 4 de la Fase 2 | MCode |
 
 ---
 

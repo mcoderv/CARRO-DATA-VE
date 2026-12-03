@@ -58,6 +58,7 @@ __all__ = [
     "ErrorHTTP",
     "ErrorRed",
     "RespuestaAPI",
+    "RespuestaCruda",
 ]
 
 
@@ -126,6 +127,12 @@ class RespuestaAPI:
     remaining: int | None = None
     limite: int | None = None
     bytes_cuerpo: int = 0
+    cuerpo: bytes = b""
+    """Cuerpo crudo tal cual lo devolvio el servidor.
+
+    La capa de archivo (R2) guarda ESTOS bytes, no el JSON reserializado:
+    es lo unico que conserva la respuesta byte a byte.
+    """
 
     @property
     def ok(self) -> bool:
@@ -134,7 +141,7 @@ class RespuestaAPI:
 
 
 @dataclass(frozen=True)
-class _Crudo:
+class RespuestaCruda:
     """Respuesta cruda del transporte: estado, cabeceras y cuerpo."""
 
     status: int
@@ -142,8 +149,8 @@ class _Crudo:
     cuerpo: bytes
 
 
-Transportador = Callable[[str, float, str], _Crudo]
-"""Firma del transporte: (url, timeout, user_agent) -> _Crudo."""
+Transportador = Callable[[str, float, str], RespuestaCruda]
+"""Firma del transporte: (url, timeout, user_agent) -> RespuestaCruda."""
 
 
 # ---------------------------------------------------------------------------
@@ -166,10 +173,10 @@ def _cabeceras_planas(cabeceras: Any) -> dict[str, str]:
     return {str(clave).lower(): str(valor) for clave, valor in elementos}
 
 
-def _abrir_con_urllib(url: str, timeout: float, user_agent: str) -> _Crudo:
+def _abrir_con_urllib(url: str, timeout: float, user_agent: str) -> RespuestaCruda:
     """GET real con la libreria estandar.
 
-    Un estado no 2xx no se lanza como excepcion: se devuelve como _Crudo para
+    Un estado no 2xx no se lanza como excepcion: se devuelve como RespuestaCruda para
     que la logica de reintentos sea la misma para todos los casos.
     """
     peticion = urllib_request.Request(
@@ -183,7 +190,7 @@ def _abrir_con_urllib(url: str, timeout: float, user_agent: str) -> _Crudo:
     try:
         with urllib_request.urlopen(peticion, timeout=timeout) as respuesta:
             cuerpo = respuesta.read()
-            return _Crudo(
+            return RespuestaCruda(
                 status=int(respuesta.status),
                 cabeceras=_cabeceras_planas(respuesta.headers),
                 cuerpo=cuerpo,
@@ -194,7 +201,7 @@ def _abrir_con_urllib(url: str, timeout: float, user_agent: str) -> _Crudo:
             cuerpo = error.read()
         except Exception:  # pragma: no cover - depende del servidor
             cuerpo = b""
-        return _Crudo(
+        return RespuestaCruda(
             status=int(error.code),
             cabeceras=_cabeceras_planas(error.headers),
             cuerpo=cuerpo,
@@ -247,7 +254,7 @@ class ClienteAPI:
 
     # -- Transporte ---------------------------------------------------------
 
-    def _abrir_por_defecto(self, url: str, timeout: float, user_agent: str) -> _Crudo:
+    def _abrir_por_defecto(self, url: str, timeout: float, user_agent: str) -> RespuestaCruda:
         return _abrir_con_urllib(url, timeout, user_agent)
 
     # -- API publica --------------------------------------------------------
@@ -304,6 +311,7 @@ class ClienteAPI:
             remaining=self._remaining,
             limite=self._limite,
             bytes_cuerpo=len(crudo.cuerpo),
+            cuerpo=crudo.cuerpo,
         )
 
     def verificar_esquema(
@@ -363,7 +371,7 @@ class ClienteAPI:
 
     # -- Descarga, reintentos y rate limit ----------------------------------
 
-    def _descargar(self, url: str) -> tuple[_Crudo, int, float]:
+    def _descargar(self, url: str) -> tuple[RespuestaCruda, int, float]:
         """GET con reintentos. Devuelve (crudo, intentos, espera_total)."""
         self._pausar_por_rate_limit()
 
@@ -470,7 +478,7 @@ class ClienteAPI:
         self.espera_total_s += espera
         return espera
 
-    def _motivo(self, crudo: _Crudo) -> str:
+    def _motivo(self, crudo: RespuestaCruda) -> str:
         """Razon corta del fallo, legible en la consola de Windows."""
         if crudo.cuerpo:
             texto = crudo.cuerpo.decode("utf-8", errors="replace").strip()
@@ -478,7 +486,7 @@ class ClienteAPI:
                 return _ascii(texto[:200])
         return "sin cuerpo en la respuesta"
 
-    def _mensaje_http(self, url: str, crudo: _Crudo) -> str:
+    def _mensaje_http(self, url: str, crudo: RespuestaCruda) -> str:
         """Mensaje de error con la pista que corresponde a cada estado."""
         mensaje = f"HTTP {crudo.status} en {url}: {self._motivo(crudo)}"
         if crudo.status == 403:
@@ -540,6 +548,7 @@ class ClienteAPI:
             remaining=self._remaining,
             limite=self._limite,
             bytes_cuerpo=len(cuerpo.encode("utf-8")),
+            cuerpo=cuerpo.encode("utf-8"),
         )
 
     def _guardar_cache(self, url: str, cuerpo: bytes) -> None:
@@ -597,10 +606,10 @@ def _autoverificar() -> list[str]:
         )
 
     # 2) Un transporte falso, sin red, que devuelve lo que se le pida.
-    guion: list[_Crudo] = []
+    guion: list[RespuestaCruda] = []
     esperas: list[float] = []
 
-    def transporte_guion(url: str, timeout: float, user_agent: str) -> _Crudo:
+    def transporte_guion(url: str, timeout: float, user_agent: str) -> RespuestaCruda:
         if not guion:
             raise urllib_error.URLError("guion vacio")
         return guion.pop(0)
@@ -620,7 +629,7 @@ def _autoverificar() -> list[str]:
 
     # 3) Una respuesta buena se acepta y devuelve los datos tal cual.
     guion.clear()
-    guion.append(_Crudo(200, {CABECERA_REMAINING: "199", CABECERA_LIMITE: "200"}, _cuerpo_de_ejemplo()))
+    guion.append(RespuestaCruda(200, {CABECERA_REMAINING: "199", CABECERA_LIMITE: "200"}, _cuerpo_de_ejemplo()))
     cliente = cliente_guion()
     try:
         respuesta = cliente.obtener_json("https://ejemplo.test/catalogo", campos_esperados=campos)
@@ -639,8 +648,8 @@ def _autoverificar() -> list[str]:
     # 4) Un 429 con Retry-After se respeta al segundo.
     guion.clear()
     esperas.clear()
-    guion.append(_Crudo(429, {CABECERA_RETRY_AFTER: "7"}, b""))
-    guion.append(_Crudo(200, {CABECERA_REMAINING: "198"}, _cuerpo_de_ejemplo()))
+    guion.append(RespuestaCruda(429, {CABECERA_RETRY_AFTER: "7"}, b""))
+    guion.append(RespuestaCruda(200, {CABECERA_REMAINING: "198"}, _cuerpo_de_ejemplo()))
     cliente = cliente_guion()
     try:
         cliente.obtener_json("https://ejemplo.test/ventas", campos_esperados=campos)
@@ -653,9 +662,9 @@ def _autoverificar() -> list[str]:
     # 5) Un 429 sin Retry-After dispara el backoff: 2s, 4s, 8s con jitter.
     guion.clear()
     esperas.clear()
-    guion.append(_Crudo(429, {}, b""))
-    guion.append(_Crudo(503, {}, b""))
-    guion.append(_Crudo(200, {}, _cuerpo_de_ejemplo()))
+    guion.append(RespuestaCruda(429, {}, b""))
+    guion.append(RespuestaCruda(503, {}, b""))
+    guion.append(RespuestaCruda(200, {}, _cuerpo_de_ejemplo()))
     cliente = cliente_guion()
     try:
         cliente.obtener_json("https://ejemplo.test/ventas", campos_esperados=campos)
@@ -673,7 +682,7 @@ def _autoverificar() -> list[str]:
     # 6) Un 404 no se reintenta: falla de una.
     guion.clear()
     esperas.clear()
-    guion.append(_Crudo(404, {}, b"no existe"))
+    guion.append(RespuestaCruda(404, {}, b"no existe"))
     cliente = cliente_guion()
     try:
         cliente.obtener_json("https://ejemplo.test/no-existe", campos_esperados=campos)
@@ -689,7 +698,7 @@ def _autoverificar() -> list[str]:
     guion.clear()
     esperas.clear()
     for _ in range(4):
-        guion.append(_Crudo(503, {}, b""))
+        guion.append(RespuestaCruda(503, {}, b""))
     cliente = cliente_guion()
     try:
         cliente.obtener_json("https://ejemplo.test/caido", campos_esperados=campos)
@@ -748,7 +757,7 @@ def _autoverificar() -> list[str]:
     # 11) La cache sirve la segunda vez sin tocar la red.
     with tempfile.TemporaryDirectory() as temporal:
         guion.clear()
-        guion.append(_Crudo(200, {CABECERA_REMAINING: "199"}, _cuerpo_de_ejemplo()))
+        guion.append(RespuestaCruda(200, {CABECERA_REMAINING: "199"}, _cuerpo_de_ejemplo()))
         cliente = ClienteAPI(
             cache=True,
             directorio_cache=temporal,
@@ -775,8 +784,8 @@ def _autoverificar() -> list[str]:
     # 12) Con el limite de tasa bajo el umbral, la siguiente peticion espera.
     guion.clear()
     esperas.clear()
-    guion.append(_Crudo(200, {CABECERA_REMAINING: "5", CABECERA_LIMITE: "200"}, _cuerpo_de_ejemplo()))
-    guion.append(_Crudo(200, {CABECERA_REMAINING: "4"}, _cuerpo_de_ejemplo()))
+    guion.append(RespuestaCruda(200, {CABECERA_REMAINING: "5", CABECERA_LIMITE: "200"}, _cuerpo_de_ejemplo()))
+    guion.append(RespuestaCruda(200, {CABECERA_REMAINING: "4"}, _cuerpo_de_ejemplo()))
     cliente = cliente_guion()
     try:
         cliente.obtener_json("https://ejemplo.test/uno", campos_esperados=campos)

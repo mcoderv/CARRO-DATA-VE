@@ -41,13 +41,13 @@ Esta tabla es la que más errores ahorra.
 | `src/config.py` | Las 40 constantes del pipeline + autoverificación | `python src\config.py` |
 | `src/utilidades.py` | Funciones puras compartidas (texto, número, mediana, coincidencia de modelo) | `python src\utilidades.py` |
 | `src/extracto/cliente_api.py` | Cliente HTTP: timeout, reintentos, `Retry-After`, rate-limit, caché local y verificación de esquema | `python src\extracto\cliente_api.py` |
+| `src/extracto/fuentes.py` | `catalogo()` y `ventas()`: las dos fuentes, **verbatim** | `python src\extracto\fuentes.py` |
 | `scripts/verificar_coherencia.py` | Comprueba que los 5 documentos de la Fase 1 en `docs/` sean coherentes entre sí | `python scripts\verificar_coherencia.py` |
 
 ### NO existe todavía (Fase 2)
 
 | Archivo | Qué hará | Estado |
 |---|---|---|
-| `src/extracto/fuentes.py` | `catalogo()` y `ventas()` | ❌ pendiente |
 | `src/calidad/reglas.py` | R01–R14 como funciones puras + registro `rules_v1` | ❌ pendiente |
 | `src/calidad/evaluador.py` | Veredicto por vehículo (ok / advertencia / error) | ❌ pendiente |
 | `src/metricas/diarias.py` | Total, mediana, binario sin/con errores | ❌ pendiente |
@@ -82,6 +82,7 @@ en el `sys.path`.
 python src\config.py
 python src\utilidades.py
 python src\extracto\cliente_api.py
+python src\extracto\fuentes.py
 python scripts\verificar_coherencia.py
 ```
 
@@ -134,7 +135,7 @@ Este repo es **CARRO_DATA_VE**. Su vocabulario es propio:
 ## 6 · Verificación antes de commit
 
 ```cmd
-python src\config.py && python src\utilidades.py && python src\extracto\cliente_api.py && python scripts\verificar_coherencia.py
+python src\config.py && python src\utilidades.py && python src\extracto\cliente_api.py && python src\extracto\fuentes.py && python scripts\verificar_coherencia.py
 ```
 
 Los tres deben salir con código `0`. Si `verificar_coherencia.py` falla, **el commit no se hace**:
@@ -144,7 +145,7 @@ significa que la documentación y el código se contradicen.
 
 ## 7 · Estado actual
 
-**Fase 1 (documentación) cerrada y verificada** · **Fase 2 (código) en curso**: `config.py`, `utilidades.py` y `extracto/cliente_api.py` listos
+**Fase 1 (documentación) cerrada y verificada** · **Fase 2 (código) en curso**: `config.py`, `utilidades.py`, `extracto/cliente_api.py` y `extracto/fuentes.py` listos
 
 Lo último medido sobre la fuente real (catálogo de 3.963 vehículos, 30-nov-2026):
 ~1,2% de fichas con error, 27,5% con advertencia (dominada por versión vacía), 61 precios fuera
