@@ -135,6 +135,7 @@ Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
 | D-025 | Web sin backend | `fetch()` a los JSON públicos |
 | D-026 | Caché solo local | `cache_habilitada()` desactiva en CI |
 | D-027 | Coincidencia por igualdad | `coincide_modelo()` nunca usa subcadena |
+| D-028 | R03 se queda en +1 (techo 2027) | `ANIO_MAX_OFFSET = 1`; el Corolla 2029 cuenta como ERROR |
 
 ---
 

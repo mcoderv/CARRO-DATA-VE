@@ -108,8 +108,15 @@ alquileres de ~$100 y los de precio negociado bajo).
 | 10884 | Toyota Corolla | **2029** | **posible "modelo adelantado" legítimo** |
 
 **Regla:** el techo es **dinámico** (`anio_max()` = año actual + 1, hoy 2027), no una constante
-fija. El caso 2029 es discutible: si el dueño quiere contarlo como válido, se sube el margen a +2
-en `src/config.py` y se reprocesa el histórico. **Hoy está fuera, por decisión D-013.**
+fija.
+
+**Resuelto el 2026-12-03 (D-028):** el owner razona que lo más probable es que el año 2029 del
+Corolla sea un error de la ficha y no un "modelo adelantado" legítimo. **Se mantiene D-013 sin
+cambios: el techo sigue en +1 (2027) y el Corolla 2029 cuenta como ERROR.**
+
+> **Corrección:** la vía que se anotaba aquí ("subir el margen a +2") era incorrecta. Con el año
+> actual 2026, `ANIO_MAX_OFFSET = 2` fija el techo en **2028** y el Corolla 2029 seguiría entrando
+> como ERROR; admitirlo de verdad exigiría **+3**. La sugerencia queda anulada.
 
 ---
 

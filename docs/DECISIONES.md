@@ -91,6 +91,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-025 | Web sin backend: consumo por `fetch()` de JSON públicos | 2026-12-01 | PLAN.md v1.0 |
 | D-026 | Caché de extracción solo en desarrollo local | 2026-11-30 | ARQUITECTURA.md v1.1 |
 | D-027 | Coincidencia de modelo por igualdad normalizada, con alias explícitos | 2026-11-30 | ARQUITECTURA.md v1.1, REGLAS-CALIDAD.md v1.1 |
+| D-028 | R03 se queda en +1: el Corolla año 2029 cuenta como error | 2026-12-03 | REGLAS-CALIDAD.md v1.1, TRAMPAS-DE-DATOS.md v1.1 |
 
 ---
 
@@ -451,6 +452,21 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 
 ---
 
+### D-028: El Corolla año 2029 cuenta como error; el techo de R03 se queda en +1
+**Fecha:** 2026-12-03  
+**Contexto:** R03 marca como ERROR todo año fuera de `[1900 … año actual + 1]`. En el catálogo medido hay tres casos: un Chevrolet Silverado con año 1415, un Empire Kee Horse con año 2506 y un Toyota Corolla con año 2029 (id 10884). Los dos primeros son corrupción evidente; el tercero se discutió como posible "modelo adelantado" legítimo. `docs/TRAMPAS-DE-DATOS.md` anotaba que, de aceptarse, bastaba subir el margen a +2.  
+**Opciones:**  
+1. Mantener el margen en +1 (techo 2027) y contar el Corolla 2029 como error  
+2. Subir el margen a +2 (techo 2028) y tratar el 2029 como válido  
+3. Subir el margen a +3 (techo 2029) y tratar el 2029 como válido  
+**Decisión:** Opción 1  
+**Justificación:** El owner razona que lo más probable es que el año 2029 del Corolla sea un error de la ficha y no un "modelo adelantado". Es además la lectura conservadora: un año imposible real se cuenta como error de todos modos, mientras que un "modelo adelantado" legítimo se pierde por un día. Se mantiene D-013 sin cambios y no hay reprocesado de histórico.  
+**Corrección de la documentación previa:** la vía que se había anotado (+2) era incorrecta: con el año actual 2026, `ANIO_MAX_OFFSET = 2` fija el techo en **2028** y el Corolla 2029 seguiría entrando como ERROR; admitirlo exigiría **+3**. La sugerencia queda anulada en `docs/TRAMPAS-DE-DATOS.md`.  
+**Consecuencias:** `ANIO_MAX_OFFSET` sigue en 1 y el techo se calcula con la fecha de ejecución (`anio_max()`). El conteo de R03 varía con el estado de la fuente (el Corolla 2029 aparece y desaparece del catálogo según el día): la línea base del 30-nov-2026 registró 3 casos y la del 03-dic-2026, 2. El `Corolla Cross` **sigue sin vigilarse** por separado (aplazado por el owner el 03-dic-2026; `MODELOS_VIGILADOS` no cambia).  
+**Versión afectada:** REGLAS-CALIDAD.md v1.1, TRAMPAS-DE-DATOS.md v1.1, `src/config.py` (sin cambios)
+
+---
+
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
 
 Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sección 5 cuando se decidan.
@@ -473,6 +489,7 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.0 | 2026-12-01 | Creación inicial: 25 decisiones (D-001 a D-025) y 5 pendientes | Qwen3.8 |
 | 1.1 | 2026-11-30 | Añadida D-026 (caché solo en local) al iniciar la Fase 2 | Qwen3.8 |
 | 1.2 | 2026-11-30 | Añadida D-027 (coincidencia de modelo por igualdad). P-003 resuelta | Qwen3.8 |
+| 1.3 | 2026-12-03 | Añadida D-028 (el Corolla 2029 se cuenta como error; R03 se queda en +1) | MCode |
 
 ---
 

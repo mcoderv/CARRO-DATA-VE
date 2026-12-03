@@ -130,7 +130,7 @@ Conteo real de las 14 reglas sobre los **3.963 vehículos** del catálogo del 30
 
 **Detecta:** que el año no sea numérico, o esté fuera del rango **[1900 … año actual + 1]**.
 
-**Por qué es ERROR:** un año imposible indica que la ficha muestra datos corruptos. Se revelou un caso real: un Chevrolet Silverado con el año **"1415"**.
+**Por qué es ERROR:** un año imposible indica que la ficha muestra datos corruptos. Se ha observado un caso real: un Chevrolet Silverado con el año **"1415"**.
 
 **Ejemplo real:**
 ```text
@@ -140,6 +140,8 @@ id 10775 · Chevrolet Silverado · year = "1415"
 **Por qué los límites son estos:**
 - **Piso 1900:** no hay vehículos de producción en Venezuela anteriores a esa fecha. Es holgado a propósito.
 - **Techo año actual + 1** (hoy: 2027): absorbe el patrón local de publicar el próximo modelo antes de que esté disponible. El techo es **dinámico**: se calcula con la fecha de ejecución, no como constante fija.
+
+**El caso 2029 (decidido el 2026-12-03, D-028):** el Toyota Corolla id 10884 trae `year = "2029"`, fuera de techo. Se discutió como posible "modelo adelantado" legítimo, pero lo más probable es que sea un error de la ficha. **El margen se queda en +1: el 2029 cuenta como ERROR**, igual que el 1415 y el 2506. Admitirlo exigiría un margen de +3, no de +2.
 
 **Implementación:** el año se convierte a entero de forma tolerante (acepta `"2020"` y `2020`). Si no es convertible o está fuera de rango → ERROR.
 

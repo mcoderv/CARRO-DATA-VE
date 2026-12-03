@@ -63,9 +63,9 @@ se pueda probar solo, sin red y sin credenciales.
 |---|---|---|
 | 1 | Provisionar R2 (2 buckets), D1 y el dominio | Owner |
 | 2 | Cargar los 5 secrets en GitHub | Owner |
-| 3 | Decidir si `Corolla Cross` se vigila como tercer modelo | Owner |
-| 4 | Decidir el techo de R03 (+1 o +2 años) | Owner |
-| 5 | Primer commit de la Fase 2 | IA, con orden del owner |
+| 3 | Decidir si `Corolla Cross` se vigila como tercer modelo | Owner — **aplazado** el 03-dic-2026; no bloquea |
+| 4 | ~~Decidir el techo de R03~~ | **Resuelto** el 03-dic-2026: se queda en +1 (D-028) |
+| 5 | Siguiente pieza de la Fase 2 (pieza 3: `src/extracto/cliente_api.py`) | IA, con orden del owner |
 
 ---
 
