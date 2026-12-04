@@ -1,7 +1,7 @@
 # ESTADO DEL PROYECTO — CARRO_DATA_VE
 
-**Actualizado:** 2026-12-03  
-**Fase actual:** Fase 2 (implementación) — iniciada  
+**Actualizado:** 2026-12-04  
+**Fase actual:** Fase 2 (implementación) — 6 de 16 piezas  
 **Fuente de las cifras:** mediciones propias sobre `https://conduceapp.com/api/v1/`
 
 ---
@@ -26,6 +26,10 @@
 | `src/utilidades.py` | ✅ | `python src\utilidades.py` → UTILIDADES OK |
 | `src/extracto/cliente_api.py` | ✅ | `python src\extracto\cliente_api.py` → CLIENTE API OK |
 | `src/extracto/fuentes.py` | ✅ | `python src\extracto\fuentes.py` → FUENTES OK |
+| `src/calidad/reglas.py` | ✅ | `python src\calidad\reglas.py` → REGLAS OK: 14 reglas (8 ERROR, 6 ADVERTENCIA) |
+| `src/calidad/evaluador.py` | ✅ | `python src\calidad\evaluador.py` → EVALUADOR OK |
+| `tests/test_reglas.py` | ✅ | `python -m unittest discover -s tests -v` → 25 tests de reglas |
+| `tests/test_evaluador.py` | ✅ | `python -m unittest discover -s tests -v` → 44 tests en total |
 | `scripts/verificar_coherencia.py` | ✅ | 54 comprobaciones, 0 fallos |
 | `scripts/verificar_todo.py` | ✅ | corre los 5 chequeos, un único código de salida |
 
@@ -149,8 +153,10 @@ Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
 
 ## 5 · Lo que NO está hecho
 
-Nada de la Fase 2 existe todavía. Ver `docs/PENDIENTE.md` para el desglose con el orden exacto
+La Fase 2 va por la pieza 6 de 16. Ver `docs/PENDIENTE.md` para el desglose con el orden exacto
 de construcción y el criterio de aceptación de cada pieza.
 
-**El pipeline no extrae nada todavía.** No hay `src/main.py`, ni cliente HTTP, ni escritura en
-R2 o D1, ni publicación de JSON. Nada de esto está desplegado ni lo está.
+**El pipeline todavía no corre de extremo a extremo.** Ya existen el cliente HTTP y las dos
+fuentes (que devuelven el crudo verbatim), las 14 reglas de calidad y el evaluador que da el
+veredicto por vehículo. Pero **no hay `src/main.py`**: nadie orquesta la corrida, no se escribe
+en R2 ni en D1, y no se publica ningún JSON. Nada de esto está desplegado ni lo está.
