@@ -95,6 +95,8 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-029 | Cliente HTTP con urllib de la libreria estandar y User-Agent propio | 2026-12-03 | TRAMPAS-DE-DATOS.md v1.1, `src/extracto/cliente_api.py` |
 | D-030 | `fuentes.py` devuelve verbatim y expone la respuesta completa para archivar | 2026-12-03 | ARQUITECTURA.md v1.1, `src/extracto/fuentes.py` |
 | D-031 | Un único comando de verificación (`scripts/verificar_todo.py`) | 2026-12-03 | AGENTS.md, README.md |
+| D-032 | El techo de R03 se ancla a la fecha del snapshot, no a la de ejecución | 2026-12-08 | REGLAS-CALIDAD.md v2 (`rules_v2`), `src/config.py` |
+| D-033 | R12 exige ids distintos: un duplicado de identidad no es un gemelo | 2026-12-08 | REGLAS-CALIDAD.md v2 (`rules_v2`), `src/calidad/reglas.py` |
 
 ---
 
@@ -510,6 +512,34 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 
 ---
 
+### D-032: El techo de R03 se ancla a la fecha del snapshot, no a la de ejecución
+**Fecha:** 2026-12-08  
+**Contexto:** El techo del rango de años válidos (R03) es dinámico: `anio_max()` = año actual + 1 (D-028). Se calculaba con la **fecha de ejecución**, así que reprocesar un crudo antiguo volvía a evaluar con un techo mayor y la serie histórica se movía sola: un vehículo de 2028 era ERROR el día que se publicó y dejaba de serlo al reprocesarlo un año después. El catálogo no lo advertía, y el crudo de R2 es inmutable: justo lo que hace posible el reprocesado.  
+**Opciones:**  
+1. Techo con la fecha de ejecución (lo que había)  
+2. Techo con la fecha del snapshot: el día al que pertenecen los datos  
+3. Guardar el techo usado dentro del propio crudo y leerlo al reprocesar  
+**Decisión:** Opción 2. El techo derivado se publica en el bloque `meta` del reporte, de modo que la web puede declarar con qué criterio se calculó.  
+**Justificación:** Es la única que hace que el reprocesado sea **reproducible**: los crudos son inmutables y la fecha del snapshot está en su nombre, así que el mismo crudo con la misma fecha da siempre los mismos veredictos. La opción 3 da lo mismo con más piezas (un campo más que mantener y que leer). La opción 1 es la que se deja de hacer. Como además cambia la semántica de una regla, la versión del catálogo pasa a `rules_v2`: mezclar series con reglas distintas sin declararlo es el error más caro de este pipeline (REGLAS-CALIDAD.md, sección 7).  
+**Consecuencias:** `src/config.py` gana `ConfigFechada` y `config_con_fecha(fecha)`: una vista de solo lectura que reenvía todo al módulo y solo fija `anio_max()`. **Ninguna regla cambia**, R03 sigue leyendo `cfg.anio_max()`. La corrida diaria no se entera (la fecha del snapshot es la de hoy); el reprocesado es el que cambia. Cada reporte guarda la versión usada, que ahora es `rules_v2`.  
+**Versión afectada:** REGLAS-CALIDAD.md v2 (`rules_v2`), `src/config.py`, `src/metricas/diarias.py`
+
+---
+
+### D-033: R12 exige ids distintos: un duplicado de identidad no es un gemelo
+**Fecha:** 2026-12-08  
+**Contexto:** R12 marca los vehículos gemelo: los que comparten marca, modelo, año, precio y ciudad. El catálogo lo define desde el principio como vehículos **distintos** (`id` diferente), pero la implementación agrupaba por la clave sin comprobar el `id`: un duplicado de identidad con la misma marca, modelo, precio y ciudad activaba **también** R12, y se contaba como gemelo además de como duplicado. Hoy no se manifiesta (R02 = 0 en la línea base del 30-nov-2026), pero inflaría el conteo de gemelos en cuanto aparezca un duplicado.  
+**Opciones:**  
+1. Dejarlo como está y documentar la limitación  
+2. Corregir R12: un grupo solo cuenta si tiene dos o más **ids distintos**  
+3. Corregir R12 y cambiar además el nivel de la regla  
+**Decisión:** Opción 2. Un grupo con el mismo `id` repetido deja de ser gemelo: de eso se ocupa R02, que ya lo marca como ERROR.  
+**Justificación:** El código estaba incumpliendo su propia especificación (P-006). La opción 3 no hace falta: R12 ya es ADVERTENCIA y su conteo no era un error, era una inflación. Con la corrección, el conteo de gemelos pasa a ser el número de fichas realmente repetidas, que es lo que la web necesita para no hacer pasar dos veces por el mismo auto al usuario.  
+**Consecuencias:** El cambio **no altera ninguna cifra actual** (R02 = 0 medido), así que la línea base sigue valiendo. La especificación de R12 no se toca, se corrige el código para cumplirla. El test que documentaba el comportamiento pendiente (`test_duplicado_con_misma_clave_activa_r12`) se sustituye por `test_duplicado_no_activa_r12`.  
+**Versión afectada:** REGLAS-CALIDAD.md v2 (`rules_v2`), `src/calidad/reglas.py`, `tests/test_evaluador.py`
+
+---
+
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
 
 Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sección 5 cuando se decidan.
@@ -536,6 +566,7 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.4 | 2026-12-03 | Añadida D-029 (cliente HTTP con urllib y User-Agent propio). Pieza 3 de la Fase 2 | MCode |
 | 1.5 | 2026-12-03 | Añadida D-030 (`fuentes.py` verbatim y respuesta completa para archivar). Pieza 4 de la Fase 2 | MCode |
 | 1.6 | 2026-12-03 | Añadida D-031 (un único comando de verificación del proyecto) | MCode |
+| 1.7 | 2026-12-08 | Añadidas D-032 (el techo de R03 se ancla a la fecha del snapshot) y D-033 (R12 exige ids distintos). Pieza 7 de la Fase 2 | MCode |
 
 ---
 

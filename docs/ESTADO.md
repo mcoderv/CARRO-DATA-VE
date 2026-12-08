@@ -1,7 +1,7 @@
 # ESTADO DEL PROYECTO — CARRO_DATA_VE
 
-**Actualizado:** 2026-12-04  
-**Fase actual:** Fase 2 (implementación) — 6 de 16 piezas  
+**Actualizado:** 2026-12-08  
+**Fase actual:** Fase 2 (implementación) — 7 de 16 piezas  
 **Fuente de las cifras:** mediciones propias sobre `https://conduceapp.com/api/v1/`
 
 ---
@@ -11,10 +11,10 @@
 | Entregable | Estado | Validación |
 |---|---|---|
 | `docs/PLAN.md` | ✅ | 14 secciones, 704 líneas |
-| `docs/DECISIONES.md` | ✅ | 27 decisiones (D-001…D-027), versionado |
+| `docs/DECISIONES.md` | ✅ | 33 decisiones (D-001…D-033), versionado |
 | `docs/ARQUITECTURA.md` | ✅ | 18 secciones, esquema D1 campo por campo |
 | `docs/CONTRATO-DATOS.md` | ✅ | 56 campos del contrato v1 |
-| `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida |
+| `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida, catálogo `rules_v2` |
 | `docs/TRAMPAS-DE-DATOS.md` | ✅ | 11 trampas medidas por nosotros |
 | `docs/ESTADO.md` (este) | ✅ | — |
 | `docs/PENDIENTE.md` | ✅ | — |
@@ -28,10 +28,12 @@
 | `src/extracto/fuentes.py` | ✅ | `python src\extracto\fuentes.py` → FUENTES OK |
 | `src/calidad/reglas.py` | ✅ | `python src\calidad\reglas.py` → REGLAS OK: 14 reglas (8 ERROR, 6 ADVERTENCIA) |
 | `src/calidad/evaluador.py` | ✅ | `python src\calidad\evaluador.py` → EVALUADOR OK |
+| `src/metricas/diarias.py` | ✅ | `python src\metricas\diarias.py` → METRICAS DIARIAS OK |
 | `tests/test_reglas.py` | ✅ | `python -m unittest discover -s tests -v` → 25 tests de reglas |
-| `tests/test_evaluador.py` | ✅ | `python -m unittest discover -s tests -v` → 44 tests en total |
+| `tests/test_evaluador.py` | ✅ | `python -m unittest discover -s tests -v` → 44 tests del evaluador |
+| `tests/test_metricas_diarias.py` | ✅ | `python -m unittest discover -s tests -v` → 69 tests en total |
 | `scripts/verificar_coherencia.py` | ✅ | 54 comprobaciones, 0 fallos |
-| `scripts/verificar_todo.py` | ✅ | corre los 5 chequeos, un único código de salida |
+| `scripts/verificar_todo.py` | ✅ | corre los 6 chequeos, un único código de salida |
 
 **Fase 1 (documentación): CERRADA** y verificada automáticamente.
 
@@ -148,15 +150,37 @@ Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
 | D-026 | Caché solo local | `cache_habilitada()` desactiva en CI |
 | D-027 | Coincidencia por igualdad | `coincide_modelo()` nunca usa subcadena |
 | D-028 | R03 se queda en +1 (techo 2027) | `ANIO_MAX_OFFSET = 1`; el Corolla 2029 cuenta como ERROR |
+| D-032 | El techo se ancla a la fecha del snapshot | `config_con_fecha(fecha)`; reprocesar un crudo da los mismos veredictos |
+| D-033 | R12 exige ids distintos | un duplicado de identidad activa R02, no R12 |
 
 ---
 
 ## 5 · Lo que NO está hecho
 
-La Fase 2 va por la pieza 6 de 16. Ver `docs/PENDIENTE.md` para el desglose con el orden exacto
+La Fase 2 va por la pieza 7 de 16. Ver `docs/PENDIENTE.md` para el desglose con el orden exacto
 de construcción y el criterio de aceptación de cada pieza.
 
 **El pipeline todavía no corre de extremo a extremo.** Ya existen el cliente HTTP y las dos
-fuentes (que devuelven el crudo verbatim), las 14 reglas de calidad y el evaluador que da el
-veredicto por vehículo. Pero **no hay `src/main.py`**: nadie orquesta la corrida, no se escribe
+fuentes (que devuelven el crudo verbatim), las 14 reglas de calidad, el evaluador que da el
+veredicto por vehículo y las metricas diarias (conteos, las dos medianas y el desglose por
+regla). Pero **no hay `src/main.py`**: nadie orquesta la corrida, no se escribe
 en R2 ni en D1, y no se publica ningún JSON. Nada de esto está desplegado ni lo está.
+
+---
+
+## 6 · Infraestructura provisionada (2026-12-08)
+
+Todo lo de Cloudflare está **creado y verificado con comandos**:
+
+| Recurso | Identificador |
+|---|---|
+| Cuenta de Cloudflare | `6fd99b0d3e543957292d87d199d7453f` (la que tiene R2 y la zona) |
+| Bucket privado (crudo) | `conduce-raw` |
+| Bucket público (JSON) | `conduce-publico`, con CORS para `https://maryendigital.com` |
+| Base D1 | `carro-data-ve` · `database_id` `c22f52c7-a092-4cb9-b07a-3a4037c854d0` |
+| Dominio de datos | `https://datosve.maryendigital.com/publico/` (CNAME `datosve` → `conduce-publico`) |
+| Secrets en GitHub | `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` |
+
+El endpoint S3 es `https://6fd99b0d3e543957292d87d199d7453f.r2.cloudflarestorage.com`, **sin**
+la ruta del bucket: `bucket_name` va en su propio parámetro. La URL pública de desarrollo
+(`r2.dev`) está desactivada y `conduce-raw` no tiene dominio público.

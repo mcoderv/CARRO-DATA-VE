@@ -107,7 +107,7 @@ def normalizar_vehiculo(vehiculo: Dict[str, Any]) -> Dict[str, Any]:
     return normalizado
 
 
-def _clave_vehiculo(vehiculo: Dict[str, Any], indice: int) -> str:
+def clave_vehiculo(vehiculo: Dict[str, Any], indice: int) -> str:
     """Clave estable de un vehiculo dentro del lote.
 
     Es el id (como texto) cuando existe, y un indice con prefijo cuando no:
@@ -166,7 +166,7 @@ def evaluar_vehiculo(vehiculo: Dict[str, Any], cfg: Any = config) -> Veredicto:
     normalizado = normalizar_vehiculo(vehiculo)
     niveles, detalles, codigos = _reglas_por_vehiculo(normalizado, cfg)
     return Veredicto(
-        id_vehiculo=_clave_vehiculo(normalizado, 0),
+        id_vehiculo=clave_vehiculo(normalizado, 0),
         slug=_texto(normalizado.get("slug")),
         veredicto=_clasificar(niveles),
         codigos=tuple(codigos),
@@ -200,7 +200,7 @@ def evaluar_lote(lote: List[Dict[str, Any]], cfg: Any = config) -> Dict[str, Ver
 
     veredictos: Dict[str, Veredicto] = {}
     for indice, vehiculo in enumerate(normalizados):
-        clave = _clave_vehiculo(vehiculo, indice)
+        clave = clave_vehiculo(vehiculo, indice)
         niveles, detalles, codigos = _reglas_por_vehiculo(vehiculo, cfg)
         for codigo, nivel, detalle in hallazgos.get(clave, []):
             if codigo not in niveles:

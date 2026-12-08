@@ -18,7 +18,7 @@ se pueda probar solo, sin red y sin credenciales.
 | 4 | `src/extracto/fuentes.py` | 3 | `python src\extracto\fuentes.py` sale con código 0 ✅ **hecho** |
 | 5 | `src/calidad/reglas.py` | 2 | Las 14 reglas son funciones puras `(vehiculo, config) -> resultado`; hay un test por regla con su ejemplo real ✅ **hecho** (`e96a711`) |
 | 6 | `src/calidad/evaluador.py` | 5 | Un vehículo con 3 errores cuenta una vez; el veredicto es ok / advertencia / error ✅ **hecho** |
-| 7 | `src/metricas/diarias.py` | 6 | Total, `sin_errores`, `con_errores`, `con_advertencias` y las dos medianas |
+| 7 | `src/metricas/diarias.py` | 6 | Total, `sin_errores`, `con_errores`, `con_advertencias` y las dos medianas ✅ **hecho** |
 | 8 | `src/metricas/presencia.py` | 4, 6, 7 | Nuevos, desaparecidos, vendidos vs retirados, desglose de Corolla y 4Runner |
 | 9 | `src/metricas/cambios_precio.py` | 7 | Bajadas y subidas frente al último precio conocido |
 | 10 | `src/almacenamiento/r2.py` | 1 | Sube crudo inmutable con SHA-256; publica los 3 JSON |
@@ -37,12 +37,12 @@ se pueda probar solo, sin red y sin credenciales.
 |---|---|
 | Owner (Maryen Digital) | ✅ |
 | Repositorio en GitHub | ✅ `mcoderv/CARRO-DATA-VE` (privado, rama `main`) |
-| Bucket `conduce-raw` creado | ⬜ falta |
-| Bucket `conduce-publico` creado | ⬜ falta |
-| Dominio `datosve.maryendigital.com` conectado | ⬜ falta |
-| Base D1 creada | ⬜ falta |
-| 5 secrets en GitHub | ⬜ falta |
-| Orden "haz código" | ✅ dada para la pieza 6 (`src/calidad/evaluador.py`); pendiente para la pieza 7 |
+| Bucket `conduce-raw` creado | ✅ `conduce-raw` |
+| Bucket `conduce-publico` creado | ✅ `conduce-publico`, con CORS |
+| Dominio `datosve.maryendigital.com` conectado | ✅ CNAME `datosve` → `conduce-publico` |
+| Base D1 creada | ✅ `carro-data-ve` · `c22f52c7-a092-4cb9-b07a-3a4037c854d0` |
+| 5 secrets en GitHub | ✅ los 5 cargados el 2026-12-08 |
+| Orden "haz código" | ✅ dada para la pieza 7 (`src/metricas/diarias.py`); pendiente para la pieza 8 |
 
 ---
 
@@ -54,7 +54,7 @@ se pueda probar solo, sin red y sin credenciales.
 | P-002 | Mitigación del cron caído en silencio | Riesgo residual aceptado: si el cron no dispara, nadie escribe `health.json` y no hay alerta |
 | P-004 | Qué hacer con los días fallidos al reprocesar | Hoy no hay reprocesado; el hueco queda visible |
 | P-005 | Validación efectiva de imágenes | Fichas con URL rota no se detectan |
-| P-006 | R12 agrupa por la clave sin comprobar que el `id` sea distinto | Un duplicado de identidad con la misma marca, modelo, precio y ciudad cuenta también como gemelo. Hoy no se manifiesta (R02 = 0 en la línea base del 30-nov-2026), pero inflaría el conteo de R12 |
+| P-006 | ~~R12 agrupa por la clave sin comprobar que el `id` sea distinto~~ | **Resuelta el 2026-12-08 por D-033**: R12 exige dos o más `id` distintos. Un duplicado de identidad activa R02, no R12. No cambia ninguna cifra actual (R02 = 0 medido) |
 
 ---
 
@@ -62,15 +62,15 @@ se pueda probar solo, sin red y sin credenciales.
 
 | # | Tarea | Quién |
 |---|---|---|
-| 1 | Provisionar R2 (2 buckets), D1 y el dominio | Owner |
-| 2 | Cargar los 5 secrets en GitHub | Owner |
+| 1 | ~~Provisionar R2 (2 buckets), D1 y el dominio~~ | **Hecho** el 2026-12-08 |
+| 2 | ~~Cargar los 5 secrets en GitHub~~ | **Hecho** el 2026-12-08 |
 | 3 | Decidir si `Corolla Cross` se vigila como tercer modelo | Owner — **aplazado** el 03-dic-2026; no bloquea |
 | 4 | ~~Decidir el techo de R03~~ | **Resuelto** el 03-dic-2026: se queda en +1 (D-028) |
-| 5 | Siguiente pieza de la Fase 2 (pieza 7: `src/metricas/diarias.py`) | IA, con orden del owner |
+| 5 | Siguiente pieza de la Fase 2 (pieza 8: `src/metricas/presencia.py`) | IA, con orden del owner |
 
 ---
 
 ## Regla del proyecto
 
 **No se escribe código sin la orden explícita del owner ("haz código").** Cuando la haya, se
-construye la pieza 6 de la lista y se entrega con su comando de validación, un paso a la vez.
+construye la pieza 8 de la lista y se entrega con su comando de validación, un paso a la vez.

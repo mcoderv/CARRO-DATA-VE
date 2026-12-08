@@ -424,7 +424,7 @@ def main() -> int:
          ["PLAN.md", "DECISIONES.md", "ARQUITECTURA.md", "CONTRATO-DATOS.md"]),
         ("zona horaria", ["America/Caracas", "UTC-4"],
          ["PLAN.md", "DECISIONES.md", "ARQUITECTURA.md"]),
-        ("version de reglas", ["rules_v1"],
+        ("version de reglas", ["rules_v2"],
          ["PLAN.md", "DECISIONES.md", "ARQUITECTURA.md", "CONTRATO-DATOS.md",
           "REGLAS-CALIDAD.md"]),
         ("version del pipeline", ["1.0.0", "version_pipeline"],

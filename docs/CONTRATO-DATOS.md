@@ -44,7 +44,7 @@ Si este documento y el código no coinciden, el error está en el código. Si la
 | Conteo | Entero ≥ 0 | `3650` | Nunca `null`, nunca negativo |
 | Dinero | Número (USD) | `24500` | Sin símbolo ni separador de miles |
 | Mediana | Número o `null` | `24500` / `null` | `null` solo si no hay datos |
-| Versión | Texto | `"v1"`, `"rules_v1"` | Texto, no número |
+| Versión | Texto | `"v1"`, `"rules_v2"` | Texto, no número |
 | Slug | Texto | `"toyota-corolla-2019-abc123"` | Identificador público de ConduceApp |
 
 ### 2.3 Reglas de valores
@@ -78,7 +78,7 @@ Es el archivo que consume la web para mostrar el reporte. Se escribe **solo en c
 | `fecha_reporte` | fecha | Sí | `"2026-11-30"` | Día VET al que corresponde el reporte |
 | `generado_utc` | instante | Sí | `"2026-11-30T06:31:42Z"` | Cuándo se generó el archivo |
 | `fecha_comparacion` | fecha o `null` | Sí | `"2026-11-29"` | El "ayer" **real** usado (último día exitoso) |
-| `version_reglas` | texto | Sí | `"rules_v1"` | Reglas de calidad aplicadas |
+| `version_reglas` | texto | Sí | `"rules_v2"` | Reglas de calidad aplicadas |
 | `version_pipeline` | texto | Sí | `"1.0.0"` | Versión del código del pipeline |
 | `rango_mediana` | objeto | Sí | `{"min_usd":1000,"max_usd":500000}` | Rango de precios usado para la mediana |
 
@@ -154,7 +154,7 @@ Es un **array** con una entrada por cada regla que activó **al menos un vehícu
     "fecha_reporte": "2026-11-30",
     "generado_utc": "2026-11-30T06:31:42Z",
     "fecha_comparacion": "2026-11-29",
-    "version_reglas": "rules_v1",
+    "version_reglas": "rules_v2",
     "version_pipeline": "1.0.0",
     "rango_mediana": { "min_usd": 1000, "max_usd": 500000 }
   },

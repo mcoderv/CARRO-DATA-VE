@@ -1,8 +1,9 @@
-# REGLAS DE CALIDAD v1 (`rules_v1`) — CARRO_DATA_VE 🔍
+# REGLAS DE CALIDAD v2 (`rules_v2`) — CARRO_DATA_VE 🔍
 
-**Versión del catálogo:** `rules_v1`  
+**Versión del catálogo:** `rules_v2`  
 **Fecha:** 2026-12-01  
 **Estado:** Aprobado y congelado  
+**Cambio en `rules_v2`:** el techo de R03 se ancla a la fecha del snapshot (D-032) y R12 exige `id` distinto (D-033)  
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 **Documentos relacionados:** `docs/PLAN.md`, `docs/DECISIONES.md`, `docs/ARQUITECTURA.md`, `docs/CONTRATO-DATOS.md`
@@ -13,7 +14,7 @@
 
 La API de ConduceApp **no entrega un campo que indique si una ficha tiene errores**. Como ingenieros de datos, definimos ese criterio: un conjunto de reglas versionadas que clasifican cada vehículo del catálogo.
 
-Este documento es la especificación de `rules_v1`: qué regla existe, qué detecta, con qué severidad y con qué ejemplo real del feed.
+Este documento es la especificación de `rules_v2`: qué regla existe, qué detecta, con qué severidad y con qué ejemplo real del feed.
 
 **Las reglas no son teoría.** Cada una nace de una anomalía observada en el catálogo real o de una necesidad de negocio concreta. Si una regla no tiene un ejemplo real detrás, no entra.
 
@@ -87,7 +88,7 @@ Conteo real de las 14 reglas sobre los **3.963 vehículos** del catálogo del 30
 | R09 versión sucia | 2 | 0.05% | id 11550 y 10738 |
 | R10 precio atípico | 61 | 1.54% | ninguno supera los $500.000 (máx. real $370.000) |
 | R11 año del slug ≠ `year` | 8 | 0.20% | — |
-| R12 gemelos | 230 grupos | 5.80% | grupos con 2+ vehículos idénticos |
+| R12 gemelos | 230 grupos | 5.80% | grupos con 2+ vehículos distintos |
 | R13 tipo desconocido | 0 | 0.00% | preventiva |
 | R14 país ≠ Venezuela | 8 | 0.20% | `country_id = null` (los mismos 8 de R06) |
 
@@ -139,7 +140,7 @@ id 10775 · Chevrolet Silverado · year = "1415"
 
 **Por qué los límites son estos:**
 - **Piso 1900:** no hay vehículos de producción en Venezuela anteriores a esa fecha. Es holgado a propósito.
-- **Techo año actual + 1** (hoy: 2027): absorbe el patrón local de publicar el próximo modelo antes de que esté disponible. El techo es **dinámico**: se calcula con la fecha de ejecución, no como constante fija.
+- **Techo año actual + 1** (hoy: 2027): absorbe el patrón local de publicar el próximo modelo antes de que esté disponible. El techo es **dinámico**: se calcula con la fecha del snapshot (el día al que pertenecen los datos), no como constante fija. En la corrida diaria esa fecha es la de hoy; en un reprocesado es la del día guardado, de modo que reprocesar un crudo antiguo da los mismos veredictos (D-032).
 
 **El caso 2029 (decidido el 2026-12-03, D-028):** el Toyota Corolla id 10884 trae `year = "2029"`, fuera de techo. Se discutió como posible "modelo adelantado" legítimo, pero lo más probable es que sea un error de la ficha. **El margen se queda en +1: el 2029 cuenta como ERROR**, igual que el 1415 y el 2506. Admitirlo exigiría un margen de +3, no de +2.
 
@@ -274,6 +275,8 @@ id 10840 · slug dice 2019 · campo year dice 2017
 
 **Detecta:** dos o más vehículos **distintos** (`id` diferente) que comparten marca, modelo, año, precio y ciudad.
 
+**Implementación (D-033):** la agrupación comprueba que el grupo tenga dos o más `id` **distintos**. Un `id` repetido con la misma clave es un duplicado de identidad, no un gemelo: de eso se ocupa R02, que ya lo marca como ERROR.
+
 **Ejemplo real:**
 ```text
 Toyota RAV4 Luxury 2026 · Caracas · $56.000
@@ -346,7 +349,7 @@ ReglaResultado:
 
 Cada regla es **una función pura**: sin red, sin disco, sin reloj. Eso permite probarla con un vehículo de ejemplo y ningún mocking. El `config` se pasa explícitamente para que los umbrales (año, precio) sean ajustables sin reescribir la lógica.
 
-**El registro de reglas** mantiene el orden R01→R14 y su nivel, y expone la versión (`rules_v1`) que se graba en cada reporte.
+**El registro de reglas** mantiene el orden R01→R14 y su nivel, y expone la versión (`rules_v2`) que se graba en cada reporte.
 
 ---
 
@@ -357,7 +360,7 @@ Cada regla es **una función pura**: sin red, sin disco, sin reloj. Eso permite 
 | Veredicto por vehículo | `D1.reporte_diario` | `sin_errores`, `con_errores`, `con_advertencias` |
 | Veredicto por vehículo | `D1.reglas_diarias` | 1 fila por regla activada: `nivel`, `vehiculos_afectados`, `ejemplos` |
 | Veredicto por vehículo | `latest.json` → `calidad[]` | Mismo contenido, en JSON público |
-| Lista de reglas | `corridas.version_reglas` | `rules_v1` |
+| Lista de reglas | `corridas.version_reglas` | `rules_v2` |
 
 **Sobre los ejemplos:** se guardan **hasta 3 slugs** por regla y día. Son datos públicos (el slug ya está en la URL de la ficha), y son los que permiten escribir contenido concreto: "3 fichas tienen la versión con hashtags: Corolla, Hilux, Baleno".
 
@@ -367,13 +370,13 @@ Cada regla es **una función pura**: sin red, sin disco, sin reloj. Eso permite 
 
 ## 7. VERSIONADO Y REPROCESAMIENTO
 
-**El catálogo tiene versión explícita (`rules_v1`) y cada reporte guarda la versión usada.** Eso es lo que hace comparables los números de hoy con los de dentro de seis meses.
+**El catálogo tiene versión explícita (`rules_v2`) y cada reporte guarda la versión usada.** Eso es lo que hace comparables los números de hoy con los de dentro de seis meses.
 
 **Proceso para cambiar una regla:**
 
 1. Proponer el cambio con su justificación (ej. "ajustar el piso de R10 a $1.500 porque hay vehículos de $1.100 que no son alquileres").
 2. Documentarlo en `DECISIONES.md` con fecha y motivo.
-3. Incrementar la versión: `rules_v1` → `rules_v2`.
+3. Incrementar la versión: `rules_v2` → `rules_v3`.
 4. Implementar el cambio en `calidad/reglas.py`.
 5. **Opcional:** reprocesar el histórico desde los crudos de R2 con la nueva versión.
 6. Publicar con la nueva versión. La web muestra ambas si hace falta.
@@ -382,7 +385,7 @@ Cada regla es **una función pura**: sin red, sin disco, sin reloj. Eso permite 
 
 Esto es exactamente el motivo por el que el crudo se guarda verbatim: permite rehacer el histórico sin gastar una sola petición y sin que los datos cambien bajo los pies.
 
-**Nota sobre comparabilidad:** durante la convivencia de `rules_v1` y `rules_v2`, la web puede filtrar la serie por `version_reglas` o mostrar el cambio de versión en la gráfica. Mezclar series con reglas distintas sin declararlo es el error más caro de este pipeline.
+**Nota sobre comparabilidad:** durante la convivencia de dos versiones del catálogo (por ejemplo `rules_v1` y `rules_v2`), la web puede filtrar la serie por `version_reglas` o mostrar el cambio de versión en la gráfica. Mezclar series con reglas distintas sin declararlo es el error más caro de este pipeline.
 
 ---
 

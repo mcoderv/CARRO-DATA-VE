@@ -81,7 +81,7 @@ Construir y operar un pipeline de datos diario que genere un histórico confiabl
 - ✅ 14 reglas R01-R14 con dos niveles (ERROR / ADVERTENCIA)
 - ✅ Conteo binario: sin errores vs con errores
 - ✅ Desglose por regla con ejemplos (hasta 3 slugs)
-- ✅ Versionado de reglas (rules_v1) para comparabilidad histórica
+- ✅ Versionado de reglas (rules_v2) para comparabilidad histórica
 - ✅ Reprocesamiento desde crudos si las reglas cambian
 
 #### Métricas Calculadas
@@ -304,7 +304,7 @@ Todos los diseños y implementaciones deben cumplir:
 **Proceso para cambiar reglas de calidad:**
 1. Proponer cambio con justificación (ej: ajustar umbral R10)
 2. Documentar en DECISIONES.md con fecha y motivo
-3. Incrementar versión: rules_v1 → rules_v2
+3. Incrementar versión: rules_v2 → rules_v3
 4. Implementar cambio en código
 5. Opcional: reprocesar histórico desde R2 con nueva versión
 6. Publicar con nueva versión; la web muestra ambas si es necesario
@@ -341,7 +341,7 @@ Todos los diseños y implementaciones deben cumplir:
 - ⏳ src/extracto/fuentes.py - Funciones catalogo() y ventas()
 - ⏳ src/calidad/reglas.py - R01-R14 como funciones puras
 - ⏳ src/calidad/evaluador.py - Aplica reglas y genera veredicto por vehículo
-- ⏳ src/metricas/diarias.py - Total, mediana, conteos binarios
+- ✅ src/metricas/diarias.py - Total, mediana, conteos binarios
 - ⏳ src/metricas/presencia.py - Nuevos, desaparecidos, ventas confirmadas
 - ⏳ src/metricas/cambios_precio.py - Bajadas y subidas de precio
 - ⏳ src/almacenamiento/r2.py - Upload de crudos y JSON públicos (S3 API)

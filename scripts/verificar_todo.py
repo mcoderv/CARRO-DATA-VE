@@ -10,7 +10,8 @@ Corre, en este orden:
     2. src/utilidades.py                las funciones puras se comportan
     3. src/extracto/cliente_api.py      el cliente HTTP funciona sin red
     4. src/extracto/fuentes.py          las fuentes devuelven la respuesta verbatim
-    5. scripts/verificar_coherencia.py  los documentos y el codigo coinciden
+    5. src/metricas/diarias.py          las metricas diarias se calculan sin red
+    6. scripts/verificar_coherencia.py  los documentos y el codigo coinciden
 
 Ninguno necesita red ni credenciales. El codigo de salida es 0 si todo esta
 bien y 1 si algun chequeo falla. Si algo falla, se imprime la salida completa
@@ -42,6 +43,8 @@ CHEQUEOS: Final[tuple[tuple[str, str, str], ...]] = (
      "el cliente HTTP funciona sin red"),
     ("fuentes", "src/extracto/fuentes.py",
      "las fuentes devuelven la respuesta verbatim"),
+    ("metricas", "src/metricas/diarias.py",
+     "las metricas diarias se calculan sin red"),
     ("coherencia", "scripts/verificar_coherencia.py",
      "los documentos y el codigo coinciden"),
 )

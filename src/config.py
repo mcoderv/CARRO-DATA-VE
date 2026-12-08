@@ -24,7 +24,7 @@ import os
 import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone, tzinfo
-from typing import Final
+from typing import Any, Final
 
 # ---------------------------------------------------------------------------
 # Identidad del pipeline
@@ -33,8 +33,14 @@ from typing import Final
 VERSION_PIPELINE: Final[str] = "1.0.0"
 """Version del codigo. Se graba en cada corrida (tabla `corridas`, health.json)."""
 
-VERSION_REGLAS: Final[str] = "rules_v1"
-"""Version del catalogo de reglas de calidad. Cambia a rules_v2 al cambiar reglas."""
+VERSION_REGLAS: Final[str] = "rules_v2"
+"""Version del catalogo de reglas de calidad que se graba en cada reporte.
+
+`rules_v2` (2026-12-08, D-032): el techo de R03 se ancla a la FECHA DEL
+SNAPSHOT (el dia al que pertenecen los datos) y no a la fecha de ejecucion.
+Reprocesar un crudo antiguo reproduce asi los mismos veredictos que dio la
+primera vez, y la serie historica no se mueve sola.
+"""
 
 CONTRATO_VERSION: Final[int] = 1
 """Version del contrato de datos publicado (docs/CONTRATO-DATOS.md)."""
@@ -147,6 +153,47 @@ def anio_max(fecha: date | None = None) -> int:
     """Techo del rango de anos validos: ano actual + ANIO_MAX_OFFSET."""
     base = fecha if fecha is not None else hoy_utc()
     return base.year + ANIO_MAX_OFFSET
+
+
+class ConfigFechada:
+    """Configuracion con el techo de anos anclado a una fecha concreta.
+
+    D-032: el techo de R03 sale de la FECHA DEL SNAPSHOT (el dia al que
+    pertenecen los datos), no de la fecha de ejecucion. Asi, reprocesar un
+    crudo de hace un mes da exactamente los mismos veredictos que dio la
+    primera vez.
+
+    Es un proxy de solo lectura sobre este modulo: todo se reenvia tal cual
+    (umbrales de precio, tipos de vehiculo, pais, version de reglas) EXCEPTO
+    `anio_max()`, que usa la fecha fijada. Las reglas siguen leyendo los
+    umbrales del `cfg` que reciben, asi que D-032 no obligo a tocar ninguna
+    regla: solo a pasarle otra vista de la configuracion.
+    """
+
+    __slots__ = ("fecha",)
+
+    def __init__(self, fecha: date) -> None:
+        self.fecha = fecha
+
+    def anio_max(self, _fecha: date | None = None) -> int:
+        """Techo de anos validos anclado a la fecha del snapshot."""
+        return self.fecha.year + ANIO_MAX_OFFSET
+
+    def __getattr__(self, nombre: str) -> Any:
+        """Todo lo demas se reenvia al modulo de configuracion."""
+        try:
+            return globals()[nombre]
+        except KeyError:
+            raise AttributeError(nombre) from None
+
+
+def config_con_fecha(fecha: date) -> ConfigFechada:
+    """Configuracion con el techo de anos anclado a la fecha del snapshot.
+
+    Es la forma de aplicar D-032: el pipeline evalua cada snapshot con su
+    propia fecha, no con la del dia en que se ejecuta el reprocesado.
+    """
+    return ConfigFechada(fecha)
 
 
 PRECIO_MIN: Final[int] = 1000
@@ -390,6 +437,21 @@ def _autoverificar() -> list[str]:
         problemas.append("CONTRATO_VERSION debe ser un entero >= 1")
     if not VERSION_REGLAS:
         problemas.append("VERSION_REGLAS esta vacio")
+
+    # D-032: el techo anclado a la fecha del snapshot.
+    techo_fijado = config_con_fecha(date(2026, 6, 15)).anio_max()
+    if techo_fijado != 2026 + ANIO_MAX_OFFSET:
+        problemas.append(
+            f"el techo anclado deberia ser {2026 + ANIO_MAX_OFFSET}, "
+            f"es {techo_fijado}"
+        )
+    if config_con_fecha(date(2020, 6, 15)).anio_max() != 2020 + ANIO_MAX_OFFSET:
+        problemas.append("el techo anclado no usa la fecha fijada")
+    vista = ConfigFechada(date(2026, 6, 15))
+    for nombre in ("ANIO_MIN", "PRECIO_MIN", "PRECIO_MAX", "MODOS_VEHICULO",
+                   "COUNTRY_ID_VENEZUELA", "VERSION_REGLAS"):
+        if getattr(vista, nombre) != globals()[nombre]:
+            problemas.append(f"ConfigFechada no reenvia {nombre} al modulo")
 
     return problemas
 

@@ -60,7 +60,7 @@ Cuatro reglas gobiernan todo el diseño. Si una implementación las contradice, 
 │   1. iniciar corrida         → D1.corridas (estado=iniciando)              │
 │   2. extraer 2 endpoints      → ConduceApp API (GET, 2 peticiones)         │
 │   3. archivar crudo inmutable → R2 conduce-raw + SHA-256                   │
-│   4. evaluar R01-R14          → rules_v1 · veredicto por vehículo          │
+│   4. evaluar R01-R14          → rules_v2 · veredicto por vehículo          │
 │   5. calcular métricas        → diario + presencia + cambios de precio     │
 │   6. escribir en D1           → 7 tablas, escrituras por lotes             │
 │   7. publicar 3 JSON          → R2 conduce-publico (dominio propio)        │
@@ -195,7 +195,7 @@ Cada paso indica qué se escribe y en qué almacén. La corrida **nunca** public
 | 3 | `main` | Extrae precios de cierre | `list[dict]` en memoria | — |
 | 4 | `almacenamiento/r2` | Sube ambos crudos **verbatim** con su clave de fecha | `raw/catalogo/AAAA-MM-DD.json`, `raw/ventas/AAAA-MM-DD.json` | `R2 conduce-raw` |
 | 5 | `almacenamiento/r2` | Calcula y guarda SHA-256 de cada crudo | 2 hashes | `D1.corridas` |
-| 6 | `calidad/evaluador` | Evalúa cada vehículo contra `rules_v1` | Veredicto por vehículo | — |
+| 6 | `calidad/evaluador` | Evalúa cada vehículo contra `rules_v2` | Veredicto por vehículo | — |
 | 7 | `metricas/diarias` | Agrega total, binario y medianas | Agregados del día | — |
 | 8 | `metricas/presencia` | Lee `vehiculos_vistos` de D1 y calcula nuevos / desaparecidos | Conteos de movimiento | — |
 | 9 | `metricas/presencia` | Cruza con `/sale-prices` para separar vendidos de retirados | `desaparecidos_vendidos` / `_retirados` | — |
@@ -311,7 +311,7 @@ Conectado al dominio **datosve.maryendigital.com** (no `r2.dev`), con CORS limit
 | `clave_r2_ventas` | TEXT | Clave del crudo en R2 |
 | `sha256_catalogo` | TEXT | Hash de integridad del crudo |
 | `sha256_ventas` | TEXT | Hash de integridad del crudo |
-| `version_reglas` | TEXT | Ej. `rules_v1` |
+| `version_reglas` | TEXT | Ej. `rules_v2` |
 | `version_pipeline` | TEXT | Ej. `1.0.0` |
 
 #### `reporte_diario` — 1 fila por día exitoso (alimenta la web)
@@ -449,10 +449,11 @@ Un único archivo de constantes. Todo lo que alguien quiera cambiar sin tocar l�
 | `TIMEZONE` | `America/Caracas` | str |
 | `ANIO_MIN` | `1900` | int |
 | `ANIO_MAX_OFFSET` | `1` | int |
+| `config_con_fecha(fecha)` | `ConfigFechada(fecha)` | función |
 | `PRECIO_MIN` | `1000` | int |
 | `PRECIO_MAX` | `500000` | int |
 | `MODELOS_VIGILADOS` | `ModeloVigilado("Toyota","Corolla")`, `ModeloVigilado("Toyota","4Runner")` | tuple |
-| `VERSION_REGLAS` | `rules_v1` | str |
+| `VERSION_REGLAS` | `rules_v2` | str |
 | `VERSION_PIPELINE` | `1.0.0` | str |
 | `R2_BUCKET_RAW` | `conduce-raw` | str |
 | `R2_BUCKET_PUBLICO` | `conduce-publico` | str |

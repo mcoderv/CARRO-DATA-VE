@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests de las reglas R01-R14 (rules_v1) - CARRO_DATA_VE.
+"""Tests de las reglas R01-R14 (rules_v2) - CARRO_DATA_VE.
 
 Una prueba por regla con su ejemplo real del feed (docs/REGLAS-CALIDAD.md).
 Cada test declara en su docstring QUE CASO CUBRE. Corre desde la raiz:
@@ -34,7 +34,7 @@ class TestRegistry(unittest.TestCase):
     def test_version_desde_config(self):
         """VERSION sale de config.VERSION_REGLAS, no escrita a mano."""
         self.assertEqual(r.VERSION, config.VERSION_REGLAS)
-        self.assertEqual(r.VERSION, "rules_v1")
+        self.assertEqual(r.VERSION, "rules_v2")
 
     def test_funcion_coincide_con_registro(self):
         """Cada funcion devuelve codigo y nivel iguales a su entrada del REGISTRY.

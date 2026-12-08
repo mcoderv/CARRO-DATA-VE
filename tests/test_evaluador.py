@@ -102,17 +102,18 @@ class TestReglasDeLote(unittest.TestCase):
         veredicto = list(veredictos.values())[0]
         self.assertEqual(veredicto.codigos, ("R02", "R05"))
 
-    def test_duplicado_con_misma_clave_activa_r12(self):
-        """COMPORTAMIENTO ACTUAL, PENDIENTE DE DECISION (P-006)."""
+    def test_duplicado_no_activa_r12(self):
+        """P-006 (D-033): un duplicado de identidad NO es un gemelo.
+
+        El catalogo define R12 como vehiculos DISTINTOS (id diferente). Antes
+        de D-033 la implementacion agrupa por la clave sin comprobar el id, y
+        un duplicado con la misma marca, modelo, precio y ciudad activaba
+        tambien R12, inflando el conteo de gemelos. Ahora solo activa R02.
+        """
         veredictos = e.evaluar_lote([dict(r.VEHICULO_OK), dict(r.VEHICULO_OK)], config)
         veredicto = list(veredictos.values())[0]
         self.assertIn("R02", veredicto.codigos)
-        self.assertIn("R12", veredicto.codigos)
-        # El catalogo define R12 como vehiculos DISTINTOS (id diferente), pero su
-        # implementacion agrupa por la clave sin comprobar el id. Un duplicado
-        # de identidad con la misma marca, modelo, precio y ciudad activa
-        # tambien R12. Hoy no se manifiesta (R02 = 0 en la linea base del
-        # 30-nov-2026), pero inflaria el conteo de R12 si hubiera duplicados.
+        self.assertNotIn("R12", veredicto.codigos)
 
 
 class TestNormalizacion(unittest.TestCase):

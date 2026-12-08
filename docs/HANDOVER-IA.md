@@ -7,7 +7,7 @@
 > Se actualiza al cerrar cada sesion. Si el repositorio y este documento se contradicen, gana
 > `docs/DECISIONES.md`; si los tres se contradicen, pregunta antes de actuar.
 
-Ultima actualizacion: **2026-12-03**. HEAD: `3de8daf`. Piezas terminadas: **4 de 16**.
+Ultima actualizacion: **2026-12-08**. HEAD: `b527401`. Piezas terminadas: **7 de 16**.
 
 ---
 
@@ -41,24 +41,24 @@ confiable para tendencias y contenido de mercado.
 
 ---
 
-## 3 · Estado: 4 de 16 piezas
+## 3 · Estado: 7 de 16 piezas
 
 | # | Pieza | Estado |
 |---|---|---|
-| 1 | `src/config.py` | HECHO — 488 lineas: ~40 constantes y las funciones derivadas `zona_horaria()`, `hoy_utc()`, `anio_max()`, `cache_habilitada()` |
+| 1 | `src/config.py` | HECHO — 488 lineas: ~40 constantes y las funciones derivadas `zona_horaria()`, `hoy_utc()`, `anio_max()`, `config_con_fecha()`, `cache_habilitada()` |
 | 2 | `src/utilidades.py` | HECHO — 385 lineas: `normalizar_texto`, `es_valor_ausente`, `a_numero`, `mediana`, `coincide_modelo`, `anio_de_slug` |
 | 3 | `src/extracto/cliente_api.py` | HECHO — 864 lineas: cliente HTTP (D-029) |
 | 4 | `src/extracto/fuentes.py` | HECHO — 329 lineas: `catalogo()` y `ventas()` verbatim (D-030) |
-| 5 | `src/calidad/reglas.py` | PENDIENTE — **es el siguiente**: R01...R14 como funciones puras + REGISTRY `rules_v1` |
-| 6 | `src/calidad/evaluador.py` | PENDIENTE — veredicto ok/advertencia/error; un vehiculo con 3 errores cuenta **una** vez |
-| 7 | `src/metricas/diarias.py` | PENDIENTE — total, sin/con errores, con advertencias, dos medianas |
+| 5 | `src/calidad/reglas.py` | HECHO — R01...R14 como funciones puras + REGISTRY `rules_v2` (D-032, D-033) |
+| 6 | `src/calidad/evaluador.py` | HECHO — veredicto ok/advertencia/error; un vehiculo con 3 errores cuenta **una** vez |
+| 7 | `src/metricas/diarias.py` | HECHO — total, sin/con errores, con advertencias, dos medianas y desglose por regla |
 | 8 | `src/metricas/presencia.py` | PENDIENTE — nuevos, desaparecidos (vendidos vs retirados), desglose Corolla/4Runner |
 | 9 | `src/metricas/cambios_precio.py` | PENDIENTE — bajadas y subidas frente al ultimo precio |
 | 10 | `src/almacenamiento/r2.py` | PENDIENTE — crudo inmutable + SHA-256, publica los 3 JSON |
 | 11 | `src/almacenamiento/d1.py` | PENDIENTE — REST D1, lotes de 200, reintentos |
 | 12 | `src/publicacion/reporte.py` | PENDIENTE — 3 JSON con 56 campos e invariantes |
 | 13 | `src/main.py` | PENDIENTE — orquestador idempotente |
-| 14 | `tests/` | PENDIENTE — **sin red y sin credenciales** |
+| 14 | `tests/` | EN CURSO — 69 tests (reglas, evaluador, metricas), sin red y sin credenciales |
 | 15 | `.github/workflows/reporte-diario.yml` | PENDIENTE — cron `30 2 * * *` + `workflow_dispatch` |
 | 16 | Integracion en `maryendigital.com` | PENDIENTE — la web consume `latest.json` y avisa si tiene mas de 48 h |
 
@@ -74,7 +74,7 @@ confiable para tendencias y contenido de mercado.
     cd /d C:\Users\MD\Desktop\VSCODE\CARRO_DATA_VE
     python scripts\verificar_todo.py
 
-Salida esperada: "RESUMEN: 5 chequeos | 5 correctos | 0 fallos" y "RESULTADO: 54 correctos |
+Salida esperada: "RESUMEN: 6 chequeos | 6 correctos | 0 fallos" y "RESULTADO: 54 correctos |
 0 fallos | 1 avisos". El aviso es el esperado: los modulos de Fase 2 que faltan.
 
 Los cinco por separado, para depurar uno concreto:
@@ -205,15 +205,15 @@ que se procese primero en mi pc local y luego yo lo suba a github"*. Aplica a to
 
 ## 10 · Primeras tres acciones para quien siga
 
-1. **Pedir la orden "haz codigo"** para la pieza 5 (`src/calidad/reglas.py`). Diseno: cada regla
-   es una **funcion pura** `(vehiculo, config) -> ReglaResultado` con codigo, nivel, activada y
-   detalle (el contrato ya esta en `docs/REGLAS-CALIDAD.md`, seccion REGLA), mas un REGISTRY con la
-   version `rules_v1`. Un caso de prueba por regla, con su ejemplo real medido.
-   Ojo: `src/utilidades.py` ya tiene `normalizar_texto`, `es_valor_ausente`, `a_numero`,
-   `coincide_modelo` y `anio_de_slug`: no duplicar.
+1. **Pedir la orden "haz codigo"** para la pieza 8 (`src/metricas/presencia.py`). Diseno: compara
+   el catalogo de hoy con el de ayer para sacar nuevos, desaparecidos (vendidos frente a
+   retirados) y el desglose de los modelos vigilados (`Toyota Corolla` y `Toyota 4Runner`).
+   Ojo: `src/metricas/diarias.py` ya da los conteos y las dos medianas, y
+   `src/utilidades.py` ya tiene `coincide_modelo`: no duplicar.
 2. **Medir antes de afirmar.** La linea base de R01...R14 esta en `docs/REGLAS-CALIDAD.md` (medida
    el 30-nov-2026) y hay deriva medida (03-dic-2026). Si una cifra no sale de un comando, no se escribe.
-3. **Lo que depende del dueno** (bloquea las piezas 10, 11, 15 y 16; no bloquea 5 a 9 ni 12): crear
-   los buckets `conduce-raw` (privado) y `conduce-publico` (publico), la base D1, conectar
-   `datosve.maryendigital.com` (no `r2.dev`) y cargar los 5 secrets: `R2_ACCESS_KEY_ID`,
-   `R2_SECRET_ACCESS_KEY`, `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID`.
+3. **Lo que depende del dueno: nada bloquea la construccion.** La infraestructura de Cloudflare
+   esta **creada y verificada** (2026-12-08): buckets `conduce-raw` (privado) y `conduce-publico`
+   (publico, con CORS), base D1 `carro-data-ve`, dominio `datosve.maryendigital.com` (no `r2.dev`)
+   y los 5 secrets cargados en GitHub: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
+   `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID`.

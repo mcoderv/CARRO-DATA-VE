@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Reglas de calidad R01-R14 (catalogo `rules_v1`) - CARRO_DATA_VE.
+"""Reglas de calidad R01-R14 (catalogo `rules_v2`) - CARRO_DATA_VE.
 
 Especificacion: docs/REGLAS-CALIDAD.md (aprobada y congelada).
 Umbrales y constantes: src/config.py. Utilidades: src/utilidades.py.
@@ -34,7 +34,7 @@ El nivel vive en la entrada del REGISTRY: es la fuente autoritativa. Cada
 funcion devuelve ademas su nivel en ReglaResultado.nivel, y la
 autoverificacion comprueba que coinciden (no puede haber divergencia
 silenciosa entre registro y funcion). La version sale de
-config.VERSION_REGLAS ("rules_v1") y se graba en cada reporte.
+config.VERSION_REGLAS ("rules_v2") y se graba en cada reporte.
 
 Todas las funciones son PURAS: sin red, sin disco, sin reloj propio. Los
 umbrales (anio, precio, pais, tipos) se leen de `config`, nunca literales.
@@ -95,6 +95,10 @@ def r03_anio_imposible(vehiculo: Dict[str, Any], cfg: Any = config) -> ReglaResu
 
     Techo dinamico: ano actual + ANIO_MAX_OFFSET (+1, D-028). Con la fecha de
     hoy, 2029 es ERROR igual que 1415 y 2506. 1930 esta DENTRO del rango.
+
+    El techo sale de `cfg.anio_max()`. Con D-032, el `cfg` que recibe el
+    pipeline lleva la FECHA DEL SNAPSHOT, no la de ejecucion: por eso esta
+    regla no cambia, solo de donde sale el numero.
     """
     bruto = _campo(vehiculo, "year")
     anio = ut.a_entero(bruto)
@@ -312,8 +316,10 @@ def r12_gemelos(lote: List[Dict[str, Any]], cfg: Any = config) -> Dict[str, Regl
     """R12 ADVERTENCIA - vehiculos DISTINTOS (id diferente) con la misma clave.
 
     Regla de LOTE. Agrupa por _clave_gemelo y marca a cada miembro de los
-    grupos con mas de un elemento. Los gemelos cuentan en total_vehiculos y
-    en sin_errores: son advertencias, no errores. Devuelve dict keyed por
+    grupos que tienen DOS O MAS IDS DISTINTOS. Un grupo con el mismo id
+    repetido no es un gemelo: es un duplicado de identidad, y de eso se
+    ocupa R02 (P-006, D-033). Los gemelos cuentan en total_vehiculos y en
+    sin_errores: son advertencias, no errores. Devuelve dict keyed por
     str(id).
     """
     grupos: Dict[Tuple[Any, ...], List[str]] = defaultdict(list)
@@ -323,14 +329,17 @@ def r12_gemelos(lote: List[Dict[str, Any]], cfg: Any = config) -> Dict[str, Regl
             grupos[_clave_gemelo(v)].append(vid)
     resultados: Dict[str, ReglaResultado] = {}
     for clave, ids in grupos.items():
-        if len(ids) < 2:
+        distintos = sorted(set(ids))
+        if len(distintos) < 2:
+            # El mismo id repetido NO es un gemelo: es un duplicado de
+            # identidad, que es cosa de R02 (P-006, D-033).
             continue
         marca, modelo, anio, precio, ciudad = clave
         precio_txt = "?" if precio is None else f"{precio:g}"
         anio_txt = "?" if anio is None else str(anio)
-        detalle = (f"gemelos x{len(ids)}: {marca} {modelo} {anio_txt} "
-                   f"${precio_txt} {ciudad} (ids {', '.join(ids)})")
-        for vid in ids:
+        detalle = (f"gemelos x{len(distintos)}: {marca} {modelo} {anio_txt} "
+                   f"${precio_txt} {ciudad} (ids {', '.join(distintos)})")
+        for vid in distintos:
             resultados[vid] = ReglaResultado("R12", NIVEL_ADVERTENCIA, True,
                                              detalle)
     return resultados
@@ -361,7 +370,7 @@ REGISTRY: Tuple[EntradaRegistro, ...] = (
 
 CODIGOS_LOTE: Tuple[str, ...] = ("R02", "R12")
 
-VERSION: str = config.VERSION_REGLAS  # "rules_v1"; no se escribe a mano
+VERSION: str = config.VERSION_REGLAS  # "rules_v2"; no se escribe a mano
 
 
 # ---------------------------------------------------------------------------
