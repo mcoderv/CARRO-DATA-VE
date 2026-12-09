@@ -11,9 +11,12 @@ Corre, en este orden:
     3. src/utilidades.py                las funciones puras se comportan
     4. src/extracto/cliente_api.py      el cliente HTTP funciona sin red
     5. src/extracto/fuentes.py          las fuentes devuelven la respuesta verbatim
-    6. src/metricas/diarias.py          las metricas diarias se calculan sin red
-    7. src/metricas/presencia.py        la presencia se calcula sin red
-    8. scripts/verificar_coherencia.py  los documentos y el codigo coinciden
+    6. src/calidad/reglas.py            las 14 reglas de calidad se comportan
+    7. src/calidad/evaluador.py         el veredicto por vehiculo es correcto
+    8. src/metricas/diarias.py          las metricas diarias se calculan sin red
+    9. src/metricas/presencia.py        la presencia se calcula sin red
+   10. tests/                           la suite de pruebas pasa entera
+   11. scripts/verificar_coherencia.py  los documentos y el codigo coinciden
 
 Ninguno necesita red ni credenciales. El codigo de salida es 0 si todo esta
 bien y 1 si algun chequeo falla. Si algo falla, se imprime la salida completa
@@ -36,38 +39,60 @@ from typing import Final
 
 ROOT = Path(__file__).resolve().parent.parent
 
-CHEQUEOS: Final[tuple[tuple[str, str, str], ...]] = (
+CHEQUEOS: Final[tuple[tuple[str, str, str, tuple[str, ...]], ...]] = (
     ("config", "src/config.py",
-     "la configuracion es coherente consigo misma"),
+     "la configuracion es coherente consigo misma", ()),
     ("entorno", "src/entorno.py",
-     "el cargador del .env local funciona sin tocar el entorno"),
+     "el cargador del .env local funciona sin tocar el entorno", ()),
     ("utilidades", "src/utilidades.py",
-     "las funciones puras se comportan"),
+     "las funciones puras se comportan", ()),
     ("cliente_api", "src/extracto/cliente_api.py",
-     "el cliente HTTP funciona sin red"),
+     "el cliente HTTP funciona sin red", ()),
     ("fuentes", "src/extracto/fuentes.py",
-     "las fuentes devuelven la respuesta verbatim"),
+     "las fuentes devuelven la respuesta verbatim", ()),
+    ("reglas", "src/calidad/reglas.py",
+     "las 14 reglas de calidad se comportan", ()),
+    ("evaluador", "src/calidad/evaluador.py",
+     "el veredicto por vehiculo es correcto", ()),
     ("metricas", "src/metricas/diarias.py",
-     "las metricas diarias se calculan sin red"),
+     "las metricas diarias se calculan sin red", ()),
     ("presencia", "src/metricas/presencia.py",
-     "la presencia se calcula sin red"),
+     "la presencia se calcula sin red", ()),
+    ("tests", "tests",
+     "la suite de pruebas pasa entera",
+     ("-m", "unittest", "discover", "-s", "tests")),
     ("coherencia", "scripts/verificar_coherencia.py",
-     "los documentos y el codigo coinciden"),
+     "los documentos y el codigo coinciden", ()),
 )
+"""Los chequeos, en orden.
+
+Cada uno es (nombre, ruta, descripcion, argumentos). Con argumentos vacios la
+ruta es un script que se ejecuta con el interprete del runner; con argumentos,
+es un comando de modulo (la suite de pruebas)."""
 
 MARCAS: Final[tuple[str, ...]] = ("RESULTADO:", "OK --", "INVALID", "FALLO")
 """Subcadenas que identifican la linea de veredicto de un chequeo."""
 
 
-def ejecutar(ruta: str) -> tuple[int, str]:
-    """Corre un chequeo. Devuelve (codigo de salida, salida completa)."""
-    guion = ROOT / ruta
-    if not guion.is_file():
-        return 1, f"el archivo no existe: {ruta}"
+def ejecutar(ruta: str, argumentos: tuple[str, ...] = ()) -> tuple[int, str]:
+    """Corre un chequeo. Devuelve (codigo de salida, salida completa).
+
+    Un chequeo puede ser un script (una ruta a un fichero) o un comando de
+    modulo (la suite de pruebas: `python -m unittest discover -s tests`).
+    """
+    destino = ROOT / ruta
     interprete = sys.executable or "python"
+    if argumentos:
+        if not destino.exists():
+            return 1, f"no existe: {ruta}"
+        comando = [interprete, *argumentos]
+    else:
+        if not destino.is_file():
+            return 1, f"el archivo no existe: {ruta}"
+        comando = [interprete, str(destino)]
     try:
         proceso = subprocess.run(
-            [interprete, str(guion)],
+            comando,
             cwd=str(ROOT),
             capture_output=True,
             text=True,
@@ -99,8 +124,8 @@ def main() -> int:
     print()
 
     resultados: list[tuple[str, str, int, str]] = []
-    for nombre, ruta, descripcion in CHEQUEOS:
-        codigo, salida = ejecutar(ruta)
+    for nombre, ruta, descripcion, argumentos in CHEQUEOS:
+        codigo, salida = ejecutar(ruta, argumentos)
         resultados.append((nombre, descripcion, codigo, salida))
         if codigo == 0:
             print(f" [ OK ] {nombre:<12} {veredicto(salida)}")

@@ -137,14 +137,21 @@ CARRO_DATA_VE/
 │       └── reporte.py             Arma latest.json / history.json / health.json
 ├── tests/
 │   ├── test_reglas.py             Un caso por regla, con ejemplos reales
-│   ├── test_metricas.py           Unitarias de mediana, presencia y cambios
-│   ├── test_publicacion.py        Contrato de los 3 JSON
-│   └── test_idempotencia.py       Dos corridas el mismo día → mismo resultado
+│   ├── test_evaluador.py          Veredicto por vehículo y conteo binario
+│   ├── test_metricas_diarias.py   Conteos binarios y las dos medianas
+│   ├── test_metricas_presencia.py Nuevos, desaparecidos y cruce con ventas
+│   ├── test_entorno.py            Parser y cargador del .env
+│   └── test_extraccion.py         Cliente HTTP y las dos fuentes, sin red
 ├── data/                          Snapshots crudos locales (pruebas, no se versiona)
 ├── scripts/                       Utilidades (respaldo D1, verificación de límites)
 └── .github/workflows/
     └── reporte-diario.yml
 ```
+
+> **Módulos que aún no existen** (la lista viva, con el criterio de aceptación de cada
+> pieza, está en `docs/PENDIENTE.md`): `src/metricas/cambios_precio.py`,
+> `src/almacenamiento/r2.py`, `src/almacenamiento/d1.py`, `src/publicacion/reporte.py`,
+> `src/main.py`.
 
 > **Corrección (2026-12-03):** la línea de `fuentes.py` en este mapa tenía una palabra
 > equivocada (decía que sus dos funciones devolvían los datos *normalizados*). Era una línea mal
@@ -289,7 +296,7 @@ DESPUÉS:
 | `publico/history.json` | Serie histórica compacta | La web (gráficas futuras) |
 | `publico/health.json` | Estado del pipeline | UptimeRobot |
 
-Conectado al dominio **datosve.maryendigital.com** (no `r2.dev`), con CORS limitado a `maryendigital.com`.
+Conectado al dominio **datosve.maryendigital.com** (no `r2.dev`), con CORS limitado a `maryendigital.com` y `www.maryendigital.com` (GET + HEAD).
 
 **Este bucket solo contiene estos tres archivos.** Si aparece algo más, es un error de configuración.
 
@@ -462,7 +469,7 @@ Un único archivo de constantes. Todo lo que alguien quiera cambiar sin tocar l�
 | `R2_PREFIJO_CRUDO` | `raw/` | str |
 | `R2_PREFIJO_PUBLICO` | `publico/` | str |
 | `DOMINIO_PUBLICO` | `https://datosve.maryendigital.com/publico/` | str |
-| `ORIGENES_CORS` | `https://maryendigital.com` | list |
+| `ORIGENES_CORS` | `https://maryendigital.com`, `https://www.maryendigital.com` | tuple |
 | `HTTP_TIMEOUT_S` | `30` | int |
 | `HTTP_REINTENTOS` | `3` | int |
 | `D1_BATCH_SIZE` | `200` | int |
@@ -537,7 +544,7 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 1. Checkout del repositorio privado.
 2. Instalar Python 3.12.
 3. Instalar dependencias (`boto3`, `requests`).
-4. Ejecutar `python src/main.py` con las credenciales de Secrets como variables de entorno.
+4. Ejecutar `python -m src.main` con las credenciales de Secrets como variables de entorno. El job debe fijar `working-directory` en la raíz del repositorio: los módulos se importan como `from src import config` y `python src/main.py` no funciona.
 5. El pipeline escribe `health.json` (ok o fallo) y, si falló, termina con error → el job queda rojo → GitHub envía email de notificación.
 
 **Secrets requeridos:**
@@ -575,7 +582,7 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 | Los secretos nunca se escriben en el chat, ni en el repositorio, ni en la web | Solo como Secrets de GitHub, leídos como variables de entorno |
 | Permiso mínimo del token | El token de D1 solo puede editar esa base de datos. La credencial de R2 solo escribe en los dos buckets del proyecto |
 | El crudo no se publica nunca | `conduce-raw` no tiene dominio público; el bucket público contiene solo los 3 JSON |
-| CORS restringido | Solo `maryendigital.com` puede leer los JSON desde el navegador |
+| CORS restringido | Solo `maryendigital.com` y `www.maryendigital.com` pueden leer los JSON desde el navegador |
 | `.gitignore` | Excluye `.venv/`, `data/`, `*.db`, `*.sqlite`, `*.json` de credenciales, `.env`, claves y cachés |
 | Los JSON publicados no contienen datos personales | Solo métricas agregadas y slugs públicos |
 
@@ -583,14 +590,18 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 
 ## 15. ESTRATEGIA DE PRUEBAS
 
-| Nivel | Qué cubre | Dónde |
-|---|---|---|
-| Unitarias | Una prueba por regla R01-R14, con los **ejemplos reales** del catálogo (Silverado 1415, Hilux con hashtags, Baleno "2025!", RAV4 gemelos) | `tests/test_reglas.py` |
-| Unitarias | Mediana con rango acotado, conteo binario, nuevos/desaparecidos, cambios de precio | `tests/test_metricas.py` |
-| Contrato | Los 3 JSON cumplen el contrato v1 y las invariantes (`total = sin_errores + con_errores`) | `tests/test_publicacion.py` |
-| Integración | Corrida completa sobre un fixture local en `data/` | `tests/test_integracion.py` |
-| Idempotencia | Dos corridas con la misma fecha producen exactamente el mismo resultado | `tests/test_idempotencia.py` |
-| Manual | Reejecución del mismo día vía `workflow_dispatch` y verificación de que no duplica filas | Procedimiento documentado |
+| Nivel | Qué cubre | Dónde | Estado |
+|---|---|---|---|
+| Unitarias | Una prueba por regla R01-R14, con los **ejemplos reales** del catálogo (Silverado 1415, Hilux con hashtags, Baleno "2025!", RAV4 gemelos) | `tests/test_reglas.py` | ✅ hecho |
+| Unitarias | Veredicto por vehículo y conteo binario: 3 errores en un vehículo cuentan una vez | `tests/test_evaluador.py` | ✅ hecho |
+| Unitarias | Conteos binarios, las dos medianas y el desglose por regla | `tests/test_metricas_diarias.py` | ✅ hecho |
+| Unitarias | Nuevos, desaparecidos, vendidos vs retirados y el desglose por modelo vigilado | `tests/test_metricas_presencia.py` | ✅ hecho |
+| Unitarias | Parser y cargador del `.env` local, sin tocar el entorno real | `tests/test_entorno.py` | ✅ hecho |
+| Unitarias | Cliente HTTP y las dos fuentes: reintentos, `Retry-After`, rate-limit, caché y esquema | `tests/test_extraccion.py` | ✅ hecho |
+| Contrato | Los 3 JSON cumplen el contrato v1 y las invariantes (`total = sin_errores + con_errores`) | `tests/test_publicacion.py` | ⏳ pieza 12 |
+| Integración | Corrida completa sobre un fixture local en `data/` | `tests/test_integracion.py` | ⏳ pieza 13 |
+| Idempotencia | Dos corridas con la misma fecha producen exactamente el mismo resultado | `tests/test_idempotencia.py` | ⏳ pieza 13 |
+| Manual | Reejecución del mismo día vía `workflow_dispatch` y verificación de que no duplica filas | Procedimiento documentado | ⏳ pieza 15 |
 
 **Regla:** ninguna prueba puede llamar a la API real. Los fixtures son crudos previamente descargados en `data/`. Las pruebas deben correr sin credenciales.
 

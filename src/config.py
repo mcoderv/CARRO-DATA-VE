@@ -314,7 +314,17 @@ D1_BATCH_SIZE: Final[int] = 200
 # ---------------------------------------------------------------------------
 
 DOMINIO_PUBLICO: Final[str] = "https://datosve.maryendigital.com/publico/"
-ORIGENES_CORS: Final[tuple[str, ...]] = ("https://maryendigital.com",)
+ORIGENES_CORS: Final[tuple[str, ...]] = (
+    "https://maryendigital.com",
+    "https://www.maryendigital.com",
+)
+"""Origenes que pueden leer los JSON publicos desde el navegador.
+
+Es el REGISTRO de lo que esta aplicado en el bucket `conduce-publico`
+(metodos GET + HEAD, verificado con `r2 bucket cors list` el 2026-12-08).
+No lo consume el pipeline: lo consume el paso que configura el CORS del
+bucket, y la web, que necesita el origen exacto para su fetch().
+"""
 
 NOMBRE_ARCHIVO_LATEST: Final[str] = "latest.json"
 NOMBRE_ARCHIVO_HISTORY: Final[str] = "history.json"

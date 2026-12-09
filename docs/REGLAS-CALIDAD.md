@@ -248,7 +248,9 @@ id 10775 · Chevrolet Silverado · year = "1415"
 
 **Efecto secundario:** los vehículos marcados por R10 **quedan excluidos del cálculo de la mediana** (ver `CONTRATO-DATOS.md`, §3.2 y `DECISIONES.md`, D-017).
 
-**Calibración pendiente:** los umbrales se revisarán con datos de varias corridas antes de congelar una `rules_v2`.
+**Calibración:** los umbrales quedaron **congelados** en `rules_v2` (D-032, D-033). Cambiarlos
+exige versionar el catálogo (`rules_v3`) y reprocesar el histórico desde R2, porque la serie deja de
+ser comparable: ver la nota de comparabilidad más abajo.
 
 ---
 
@@ -276,6 +278,8 @@ id 10840 · slug dice 2019 · campo year dice 2017
 **Detecta:** dos o más vehículos **distintos** (`id` diferente) que comparten marca, modelo, año, precio y ciudad.
 
 **Implementación (D-033):** la agrupación comprueba que el grupo tenga dos o más `id` **distintos**. Un `id` repetido con la misma clave es un duplicado de identidad, no un gemelo: de eso se ocupa R02, que ya lo marca como ERROR.
+
+**Sin `country_id` (D-036):** la clave **no** incluye el país. Se decidió a propósito: el catálogo es de una sola fuente y de un solo país, y las 8 filas medidas con `country_id` nulo ya están marcadas por R06 y R14. Meterlo cambiaría la semántica de la regla (obligaría a una `rules_v3` con reprocesado del histórico) sin ningún caso medido que lo justifique.
 
 **Ejemplo real:**
 ```text

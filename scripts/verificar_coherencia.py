@@ -495,7 +495,7 @@ def main() -> int:
            f"{len(referenciados)} referenciados")
 
     # modulos src/ citados en la arquitectura
-    modulos = set(re.findall(r"src/[a-z_/]+\.py", arquitectura))
+    modulos = set(re.findall(r"src/[A-Za-z0-9_/]+\.py", arquitectura))
     ausentes = sorted(m for m in modulos if not (ROOT / m).is_file())
     if modulos:
         if ausentes:

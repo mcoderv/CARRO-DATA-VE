@@ -23,7 +23,11 @@ CARRO_DATA_VE/
 │   ├── DECISIONES.md         # Log fechado de decisiones técnicas con justificación
 │   ├── ARQUITECTURA.md       # Diagrama del pipeline y flujo de datos
 │   ├── CONTRATO-DATOS.md     # Especificación v1 de latest/history/health.json
-│   └── REGLAS-CALIDAD.md     # Catálogo R01-R14 versión v1 con ejemplos reales
+│   ├── REGLAS-CALIDAD.md     # Catálogo R01-R14 (rules_v2) con ejemplos reales
+│   ├── TRAMPAS-DE-DATOS.md   # Trampas medidas de esta fuente
+│   ├── ESTADO.md             # Fuente de verdad del estado (D-037)
+│   ├── PENDIENTE.md          # Qué falta, en qué orden y quién lo hace
+│   └── HANDOVER-IA.md        # Manual de traspaso para otra IA
 ├── src/                      # Código fuente del pipeline modular
 │   ├── __init__.py
 │   ├── config.py             # Constantes: endpoints, umbrales, modelos vigilados
@@ -31,16 +35,17 @@ CARRO_DATA_VE/
 │   ├── utilidades.py         # Funciones puras compartidas (texto, números, modelos)
 │   ├── extracto/             # Cliente API con rate-limit + fuentes (catalog, sale-prices)
 │   ├── calidad/              # Reglas R01-R14 como funciones puras + evaluador
-│   ├── metricas/             # Agregados diarios + índice de presencia + cambios de precio
-│   ├── almacenamiento/       # Adapters para R2 (S3 API) y D1 (REST API)
-│   ├── publicacion/          # Generador de latest.json / history.json / health.json
-│   └── main.py               # Orquestador idempotente
-├── tests/                    # Pruebas unitarias y de integración
+│   ├── metricas/             # Agregados diarios + índice de presencia
+│   ├── almacenamiento/       # [PENDIENTE] Adapters para R2 (S3 API) y D1 (REST API)
+│   ├── publicacion/          # [PENDIENTE] Generador de latest.json / history.json / health.json
+│   └── main.py               # [PENDIENTE] Orquestador idempotente
+├── tests/                    # Pruebas unitarias (sin red ni credenciales)
 ├── data/                     # Snapshots crudos locales para desarrollo y pruebas
 ├── scripts/                  # Scripts auxiliares (uno por tarea, no código de producción)
-│   └── verificar_coherencia.py  # Comprueba que los documentos de docs/ sean coherentes
+│   ├── verificar_coherencia.py  # Comprueba que los documentos de docs/ sean coherentes
+│   └── verificar_todo.py        # Corredor: los 11 chequeos en un solo comando
 └── .github/workflows/
-    └── reporte-diario.yml    # Workflow: schedule 02:30 VET + workflow_dispatch
+    └── reporte-diario.yml    # [PENDIENTE] Workflow: schedule 02:30 VET + workflow_dispatch
 ```
 
 ## Contrato de Datos (v1)
@@ -63,7 +68,7 @@ La web consume tres archivos JSON desde `https://datosve.maryendigital.com/publi
 - Cambios de precio (bajadas / subidas)
 - Desglose por modelo vigilado: Toyota Corolla y Toyota 4Runner
 
-## Reglas de Calidad (v1)
+## Reglas de Calidad (catálogo `rules_v2`)
 14 reglas versionadas (R01–R14) con dos niveles: ERROR (dato imposible/corrupto) y ADVERTENCIA (dato faltante/sospechoso). Un vehículo con ≥1 ERROR cuenta una vez en "con errores". Las reglas se documentan en `docs/REGLAS-CALIDAD.md` y cada reporte guarda la `version_reglas` usada, permitiendo reprocesar el histórico desde los crudos en R2 si las reglas cambian.
 
 ## Cómo Usar (Desarrollo Local)
@@ -79,7 +84,7 @@ La web consume tres archivos JSON desde `https://datosve.maryendigital.com/publi
 ```cmd
 python scripts\verificar_todo.py
 ```
-Corre los ocho chequeos del proyecto (configuración, entorno, utilidades, cliente HTTP, fuentes, métricas, presencia y coherencia de documentos), imprime un resumen y devuelve código de salida `1` si alguno falla, mostrando la salida del que falló. No requiere red ni credenciales.
+Corre los once chequeos del proyecto (configuración, entorno, utilidades, cliente HTTP, fuentes, reglas, evaluador, métricas, presencia, suite de pruebas y coherencia de documentos), imprime un resumen y devuelve código de salida `1` si alguno falla, mostrando la salida del que falló. No requiere red ni credenciales.
 
 Cada chequeo por separado:
 
@@ -92,6 +97,26 @@ Imprime la configuración efectiva y la autoverifica (código de salida 1 si alg
 python src\entorno.py
 ```
 Muestra el estado de la carga del `.env` local (ruta, si existe, backend de lectura) y autoverifica el parser y el cargador **sin tocar el entorno real**.
+
+```cmd
+python src\calidad\reglas.py
+```
+Autoverifica el catálogo: las 14 reglas, sus niveles (8 ERROR, 6 ADVERTENCIA) y la versión vigente (`rules_v2`).
+
+```cmd
+python src\calidad\evaluador.py
+```
+Autoverifica el veredicto por vehículo: que 3 errores en un mismo vehículo cuenten **una** vez y que R02 y R12 se apliquen por lote.
+
+```cmd
+python src\metricas\diarias.py
+```
+Autoverifica los conteos binarios, las dos medianas y el desglose por regla, sin red.
+
+```cmd
+python -m unittest discover -s tests -v
+```
+Corre las 129 pruebas unitarias. No necesitan red ni credenciales, y es uno de los 11 chequeos del gate.
 
 ```cmd
 python src\metricas\presencia.py
@@ -116,7 +141,7 @@ Autoverifica `catalogo()` y `ventas()` sin red: que devuelven la respuesta **ver
 ```cmd
 python scripts\verificar_coherencia.py
 ```
-Comprueba que los 5 documentos de `docs/` sean coherentes entre sí: referencias cruzadas, IDs de decisión y de regla, versiones, constantes críticas y campos del contrato contra el esquema D1. Devuelve código de salida 1 si hay discrepancias.
+Comprueba que los 5 documentos de la Fase 1 en `docs/` y `AGENTS.md` sean coherentes entre sí: referencias cruzadas, IDs de decisión y de regla, versiones, constantes críticas y campos del contrato contra el esquema D1. Devuelve código de salida 1 si hay discrepancias.
 
 ## Producción (GitHub Actions)
 El workflow `reporte-diario.yml` se ejecuta automáticamente a las 02:30 VET (06:30 UTC) diariamente. También puede dispararse manualmente desde la pestaña Actions del repositorio. Requiere 5 secrets configurados en GitHub: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID`.
@@ -132,12 +157,15 @@ https://github.com/mcoderv/CARRO-DATA-VE — privado, rama `main`.
 
 ## Estado del Proyecto
 - **Contrato de datos:** v1 ✅ aprobado
-- **Reglas de calidad:** v1 ✅ aprobadas
+- **Reglas de calidad:** catálogo `rules_v2` ✅ congelado
 - **Esquema D1:** ✅ diseñado (6 tablas + 1 opcional)
 - **Workflow:** ✅ diseñado
 - **Fase 1 (documentación):** ✅ cerrada y verificada
-- **Fase 2 (código):** 🚧 en curso — `src/config.py`, `src/utilidades.py`, `src/extracto/cliente_api.py` y `src/extracto/fuentes.py` listos
+- **Fase 2 (código):** 🚧 en curso
+
+**El estado vive en `docs/ESTADO.md`** (D-037): cuántas piezas hay hechas, qué falta y qué se ha
+medido sobre la fuente real. Este README lo referencia en vez de repetir las cifras.
 
 ---
 *Proyecto desarrollado bajo principios de Ingeniería de Datos: Idempotencia, Trazabilidad, Evolución Aditiva y Separación Bronze/Silver/Gold.*
-*Última actualización de este README: 2026-11-30*
+*Última actualización de este README: 2026-12-09*

@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha de aprobación:** 2026-12-01  
-**Estado:** En ejecución - Fase 1 (Documentación)  
+**Estado:** En ejecución — Fase 2 (implementación). El estado vivo y las cifras están en `docs/ESTADO.md` (D-037); este documento es la visión y la metodología, no el tablero.  
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 
@@ -319,16 +319,17 @@ Todos los diseños y implementaciones deben cumplir:
 **Entregables:**
 - ✅ Estructura de carpetas creada (docs/, src/, tests/, data/, scripts/, .github/)
 - ✅ README.md (punto de entrada del proyecto)
-- ⏳ docs/PLAN.md (este documento)
-- ⏳ docs/DECISIONES.md (log de decisiones técnicas)
-- ⏳ docs/ARQUITECTURA.md (diagrama detallado y flujo de datos)
-- ⏳ docs/CONTRATO-DATOS.md (especificación v1 de latest/history/health.json)
-- ⏳ docs/REGLAS-CALIDAD.md (catálogo R01-R14 con ejemplos reales)
-- ⏳ .gitignore (excluir .venv, data/, secrets)
+- ✅ docs/PLAN.md (este documento)
+- ✅ docs/DECISIONES.md (log de decisiones técnicas)
+- ✅ docs/ARQUITECTURA.md (diagrama detallado y flujo de datos)
+- ✅ docs/CONTRATO-DATOS.md (especificación v1 de latest/history/health.json)
+- ✅ docs/REGLAS-CALIDAD.md (catálogo R01-R14 con ejemplos reales)
+- ✅ .gitignore (excluir .venv, data/, secrets)
 
 **Criterio de éxito:** Todos los documentos aprobados por el usuario y estructura de carpetas validada.
 
-**Estado actual:** Estructura creada ✅, README.md creado ✅, PLAN.md en creación ⏳
+**Estado actual:** ✅ Fase 1 cerrada y verificada (diciembre de 2026). El estado actual y las
+cifras están en `docs/ESTADO.md`.
 
 ---
 
@@ -336,11 +337,12 @@ Todos los diseños y implementaciones deben cumplir:
 **Objetivo:** Construir los módulos del pipeline según el diseño aprobado.
 
 **Entregables:**
-- ⏳ src/config.py - Constantes: endpoints, umbrales, modelos vigilados, timezone
-- ⏳ src/extracto/cliente_api.py - Cliente HTTP con rate-limit y reintentos
-- ⏳ src/extracto/fuentes.py - Funciones catalogo() y ventas()
-- ⏳ src/calidad/reglas.py - R01-R14 como funciones puras
-- ⏳ src/calidad/evaluador.py - Aplica reglas y genera veredicto por vehículo
+- ✅ src/config.py - Constantes: endpoints, umbrales, modelos vigilados, timezone
+- ✅ src/entorno.py - Carga del `.env` local al importar config.py (D-034)
+- ✅ src/extracto/cliente_api.py - Cliente HTTP con rate-limit y reintentos
+- ✅ src/extracto/fuentes.py - Funciones catalogo() y ventas()
+- ✅ src/calidad/reglas.py - R01-R14 como funciones puras
+- ✅ src/calidad/evaluador.py - Aplica reglas y genera veredicto por vehículo
 - ✅ src/metricas/diarias.py - Total, mediana, conteos binarios
 - ✅ src/metricas/presencia.py - Nuevos, desaparecidos, ventas confirmadas
 - ⏳ src/metricas/cambios_precio.py - Bajadas y subidas de precio
@@ -348,7 +350,7 @@ Todos los diseños y implementaciones deben cumplir:
 - ⏳ src/almacenamiento/d1.py - Lectura/escritura en D1 (REST API)
 - ⏳ src/publicacion/reporte.py - Generador de latest/history/health.json
 - ⏳ src/main.py - Orquestador idempotente
-- ⏳ tests/ - Pruebas unitarias y de integración
+- ⏳ tests/ - Pruebas unitarias y de integración (en curso: las unitarias están; la integración y la idempotencia llegan con la pieza 13)
 
 **Dependencias:**
 - Fase 1 completada (documentación aprobada)
@@ -474,7 +476,7 @@ Todos los diseños y implementaciones deben cumplir:
 | Fase | Criterio de Éxito | Validación |
 |------|-------------------|------------|
 | **1. Documentación** | Todos los docs aprobados y estructura validada | Usuario revisa y aprueba cada archivo |
-| **2. Pipeline** | Ejecuta localmente, genera JSON válidos, pruebas pasan | `python src/main.py` sin errores + `pytest` |
+| **2. Pipeline** | Ejecuta localmente, genera JSON válidos, pruebas pasan | `python -m src.main` sin errores + `python -m unittest discover -s tests` |
 | **3. Workflow** | Ejecuta en GitHub Actions, idempotencia confirmada | workflow_dispatch manual ×2 el mismo día |
 | **4. Web** | maryendigital.com muestra métricas del día | Navegador + inspección de consola |
 | **5. Estabilización** | 7 días sin intervención, tasa de éxito ≥98% | Logs de GitHub Actions + UptimeRobot |

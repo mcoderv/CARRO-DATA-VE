@@ -1,8 +1,9 @@
 # ESTADO DEL PROYECTO — CARRO_DATA_VE
 
-**Actualizado:** 2026-12-08  
-**Fase actual:** Fase 2 (implementación) — 7 de 16 piezas  
-**Fuente de las cifras:** mediciones propias sobre `https://conduceapp.com/api/v1/`
+**Actualizado:** 2026-12-09  
+**Fase actual:** Fase 2 (implementación) — **8 de 16 piezas**  
+**Fuente de las cifras:** mediciones propias sobre `https://conduceapp.com/api/v1/`  
+**Fuente de verdad del estado:** este documento. Los demás (AGENTS, README, PLAN, HANDOVER-IA y las skills) lo referencian en vez de repetir cifras, para que no se desincronicen.
 
 ---
 
@@ -10,12 +11,12 @@
 
 | Entregable | Estado | Validación |
 |---|---|---|
-| `docs/PLAN.md` | ✅ | 14 secciones, 704 líneas |
-| `docs/DECISIONES.md` | ✅ | 35 decisiones (D-001…D-035), versionado |
+| `docs/PLAN.md` | ✅ | 14 secciones |
+| `docs/DECISIONES.md` | ✅ | 36 decisiones (D-001…D-036), versionado |
 | `docs/ARQUITECTURA.md` | ✅ | 18 secciones, esquema D1 campo por campo |
 | `docs/CONTRATO-DATOS.md` | ✅ | 56 campos del contrato v1 |
 | `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida, catálogo `rules_v2` |
-| `docs/TRAMPAS-DE-DATOS.md` | ✅ | 11 trampas medidas por nosotros |
+| `docs/TRAMPAS-DE-DATOS.md` | ✅ | 12 trampas medidas por nosotros (+ la sección "lo que NO sabemos") |
 | `docs/ESTADO.md` (este) | ✅ | — |
 | `docs/PENDIENTE.md` | ✅ | — |
 | `docs/HANDOVER-IA.md` | ✅ | memoria de traspaso: qué está hecho, qué falta y cómo se entrega el trabajo |
@@ -34,10 +35,11 @@
 | `tests/test_reglas.py` | ✅ | `python -m unittest discover -s tests -v` → 25 tests de reglas |
 | `tests/test_evaluador.py` | ✅ | `python -m unittest discover -s tests -v` → 19 tests del evaluador |
 | `tests/test_metricas_diarias.py` | ✅ | `python -m unittest discover -s tests -v` → 25 tests de metricas diarias |
-| `tests/test_entorno.py` | ✅ | `python -m unittest discover -s tests -v` → 23 tests del cargador de `.env` (113 en total) |
-| `tests/test_metricas_presencia.py` | ✅ | `python -m unittest discover -s tests -v` → 21 tests de presencia (113 en total) |
+| `tests/test_entorno.py` | ✅ | `python -m unittest discover -s tests -v` → 23 tests del cargador de `.env` (129 en total) |
+| `tests/test_metricas_presencia.py` | ✅ | `python -m unittest discover -s tests -v` → 21 tests de presencia (129 en total) |
+| `tests/test_extraccion.py` | ✅ | `python -m unittest discover -s tests -v` → 16 tests de la capa de extracción (129 en total) |
 | `scripts/verificar_coherencia.py` | ✅ | 54 comprobaciones, 0 fallos |
-| `scripts/verificar_todo.py` | ✅ | corre los 8 chequeos, un único código de salida |
+| `scripts/verificar_todo.py` | ✅ | corre los 11 chequeos (incluye la suite entera), un único código de salida |
 
 **Fase 1 (documentación): CERRADA** y verificada automáticamente.
 
@@ -161,7 +163,7 @@ Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
 
 ## 5 · Lo que NO está hecho
 
-La Fase 2 va por la pieza 7 de 16. Ver `docs/PENDIENTE.md` para el desglose con el orden exacto
+La Fase 2 va por la pieza 8 de 16. Ver `docs/PENDIENTE.md` para el desglose con el orden exacto
 de construcción y el criterio de aceptación de cada pieza.
 
 **El pipeline todavía no corre de extremo a extremo.** Ya existen el cliente HTTP y las dos
@@ -180,7 +182,7 @@ Todo lo de Cloudflare está **creado y verificado con comandos**:
 |---|---|
 | Cuenta de Cloudflare | `6fd99b0d3e543957292d87d199d7453f` (la que tiene R2 y la zona) |
 | Bucket privado (crudo) | `conduce-raw` |
-| Bucket público (JSON) | `conduce-publico`, con CORS para `https://maryendigital.com` |
+| Bucket público (JSON) | `conduce-publico`, con CORS para `https://maryendigital.com` y `https://www.maryendigital.com` |
 | Base D1 | `carro-data-ve` · `database_id` `c22f52c7-a092-4cb9-b07a-3a4037c854d0` |
 | Dominio de datos | `https://datosve.maryendigital.com/publico/` (CNAME `datosve` → `conduce-publico`) |
 | Secrets en GitHub | `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` |
@@ -188,3 +190,22 @@ Todo lo de Cloudflare está **creado y verificado con comandos**:
 El endpoint S3 es `https://6fd99b0d3e543957292d87d199d7453f.r2.cloudflarestorage.com`, **sin**
 la ruta del bucket: `bucket_name` va en su propio parámetro. La URL pública de desarrollo
 (`r2.dev`) está desactivada y `conduce-raw` no tiene dominio público.
+
+---
+
+## 7 · Plan de correcciones (auditoría del 2026-12-09)
+
+La auditoría del 2026-12-09 dejó 21 hallazgos nuevos. Las correcciones van en 6 lotes. Este
+documento es el tablero, así que el estado de cada lote vive aquí y no en otro sitio.
+
+| Lote | Qué corrige | Estado |
+|---|---|---|
+| A | Producción y documentación: `python -m src.main`, CORS con los 2 orígenes reales, newline final | ✅ entregado (entrega 1), pendiente de commit |
+| B | Gate único: 11 chequeos, con la suite de pruebas dentro | ✅ entregado (entrega 1), pendiente de commit |
+| C | Una sola fuente de verdad del estado (este documento) | ✅ entregado (entrega 2), pendiente de commit |
+| D | Código: caché en base64, cabeceras de rate-limit, `_texto` duplicado, ASCII puro, `precio_de_pedido` con config | ⏳ pendiente de la orden "haz código" |
+| E | Cobertura de ramas: `tests/test_branches.py`, test de R02 y `casos_extra()` | ⏳ pendiente de la orden "haz código" |
+| F | `base_mediana` en el bloque `mercado` (campo 57) y nota de R12 | ⏳ pendiente de la orden "haz código" |
+
+**La pieza 9 (`src/metricas/cambios_precio.py`) está en pausa por orden del owner.** El orden de
+las piezas no cambia: sigue siendo la siguiente en cuanto el owner la libere.
