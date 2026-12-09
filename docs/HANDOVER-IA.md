@@ -65,7 +65,7 @@ confiable para tendencias y contenido de mercado.
 | 15 | `.github/workflows/reporte-diario.yml` | PENDIENTE — cron `30 2 * * *` + `workflow_dispatch` |
 | 16 | Integracion en `maryendigital.com` | PENDIENTE — la web consume `latest.json` y avisa si tiene mas de 48 h |
 
-**Herramientas:** `scripts/verificar_coherencia.py` (54 comprobaciones en 8 grupos) y
+**Herramientas:** `scripts/verificar_coherencia.py` (55 comprobaciones en 9 grupos) y
 `scripts/verificar_todo.py` (corredor de 11 chequeos: los nueve modulos, la suite completa de
 tests y la coherencia documental; D-031 y D-040).
 
@@ -115,7 +115,10 @@ Sincronizacion con el remoto: `git pull`. Si el merge se aborta por cambios loca
 2. **Preguntar antes de crear artefactos no pedidos.** Cada archivo de mas son tokens que el dueno
    tiene que revisar, mantener o borrar.
 3. **Todo en espanol**: codigo, comentarios, docstrings, nombres, documentacion.
-   **El codigo Python se escribe en ASCII puro** (sin tildes ni enye); los `.md` si llevan tildes.
+   **El codigo Python es UTF-8** y puede llevar los caracteres que necesite **para compararse con los
+   `.md`, que si llevan tildes**: los tres ficheros que los llevan estan declarados en
+   `scripts/verificar_coherencia.py` y un check vigila que no entren mas (D-042). Los `.md` si llevan
+   tildes.
    Ningun `.md` puede contener caracteres CJK ni de ancho completo (U+FF01-FF60, U+3000-303F).
 4. **El crudo se guarda verbatim** (D-004, D-022, PLAN.md). `fuentes.py` devuelve lo que dio la
    API, sin transformar. La normalizacion ocurre en la capa Silver, nunca en la extraccion.
@@ -165,12 +168,13 @@ Sincronizacion con el remoto: `git pull`. Si el merge se aborta por cambios loca
 
 ## 7 · El verificador: que comprueba y que no
 
-`scripts/verificar_coherencia.py`, 54 comprobaciones en 8 grupos: A integridad, B decisiones,
-C reglas, D contrato contra D1, E constantes, F referencias, G cron y **H, que cruza el codigo con
+`scripts/verificar_coherencia.py`, 55 comprobaciones en 9 grupos: A integridad, B decisiones,
+C reglas, D contrato contra D1, E constantes, F referencias, G cron, **H, que cruza el codigo con
 los documentos**: la palabra "normalizado" escrita en mayusculas esta prohibida en los `.md`, la
 palabra "verbatim" es obligatoria en los cinco documentos clave, `ANIO_MAX_OFFSET` del codigo se
 compara con las cuatro declaraciones normativas, y el anio literal escrito en los documentos se
-compara con el techo recalculado.
+compara con el techo recalculado. E **I, que vigila las tildes del codigo**: solo los tres
+ficheros declarados pueden llevar caracteres fuera de ASCII, y ni una linea mas (D-042).
 
 **Limite honesto:** comprueba tokens compartidos entre documentos, no afirmaciones. No detecta
 contradicciones semanticas en prosa libre ni hace aritmetica sobre narrativas. Por eso los dos
@@ -194,7 +198,7 @@ D-031 un unico comando de verificacion · D-034 el `.env` local se carga al impo
 D-036 R12 se queda sin `country_id` · D-038 `base_mediana` entra en el bloque `mercado`
 del contrato v1 · D-039 el CORS real del bucket · D-040 el gate incluye las reglas, el evaluador
 y la suite completa de tests · D-041 el estado del proyecto vive solo en
-`docs/PENDIENTE.md`.
+`docs/PENDIENTE.md` · D-042 las tildes del codigo solo donde estan declaradas.
 
 Pendientes: P-001 reglas propias del feed de ventas · P-002 mitigacion del cron caido en silencio ·
 P-004 que hacer con los dias fallidos al reprocesar · P-005 validacion efectiva de imagenes.
@@ -264,3 +268,5 @@ que se procese primero en mi pc local y luego yo lo suba a github"*. Aplica a to
    (publico, con CORS), base D1 `carro-data-ve`, dominio `datosve.maryendigital.com` (no `r2.dev`)
    y los 5 secrets cargados en GitHub: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
    `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID`.
+4. **El commit actual no se escribe en ningun documento**: envejece solo, y el unico HEAD que habia
+   quedo desfasado en el mismo commit que lo actualizo. Se lee con `git log --oneline -1`.

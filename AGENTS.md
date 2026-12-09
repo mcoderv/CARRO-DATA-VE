@@ -151,7 +151,7 @@ Este repo es **CARRO_DATA_VE**. Su vocabulario es propio:
 
 | Elemento | En CARRO_DATA_VE |
 |---|---|
-| Decisiones | `D-001` … `D-041` (tres dígitos) |
+| Decisiones | `D-001` … `D-042` (tres dígitos) |
 | Reglas de calidad | `R01` … `R14` |
 | Contrato de datos | `v1`, 57 campos |
 | Versión de reglas | `rules_v2` |

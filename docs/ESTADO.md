@@ -12,7 +12,7 @@
 | Entregable | Estado | Validación |
 |---|---|---|
 | `docs/PLAN.md` | ✅ | 14 secciones, 704 líneas |
-| `docs/DECISIONES.md` | ✅ | 41 decisiones (D-001…D-041), versionado |
+| `docs/DECISIONES.md` | ✅ | 42 decisiones (D-001…D-042), versionado |
 | `docs/ARQUITECTURA.md` | ✅ | 18 secciones, esquema D1 campo por campo |
 | `docs/CONTRATO-DATOS.md` | ✅ | 57 campos del contrato v1 |
 | `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida, catálogo `rules_v2` |
@@ -40,7 +40,7 @@
 | `tests/test_config.py` | ✅ | 10 tests de configuración (incluida la rama que desactiva la caché en CI) |
 | `tests/test_extraccion.py` | ✅ | 21 tests de la capa de extracción (cliente HTTP y fuentes, sin red) |
 | **Suite completa** | ✅ | **147 tests, sin red y sin credenciales** |
-| `scripts/verificar_coherencia.py` | ✅ | 54 comprobaciones, 0 fallos |
+| `scripts/verificar_coherencia.py` | ✅ | 55 comprobaciones, 0 fallos |
 | `scripts/verificar_todo.py` | ✅ | corre los **11 chequeos** (los nueve módulos, la suite de tests y la coherencia documental), un único código de salida |
 
 **Fase 1 (documentación): CERRADA** y verificada automáticamente.
@@ -228,6 +228,8 @@ Qué cambió:
 | El paso 4 del workflow dice `python -m src.main` (no `python src/main.py`, que nunca funcionó) | `docs/ARQUITECTURA.md` §12 |
 | La suite toca por fin la capa de extracción: **147 tests** en 7 ficheros | `tests/` |
 | El CORS real de `conduce-publico` quedó medido y `ORIGENES_CORS` lo refleja (P-007 cerrada) | `src/config.py` (D-039) |
+| Las tildes del código Python quedan **declaradas y vigiladas**: 3 ficheros, 17 líneas, y un check que falla si entra un cuarto | `scripts/verificar_coherencia.py` (D-042) |
+| El commit actual no se escribe en ningún documento (envejece solo): se lee con `git log --oneline -1` | `docs/HANDOVER-IA.md` §10 |
 | La numeración de las decisiones se corrige: el gate pasa a **D-040** y `docs/PENDIENTE.md` a **D-041**, para que ningún número ya publicado cambie de significado | `docs/DECISIONES.md` (D-036 y D-037 restauradas) |
 | R12 se queda **sin `country_id`**: la clave de gemelo es marca, modelo, año, precio y ciudad | `docs/REGLAS-CALIDAD.md` (D-036); **cierra P-008** |
 | Los tests de extracción se consolidan en **un solo fichero** (`tests/test_extraccion.py`, 21 tests) y la suite queda en **147 tests** | `tests/` |

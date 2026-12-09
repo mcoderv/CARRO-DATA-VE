@@ -60,6 +60,23 @@ MAPEO_CAMPOS = {
     "codigo": "codigo_regla",
 }
 
+# Ficheros .py que SI pueden llevar caracteres fuera de ASCII, con el numero
+# de lineas que los llevan. Son los que comparan texto con los .md (que si
+# llevan tildes): 6 lineas aqui (la tabla de normalizacion, 3 titulos con
+# tilde, la raya de los ids de regla y el patron de "ano actual"), 3 en
+# config.py (docstrings y un comentario) y 8 en utilidades.py (docstrings y
+# los casos de prueba con "Jose"). Cambiar cualquiera de ellas es una
+# decision, no un refactor silencioso: por eso se declaran aqui y se
+# comprueban (D-042).
+# El valor es (lineas, caracteres) con algo fuera de ASCII. Se cuentan los
+# caracteres y no solo las lineas para que anadir un acento a una linea que ya
+# los tenia tambien se note.
+PY_CON_TILDES_ESPERADOS: dict[str, tuple[int, int]] = {
+    "scripts/verificar_coherencia.py": (6, 39),
+    "src/config.py": (3, 6),
+    "src/utilidades.py": (8, 18),
+}
+
 resultados: list[tuple[str, str, str, str]] = []  # (grupo, estado, nombre, detalle)
 
 
@@ -136,6 +153,18 @@ def contiene_token(texto: str, token: str) -> bool:
     """
     patron = r"(?<![\w.-])" + re.escape(token) + r"(?![\w.-])"
     return re.search(patron, texto) is not None
+
+
+def acentos_no_ascii(ruta: Path) -> tuple[int, int]:
+    """(lineas, caracteres) del fichero con algo fuera de ASCII."""
+    lineas = 0
+    caracteres = 0
+    for linea in ruta.read_bytes().split(b"\n"):
+        cuantos = sum(1 for byte in linea if byte > 127)
+        if cuantos:
+            lineas += 1
+            caracteres += cuantos
+    return lineas, caracteres
 
 
 def normalizar(texto: str) -> str:
@@ -607,6 +636,34 @@ def main() -> int:
         else:
             ok("H", "El ano del techo escrito en los documentos esta al dia",
                str(techo_codigo))
+
+    # ------------------------------------------------------------------
+    # I. Portabilidad del codigo: las tildes solo donde estan declaradas
+    # ------------------------------------------------------------------
+    invasores = []
+    movidos = []
+    for ruta in sorted(ROOT.rglob("*.py")):
+        rel = ruta.relative_to(ROOT).as_posix()
+        if "__pycache__" in rel:
+            continue
+        lineas, caracteres = acentos_no_ascii(ruta)
+        esperado = PY_CON_TILDES_ESPERADOS.get(rel)
+        if esperado is None:
+            if lineas:
+                invasores.append(f"{rel} ({lineas} lineas, {caracteres} caracteres)")
+        elif (lineas, caracteres) != esperado:
+            movidos.append(f"{rel}: {lineas} lineas y {caracteres} caracteres "
+                           f"(se esperaban {esperado[0]} y {esperado[1]})")
+    if invasores:
+        fallo("I", "Las tildes del codigo Python solo estan donde estan declaradas",
+              "sin declarar: " + "; ".join(invasores))
+    elif movidos:
+        aviso("I", "Las tildes del codigo Python solo estan donde estan declaradas",
+              "; ".join(movidos))
+    else:
+        ok("I", "Las tildes del codigo Python solo estan donde estan declaradas",
+           f"{len(PY_CON_TILDES_ESPERADOS)} ficheros declarados, "
+           f"{sum(v[0] for v in PY_CON_TILDES_ESPERADOS.values())} lineas en total")
 
     return imprimir()
 

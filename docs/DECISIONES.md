@@ -105,6 +105,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-039 | `ORIGENES_CORS` refleja el CORS real del bucket `conduce-publico` | 2026-12-09 | `src/config.py`, `docs/PENDIENTE.md` |
 | D-040 | El gate único incluye las reglas, el evaluador y la suite completa de tests | 2026-12-09 | `scripts/verificar_todo.py`, AGENTS.md, README.md |
 | D-041 | `docs/PENDIENTE.md` es la fuente de verdad del estado del proyecto | 2026-12-09 | `docs/PENDIENTE.md` y todos los documentos de estado |
+| D-042 | Las tildes del código Python solo donde están declaradas | 2026-12-09 | `scripts/verificar_coherencia.py`, `docs/HANDOVER-IA.md` |
 
 ---
 
@@ -700,6 +701,33 @@ desfasada en el mismo commit que lo actualizó). Las preguntas abiertas viven en
 **Versión afectada:** `docs/PENDIENTE.md`, `AGENTS.md`, `README.md`, `docs/PLAN.md`,
 `docs/ESTADO.md`, `docs/HANDOVER-IA.md`, `.opencode/skills/carro-data-ve.md`
 
+### D-042: Las tildes del código Python solo donde están declaradas
+**Fecha:** 2026-12-09
+**Contexto:** La regla del repo decía "el código Python en ASCII puro (sin tilde ni eñe)" mientras
+los `.md` sí llevan tildes. El código que analiza los documentos tiene que comparar sus títulos con
+acentos ("ÍNDICE DE DECISIONES", "RESUMEN DEL CATÁLOGO", "CATÁLOGO DETALLADO"), la raya de los
+identificadores de regla, el patrón de "año actual" y la tabla de normalización, más dos casos de
+prueba con "José": **8 líneas en 3 ficheros** que son datos o patrones, no estilo. La auditoría del
+2026-12-09 lo dejó como lote pendiente ("ASCII puro") sin medir cuántas líneas eran ni por qué.
+**Opciones:**
+1. Escapar los 8 patrones con `\uXXXX` para que el código sea ASCII al 100 %
+2. Declarar los 3 ficheros y vigilar que no entren más líneas
+3. Relajar la regla sin control: los `.md` y el código pueden llevar tildes sin que nadie lo mire
+**Decisión:** Opción 2, por orden del dueño.
+**Justificación:** Los escapes no cambian el comportamiento (son el mismo patrón), pero esconden lo
+que el código compara con el documento: el verificador existe para que una persona pueda leerlo y
+decir "esto casa con el título". Y no hay riesgo de portabilidad: el fuente de Python es UTF-8 por
+defecto y todos los `.md` se leen con `encoding="utf-8"` explícito. Lo que sí hace falta es que la
+excepción sea **explicita y vigilada**: si mañana alguien añade un acento en un cuarto fichero,
+tiene que ser una decisión y no un descuido.
+**Consecuencias:** La regla del repo se reescribe: el código es UTF-8 y puede llevar los caracteres
+que necesite para compararse con los `.md`; no se usan escapes `\uXXXX`. `scripts/verificar_coherencia.py`
+declara los 3 ficheros con su número de líneas y de caracteres (grupo I) y **falla** si aparece un
+cuarto fichero con tildes, o **avisa** si cambia el recuento de un fichero declarado. La regla queda
+escrita en `docs/HANDOVER-IA.md` y en la skill del repo.
+**Versión afectada:** `scripts/verificar_coherencia.py`, `.opencode/skills/carro-data-ve.md`, `docs/HANDOVER-IA.md`
+
+
 ---
 
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
@@ -735,6 +763,7 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.7 | 2026-12-08 | Añadidas D-032 (el techo de R03 se ancla a la fecha del snapshot) y D-033 (R12 exige ids distintos). Pieza 7 de la Fase 2 | MCode |
 | 1.8 | 2026-12-09 | Añadidas D-036 (el gate incluye reglas, evaluador y suite), D-037 (`docs/PENDIENTE.md` como fuente de verdad del estado) y D-038 (`base_mediana` en el bloque `mercado`). Correcciones de la auditoría del repo | MCode |
 | 1.10 | 2026-12-09 | Corrección de numeración: la decisión del gate pasa a **D-040** y la de `docs/PENDIENTE.md` a **D-041**, para que ningún número ya publicado cambie de significado. Se restituyen **D-036** (R12 sin `country_id`, que cerraba P-008) y **D-037** (`docs/ESTADO.md` como fuente de verdad). Los ficheros de tests de extracción se consolidan en `tests/test_extraccion.py` | MCode |
+| 1.11 | 2026-12-09 | Añadida D-042 (las tildes del código Python solo donde están declaradas, con un check que las vigila). Cierra el lote "ASCII puro" de la auditoría | MCode |
 | 1.9 | 2026-12-09 | Añadida D-039 (`ORIGENES_CORS` refleja el CORS real del bucket, medida con `wrangler`). Cierra P-007 | MCode |
 
 ---

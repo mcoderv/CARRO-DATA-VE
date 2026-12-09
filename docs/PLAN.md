@@ -328,7 +328,7 @@ Todos los diseños y implementaciones deben cumplir:
 
 **Criterio de éxito:** Todos los documentos aprobados por el usuario y estructura de carpetas validada.
 
-**Estado actual:** Cerrada y verificada por `scripts/verificar_coherencia.py` (54 comprobaciones).
+**Estado actual:** Cerrada y verificada por `scripts/verificar_coherencia.py` (55 comprobaciones).
 
 ---
 

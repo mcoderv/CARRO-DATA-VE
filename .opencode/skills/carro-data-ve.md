@@ -60,7 +60,10 @@ funcionará: los módulos se importan como from src import config, que exige la 
    otra IA. Documentación y consultas sí son bienvenidas sin pedir permiso.
 
 3. **Todo en español**: código, comentarios, docstrings, nombres, documentación. **El código
-   Python en ASCII puro** (sin tilde ni enye): los .md sí llevan tildes. Ningún .md puede llevar
+   Python es UTF-8** y puede llevar los caracteres que necesite **para compararse con los .md, que sí
+   llevan tildes**: los tres ficheros que los llevan están declarados en
+   `scripts/verificar_coherencia.py` y un check vigila que no entren más (D-042). **No se usan escapes
+   `\uXXXX`**: esconden el patrón que el código compara con el documento. Ningún .md puede llevar
    caracteres CJK ni de ancho completo (U+FF01-FF60, U+3000-303F): hay un check que lo vigila.
 
 4. **"Verificado" solo si el comando lo corrió él.** Tú entregas el comando y el resultado
@@ -122,7 +125,7 @@ ejecutarse es peor que no probar: da confianza falsa. Aquí se probó contra la 
 catálogo y el feed de ventas reales), no contra un mock.
 
 **Cada check nuevo se prueba con su defecto inyectado.** El verificador de coherencia de este
-proyecto tiene 54 comprobaciones; las 4 del grupo nuevo se probaron inyectando su fallo (un
+proyecto tiene 55 comprobaciones; las 4 del grupo nuevo se probaron inyectando su fallo (un
 término prohibido, una palabra clave borrada, el código cambiado sin actualizar los documentos, un
 año desfasado): las 4 lo detectaron. Un check que nunca se ha visto fallar no es un check.
 
