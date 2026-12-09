@@ -11,6 +11,9 @@ Reglas:
 - Las credenciales NO estan en este archivo. Solo se declaran aqui los
   NOMBRES de las variables de entorno; los valores se leen del entorno y
   viajan como Secrets de GitHub.
+- Al importarse, este modulo carga el archivo .env local (D-034) para que
+  en el PC del dueno baste con tener el archivo. El entorno real siempre
+  manda sobre el archivo: un secret de GitHub nunca se pisa.
 - Los valores por defecto de este archivo son los aprobados en
   docs/PLAN.md, docs/DECISIONES.md y docs/ARQUITECTURA.md. Si cambias uno,
   actualiza esos documentos y corre `python scripts\\verificar_coherencia.py`.
@@ -22,9 +25,17 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone, tzinfo
+from pathlib import Path
 from typing import Any, Final
+
+try:  # Ejecucion normal: python -m src.main
+    from src import entorno
+except ImportError:  # Ejecucion directa: python src\config.py
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from src import entorno
 
 # ---------------------------------------------------------------------------
 # Identidad del pipeline
@@ -380,6 +391,15 @@ VARIABLES_ENTORNO: Final[tuple[str, ...]] = (
 """Las 5 variables que el pipeline necesita en produccion."""
 
 
+CARGA_ENTORNO: entorno.ResultadoCarga = entorno.cargar_env()
+"""Estado de la carga del .env local al importar este modulo (D-034).
+
+Se ejecuta al importar: por eso, en el PC del dueno basta con dejar el
+archivo .env en la raiz del repositorio para que las 5 variables existan en
+os.environ. En GitHub Actions no hay archivo y esto no hace nada.
+"""
+
+
 # ---------------------------------------------------------------------------
 # Auto-verificacion: `python src\\config.py`
 # ---------------------------------------------------------------------------
@@ -526,7 +546,17 @@ def _imprimir() -> int:
     print("")
     print("-- Entorno --")
     print(f"   {'GitHub Actions':<28} {en_github_actions()}")
-    faltantes = [v for v in VARIABLES_ENTORNO if not os.environ.get(v)]
+    print(f"   {'Archivo .env':<28} {CARGA_ENTORNO.ruta}")
+    print(f"   {'Estado del archivo':<28} "
+          f"{'existe' if CARGA_ENTORNO.existe else 'no existe'}")
+    print(f"   {'Backend de lectura':<28} {CARGA_ENTORNO.backend}")
+    faltantes: list[str] = []
+    for variable in VARIABLES_ENTORNO:
+        if not os.environ.get(variable):
+            faltantes.append(variable)
+            continue
+        origen = CARGA_ENTORNO.origen_de(variable) or entorno.ORIGEN_ENTORNO
+        print(f"   {variable:<28} presente ({origen})")
     if faltantes:
         print(f"   {'Secrets faltantes':<28} {', '.join(faltantes)}")
     else:
