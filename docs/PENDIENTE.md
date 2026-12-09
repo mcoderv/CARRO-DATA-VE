@@ -1,37 +1,58 @@
 # PENDIENTE — CARRO_DATA_VE
 
 > **Empieza por aquí si vienes a trabajar.** Dice qué falta, en qué orden y qué se acepta como
-> terminado. Nada de esto está hecho todavía: la Fase 2 acaba de empezar.
+> terminado.
+>
+> **Este archivo es la FUENTE DE VERDAD del estado del proyecto** (decisión D-037). Los demás
+> documentos —`README.md`, `AGENTS.md`, `docs/PLAN.md`, `docs/ESTADO.md`,
+> `docs/HANDOVER-IA.md` y `.opencode/skills/carro-data-ve.md` — **remiten aquí** en lugar de
+> repetir cifras. Si dos documentos dan dos números distintos, **gana esta tabla**.
+>
+> Última actualización: **2026-12-09**.
 
 ---
 
-## Orden de construcción
+## 1 · Estado de las piezas
 
-Cada pieza depende de la anterior. El orden no es caprichoso: es el que permite que cada módulo
-se pueda probar solo, sin red y sin credenciales.
+El número de piezas no cambia: son 16, con el mismo orden de siempre. Cambia cuáles están hechas.
 
-| # | Pieza | Depende de | Se acepta cuando |
-|---|---|---|---|
-| 1 | `src/config.py` | — | `python src\config.py` sale con código 0 ✅ **hecho** |
-| 2 | `src/utilidades.py` | 1 | `python src\utilidades.py` sale con código 0 ✅ **hecho** |
-| 3 | `src/extracto/cliente_api.py` | 1, 2 | `python src\extracto\cliente_api.py` sale con código 0 ✅ **hecho** |
-| 4 | `src/extracto/fuentes.py` | 3 | `python src\extracto\fuentes.py` sale con código 0 ✅ **hecho** |
-| 5 | `src/calidad/reglas.py` | 2 | Las 14 reglas son funciones puras `(vehiculo, config) -> resultado`; hay un test por regla con su ejemplo real ✅ **hecho** (`e96a711`) |
-| 6 | `src/calidad/evaluador.py` | 5 | Un vehículo con 3 errores cuenta una vez; el veredicto es ok / advertencia / error ✅ **hecho** |
-| 7 | `src/metricas/diarias.py` | 6 | Total, `sin_errores`, `con_errores`, `con_advertencias` y las dos medianas ✅ **hecho** |
-| 8 | `src/metricas/presencia.py` | 4, 6, 7 | Nuevos, desaparecidos, vendidos vs retirados, desglose de Corolla y 4Runner ✅ **hecho** (D-035) |
-| 9 | `src/metricas/cambios_precio.py` | 7 | Bajadas y subidas frente al último precio conocido |
-| 10 | `src/almacenamiento/r2.py` | 1 | Sube crudo inmutable con SHA-256; publica los 3 JSON |
-| 11 | `src/almacenamiento/d1.py` | 1 | Lee y escribe por REST, con lotes de 200 y reintentos |
-| 12 | `src/publicacion/reporte.py` | 7, 8, 9 | Arma los 3 JSON cumpliendo el contrato v1 (56 campos) y sus invariantes |
-| 13 | `src/main.py` | 3–12 | Orquestador idempotente: corre dos veces el mismo día y el resultado es el mismo |
-| 14 | `tests/` | 3–13 | Todas las pruebas pasan **sin red y sin credenciales** ⏳ **en curso**: 129 tests (5 ficheros) y la suite ya corre dentro del gate |
-| 15 | `.github/workflows/reporte-diario.yml` | 13 | Dispara el cron y acepta reejecución manual |
-| 16 | Integración en `maryendigital.com` | 12 | La web consume `latest.json` y avisa si el reporte tiene más de 48 h |
+| # | Pieza | Depende de | Se acepta cuando | Estado |
+|---|---|---|---|---|
+| 1 | `src/config.py` (+ `src/entorno.py`) | — | `python src\config.py` sale con código 0 | ✅ HECHO |
+| 2 | `src/utilidades.py` | 1 | `python src\utilidades.py` sale con código 0 | ✅ HECHO |
+| 3 | `src/extracto/cliente_api.py` | 1, 2 | `python src\extracto\cliente_api.py` sale con código 0 | ✅ HECHO |
+| 4 | `src/extracto/fuentes.py` | 3 | `python src\extracto\fuentes.py` sale con código 0 | ✅ HECHO |
+| 5 | `src/calidad/reglas.py` | 2 | Las 14 reglas son funciones puras `(vehiculo, config) -> resultado`; hay un test por regla con su ejemplo real | ✅ HECHO |
+| 6 | `src/calidad/evaluador.py` | 5 | Un vehículo con 3 errores cuenta una vez; el veredicto es ok / advertencia / error | ✅ HECHO |
+| 7 | `src/metricas/diarias.py` | 6 | Total, `sin_errores`, `con_errores`, `con_advertencias`, las dos medianas y `base_mediana` | ✅ HECHO |
+| 8 | `src/metricas/presencia.py` | 4, 6, 7 | Nuevos, desaparecidos, vendidos vs retirados, desglose de Corolla y 4Runner | ✅ HECHO |
+| 9 | `src/metricas/cambios_precio.py` | 7 | Bajadas y subidas frente al último precio conocido | ⬜ PENDIENTE — **es la siguiente** |
+| 10 | `src/almacenamiento/r2.py` | 1 | Sube crudo inmutable con SHA-256; publica los 3 JSON | ⬜ PENDIENTE |
+| 11 | `src/almacenamiento/d1.py` | 1 | Lee y escribe por REST, con lotes de 200 y reintentos | ⬜ PENDIENTE |
+| 12 | `src/publicacion/reporte.py` | 7, 8, 9 | Arma los 3 JSON cumpliendo el contrato v1 (57 campos) y sus invariantes | ⬜ PENDIENTE |
+| 13 | `src/main.py` | 3–12 | Orquestador idempotente: corre dos veces el mismo día y el resultado es el mismo | ⬜ PENDIENTE |
+| 14 | `tests/` | 3–13 | Todas las pruebas pasan **sin red y sin credenciales** | 🚧 EN CURSO — hoy hay 136 tests en 7 ficheros y la suite corre dentro del gate; cierra del todo cuando existan las piezas 10–13 |
+| 15 | `.github/workflows/reporte-diario.yml` | 13 | Dispara el cron y acepta reejecución manual | ⬜ PENDIENTE |
+| 16 | Integración en `maryendigital.com` | 12 | La web consume `latest.json` y avisa si el reporte tiene más de 48 h | ⬜ PENDIENTE |
+
+**Resumen:** 8 de 16 piezas hechas. La Fase 2 va por la pieza 9.
+
+### Cómo se comprueba lo que está hecho
+
+Un solo comando, sin red y sin credenciales:
+
+```cmd
+python scripts\verificar_todo.py
+```
+
+Corre **11 chequeos**: los nueve módulos con autoverificación (config, entorno, utilidades,
+cliente HTTP, fuentes, reglas, evaluador, métricas diarias, presencia), **la suite completa de
+`tests/`** y la coherencia de los documentos. El resultado esperado es
+`RESUMEN: 11 chequeos | 11 correctos | 0 fallos`.
 
 ---
 
-## Antes de escribir código
+## 2 · Antes de escribir código
 
 | Requisito | Estado |
 |---|---|
@@ -42,23 +63,25 @@ se pueda probar solo, sin red y sin credenciales.
 | Dominio `datosve.maryendigital.com` conectado | ✅ CNAME `datosve` → `conduce-publico` |
 | Base D1 creada | ✅ `carro-data-ve` · `c22f52c7-a092-4cb9-b07a-3a4037c854d0` |
 | 5 secrets en GitHub | ✅ los 5 cargados el 2026-12-08 |
-| Orden "haz código" | ✅ dada para la pieza 7 (`src/metricas/diarias.py`), el 2026-12-08 para el cargador de `.env` (`src/entorno.py`) y el 2026-12-08 para la pieza 8 (`src/metricas/presencia.py`); **pendiente para la pieza 9 y para los lotes D, E y F del plan de correcciones** |
+| Orden "haz código" | ✅ dada para las piezas 7, 8 y para el cargador de `.env` (`src/entorno.py`); **pendiente para la pieza 9** |
 
 ---
 
-## Preguntas abiertas (no bloquean el código)
+## 3 · Preguntas abiertas (no bloquean el código)
 
 | # | Pregunta | Impacto si se pospone |
 |---|---|---|
-| P-001 | Reglas propias para el feed de `/sale-prices` | Las anomalías del feed (Lancer $70, Tucson 1.400.000 km) se filtran a mano |
+| P-001 | Reglas propias para el feed de `/sale-prices` | Las anomalías del feed (Lancer $70, Tucson 1.400.000 km) se filtran a mano al analizar |
 | P-002 | Mitigación del cron caído en silencio | Riesgo residual aceptado: si el cron no dispara, nadie escribe `health.json` y no hay alerta |
 | P-004 | Qué hacer con los días fallidos al reprocesar | Hoy no hay reprocesado; el hueco queda visible |
 | P-005 | Validación efectiva de imágenes | Fichas con URL rota no se detectan |
+| P-007 | ~~El CORS realmente aplicado en `conduce-publico`~~ | **Resuelta el 2026-12-09 por D-039**: el bucket tiene `https://maryendigital.com` y `https://www.maryendigital.com`, solo `GET` y `HEAD`. `ORIGENES_CORS` ya lo refleja |
+| P-008 | ¿La clave de gemelo (R12) debe incluir `country_id`? Hoy no lo incluye, tal como fija el catálogo congelado | Incluirlo cambiaría la semántica de R12 y obligaría a `rules_v3` + reprocesado del histórico |
 | P-006 | ~~R12 agrupa por la clave sin comprobar que el `id` sea distinto~~ | **Resuelta el 2026-12-08 por D-033**: R12 exige dos o más `id` distintos. Un duplicado de identidad activa R02, no R12. No cambia ninguna cifra actual (R02 = 0 medido) |
 
 ---
 
-## Pendientes que NO son de código
+## 4 · Pendientes que NO son de código
 
 | # | Tarea | Quién |
 |---|---|---|
@@ -66,23 +89,16 @@ se pueda probar solo, sin red y sin credenciales.
 | 2 | ~~Cargar los 5 secrets en GitHub~~ | **Hecho** el 2026-12-08 |
 | 3 | Decidir si `Corolla Cross` se vigila como tercer modelo | Owner — **aplazado** el 03-dic-2026; no bloquea |
 | 4 | ~~Decidir el techo de R03~~ | **Resuelto** el 03-dic-2026: se queda en +1 (D-028) |
-| 5 | ~~Siguiente pieza de la Fase 2 (pieza 8: `src/metricas/presencia.py`)~~ | **Hecho** el 2026-12-08; la siguiente es la pieza 9 (`src/metricas/cambios_precio.py`) |
-| 6 | ~~Borrar `.opencode/skills/SKILLpor revisar.md`~~ | **Hecho** el 2026-12-09: era un duplicado exacto de `.opencode/skills/skill-cloudflare.md` (sha256 `1d4edcbdc86ab928…`, 13.439 bytes) y nunca se commiteó. Con la ruta `SKILLpor revisar.md` su ID habría sido `SKILLpor revisar` con etiqueta `skill-cloudflare`: dos skills con la misma descripción. Borrado por el owner |
-| 7 | Aplicar y commitear las entregas 1 y 2 del plan de correcciones | Owner — **entrega 2 aplicada y verificada** el 2026-12-09 (11/11 chequeos, 129 tests); falta el commit y el push |
+| 5 | ~~Siguiente pieza de la Fase 2~~ | **Hecho** el 2026-12-08 (piezas 7 y 8); la siguiente es la pieza 9 (`src/metricas/cambios_precio.py`) |
+| 6 | ~~Leer el CORS real del bucket y alinear `ORIGENES_CORS`~~ | **Hecho** el 2026-12-09 (D-039): medido con `wrangler`; el bucket ya era correcto y `src/config.py` se alineó con él |
 
 ---
 
----
-
-## Plan de correcciones (auditoría del 2026-12-09)
-
-La auditoría del 2026-12-09 dejó 21 hallazgos nuevos, agrupados en 6 lotes (A a F). **El tablero de
-los lotes está en `docs/ESTADO.md`, sección 7** — aquí no se repite (D-037). En resumen: A, B y C
-están entregados; D, E y F esperan la orden "haz código".
-
----
-
-## Regla del proyecto
+## 5 · Regla del proyecto
 
 **No se escribe código sin la orden explícita del owner ("haz código").** Cuando la haya, se
-construye la pieza que se pida y se entrega con su comando de validación, un paso a la vez.
+construye **la pieza 9 de la lista** (`src/metricas/cambios_precio.py`) y se entrega con su
+comando de validación, un paso a la vez.
+
+**GitHub es de SOLO LECTURA para el agente.** El owner hace el commit y el push; el agente le
+entrega los archivos con su ruta exacta de destino y su sha256 (ver `docs/HANDOVER-IA.md` §9).

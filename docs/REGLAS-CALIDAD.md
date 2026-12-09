@@ -248,9 +248,7 @@ id 10775 · Chevrolet Silverado · year = "1415"
 
 **Efecto secundario:** los vehículos marcados por R10 **quedan excluidos del cálculo de la mediana** (ver `CONTRATO-DATOS.md`, §3.2 y `DECISIONES.md`, D-017).
 
-**Calibración:** los umbrales quedaron **congelados** en `rules_v2` (D-032, D-033). Cambiarlos
-exige versionar el catálogo (`rules_v3`) y reprocesar el histórico desde R2, porque la serie deja de
-ser comparable: ver la nota de comparabilidad más abajo.
+**Calibración pendiente:** los umbrales se revisarán con datos de varias corridas antes de congelar una `rules_v3`. El catálogo actual (`rules_v2`) está **congelado** desde el 2026-12-08 (D-032, D-033).
 
 ---
 
@@ -278,8 +276,6 @@ id 10840 · slug dice 2019 · campo year dice 2017
 **Detecta:** dos o más vehículos **distintos** (`id` diferente) que comparten marca, modelo, año, precio y ciudad.
 
 **Implementación (D-033):** la agrupación comprueba que el grupo tenga dos o más `id` **distintos**. Un `id` repetido con la misma clave es un duplicado de identidad, no un gemelo: de eso se ocupa R02, que ya lo marca como ERROR.
-
-**Sin `country_id` (D-036):** la clave **no** incluye el país. Se decidió a propósito: el catálogo es de una sola fuente y de un solo país, y las 8 filas medidas con `country_id` nulo ya están marcadas por R06 y R14. Meterlo cambiaría la semántica de la regla (obligaría a una `rules_v3` con reprocesado del histórico) sin ningún caso medido que lo justifique.
 
 **Ejemplo real:**
 ```text
@@ -420,7 +416,7 @@ Impacto:       Cuántos vehículos activa hoy (aprox.)
 
 | Limitación | Impacto | Mitigación |
 |---|---|---|
-| El feed de `/sale-prices` tiene anomalías propias (Lancer $70, Tucson 1.400.000 km) | No están cubiertas por estas reglas | Se archivan verbatim y se filtran al analizar; reglas propias en `rules_v2` |
+| El feed de `/sale-prices` tiene anomalías propias (Lancer $70, Tucson 1.400.000 km) | No están cubiertas por estas reglas | Se archivan verbatim y se filtran al analizar; reglas propias en `rules_v3` |
 | No se verifica que las imágenes carguen | Fichas con URL rota no se detectan | R07 valida el formato; la descarga real es mejora futura |
 | R11 depende del formato del slug | Si ConduceApp cambia el patrón, la regla deja de detectar | Se valida el patrón en la extracción; si cambia, se documenta |
 | R12 puede marcar publicaciones legítimas repetidas | Falsos positivos en duplicados | Es ADVERTENCIA a propósito: se informa sin excluir |
@@ -429,4 +425,4 @@ Impacto:       Cuántos vehículos activa hoy (aprox.)
 ---
 
 **Fin del documento REGLAS-CALIDAD.md**  
-**Próximo paso:** crear `.gitignore` (excluir `.venv/`, `data/`, credenciales y cachés) para cerrar la Fase 1, y con ello pasar a la Fase 2: implementación del pipeline.
+**Próximo paso:** la pieza 9, `src/metricas/cambios_precio.py` (bajadas y subidas frente al último precio conocido). El orden completo está en `docs/PENDIENTE.md`.

@@ -27,19 +27,21 @@ esto). La doctrina va primero porque es la que más caro sale si te la saltas.
 Lee en este orden, sin saltarte el primero:
 
 1. **AGENTS.md** (raíz del repo) — el manual de arranque: qué existe, qué no, y las reglas.
-2. **docs/ESTADO.md** — **la fuente de verdad del estado** (D-037): qué está hecho, con las cifras.
-3. **docs/HANDOVER-IA.md** — estado del proyecto, qué falta, cómo se entrega el trabajo.
-4. **docs/PENDIENTE.md** — la lista viva de piezas con su criterio de aceptación.
-5. **docs/DECISIONES.md** — por qué se decidió cada cosa. Es el documento que manda.
+2. **docs/HANDOVER-IA.md** — estado del proyecto, qué falta, cómo se entrega el trabajo.
+3. **docs/PENDIENTE.md** — la lista viva de piezas con su criterio de aceptación. Es la **fuente de verdad del estado** (D-037): los demás documentos remiten a él, no repiten cifras.
+4. **docs/DECISIONES.md** — por qué se decidió cada cosa. Es el documento que manda.
 
 Antes de tocar nada, y antes de cada commit:
 
     python scripts\verificar_todo.py
 
-Ese es **el** comando: corre los once chequeos del proyecto (configuración, entorno, utilidades,
-cliente HTTP, fuentes, reglas, evaluador, métricas, presencia, suite de pruebas y coherencia de
-documentos) y devuelve un único código de salida. Si da 0, se puede commitear. No requiere red
-ni credenciales.
+Ese es **el** comando: corre los once chequeos del proyecto (los nueve módulos con
+autoverificación, **la suite completa de tests** y la coherencia de documentos) y devuelve un
+único código de salida. Si da 0, se puede commitear. No requiere red ni credenciales.
+
+Antes de D-036 el corredor no gateaba las reglas, el evaluador ni la suite, y ningún test tocaba
+la capa de extracción: una regresión en esas piezas pasaba el control previo al commit y llegaba
+a producción. No vuelvas a esa situación.
 
 Advertencia: **python -m src.main todavía no existe** (es la pieza 13). Y python src\main.py nunca
 funcionará: los módulos se importan como from src import config, que exige la raíz en sys.path.
@@ -69,12 +71,11 @@ funcionará: los módulos se importan como from src import config, que exige la 
    solo puedes leer lo que se procese primero en mi pc local y luego yo lo suba a github"*. Nunca
    hagas push, ni crees, borres o abras PRs. En GitHub solo lees. Él hace el commit y el push.
 
-6. **La entrega es por archivos, no por commits.** Cada archivo va con su **ruta exacta de
-   destino** y su **sha256**. Cuando la entrega lleva varios ficheros, el owner ha pedido además
-   un **ZIP**: lleva dentro un manifiesto sha256 y un `APLICAR.txt` con los comandos exactos. El
-   ZIP no sustituye a la lista con ruta y hash. Si la tarjeta de descarga no llega a su disco, el
-   respaldo es una URL temporal (mcode-tools upload_temp_url, expira en 1 hora) — **y verifica la
-   URL descargándola tú y comparando el hash antes de entregarla**.
+6. **La entrega es por archivos, no por commits.** Un archivo por entrega, con su **ruta exacta de
+   destino** y su **sha256**. Nunca un ZIP ("no me des más zip, dame los archivos por separado").
+   Si la tarjeta de descarga no llega a su disco, el respaldo es una URL temporal
+   (mcode-tools upload_temp_url, expira en 1 hora) — **y verifica la URL descargándola tú y
+   comparando el hash antes de entregarla**.
 
 7. **Una pieza a la vez**, con su comando de validación. Y una cosa por mensaje.
 
@@ -85,11 +86,10 @@ funcionará: los módulos se importan como from src import config, que exige la 
 9. **Si empiezas a repetirte, para.** Una repetición es señal de colapso, no de estilo: a partir
    de ahí todo lo que sale es basura.
 
-10. **No mezcles repositorios.** El dueño tiene otro proyecto con otro vocabulario: decisiones de
-    dos dígitos, trampas con otros prefijos y otra forma de medir. Mezclarlos ya le pasó una vez.
-    Los nombres de los otros proyectos no se escriben: lo que se mezcla son las cifras, no los
-    nombres. Aquí: D-001…D-037 (tres dígitos), reglas R01…R14, contrato v1 de 56 campos
-    (57 con `base_mediana`, D-038).
+10. **No mezcles repositorios.** El dueño tiene otro proyecto (toyota_pruebas / DATA_VEH) con
+    otro vocabulario: decisiones D-01…D-23 (dos dígitos), trampas T-API-*, P-*, DP-*, y un
+    estándar "oráculo" con DuckDB. Mezclarlos ya le pasó una vez. Aquí: D-001…D-0XX (tres
+    dígitos), reglas R01…R14, contrato v1 de 57 campos.
 
 11. **El repo lleva el método, no el dato.** El crudo no se versiona; el método y la documentación
     sí. Y la documentación tiene que decir **qué NO existe todavía** y **qué está pendiente**,
@@ -119,7 +119,7 @@ proyecto tiene 54 comprobaciones; las 4 del grupo nuevo se probaron inyectando s
 término prohibido, una palabra clave borrada, el código cambiado sin actualizar los documentos, un
 año desfasado): las 4 lo detectaron. Un check que nunca se ha visto fallar no es un check.
 
-**Un solo comando para todo.** Once comandos sueltos que hay que recordar antes de cada commit
+**Un solo comando para todo.** Cinco comandos sueltos que hay que recordar antes de cada commit
 son fricción pura; un corredor que los ejecuta y devuelve un único código la elimina. El mapa de
 módulos no se tocó: lo que sobraba eran los comandos, no los módulos.
 
@@ -194,7 +194,8 @@ vivo y se mueve dentro del día:** las cifras de la documentación son una foto,
 que debe reproducirse son las invariantes, no los números.
 
 **Reglas de calidad:** 14 (R01…R14), 8 de nivel ERROR y 6 de ADVERTENCIA, versionadas como
-`rules_v2` (D-032, D-033). El contrato de cada regla ya está escrito:
+**rules_v2** (D-032: el techo de R03 se ancla a la fecha del snapshot; D-033: R12 exige
+ids distintos). El contrato de cada regla ya está escrito:
 
     REGLA = función pura: (vehiculo_normalizado, config) -> ReglaResultado
     ReglaResultado: codigo (str) · nivel ("error"|"advertencia") · activada (bool) · detalle (str|None)
@@ -206,16 +207,17 @@ coincidencia de modelo es por **igualdad normalizada** con alias explícitos, nu
 (D-027, una subcadena daría 403 Corolla en vez de 292); la caché es solo local (D-026); la fecha
 de reporte en VET es la clave de idempotencia (D-024).
 
-**Estado:** 8 de 16 piezas listas. **La fuente de verdad es `docs/ESTADO.md`** (D-037): allí está
-el desglose pieza a pieza, las cifras medidas y el estado de los lotes del plan de correcciones.
-Las piezas 5 a 8 (reglas, evaluador, métricas diarias y presencia) están hechas; la 9
-(`src/metricas/cambios_precio.py`) está en pausa por orden del owner.
+**Estado:** 8 de 16 piezas listas (config, utilidades, cliente HTTP, fuentes, las 14 reglas, el
+evaluador, las métricas diarias y la presencia). El estado vivo está en **docs/PENDIENTE.md**
+(fuente de verdad, D-037). La siguiente es src/metricas/cambios_precio.py (pieza 9): bajadas y
+subidas de precio frente a la última vista conocida (D-020).
 
-**Lo que dependía del dueño ya está hecho** (2026-12-08, verificado con comandos): los buckets
-conduce-raw (privado) y conduce-publico (público), la base D1 `carro-data-ve`, el dominio
-datosve.maryendigital.com (no r2.dev, que está desactivado) y los 5 secrets en GitHub:
-R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, CF_ACCOUNT_ID, CF_API_TOKEN, CF_D1_DATABASE_ID. Ya no
-bloquea ninguna pieza.
+**Lo que depende del dueño:** nada bloquea la construcción. La infraestructura de Cloudflare está
+**creada y verificada** (2026-12-08): los buckets conduce-raw (privado) y conduce-publico
+(público), la base D1 carro-data-ve, el dominio datosve.maryendigital.com (no r2.dev) y los 5
+secrets cargados: R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, CF_ACCOUNT_ID, CF_API_TOKEN,
+CF_D1_DATABASE_ID. El CORS real del bucket público `conduce-publico` está medido (2026-12-09):
+`https://maryendigital.com` y `https://www.maryendigital.com`, solo `GET` y `HEAD`.
 
 ---
 
@@ -231,5 +233,3 @@ bloquea ninguna pieza.
 - No meter el dato crudo en el repositorio.
 - No decir "verificado" si el comando no lo corrió él.
 - No rehacer el historial del repositorio sin que te lo pida.
-- No repetir las cifras del estado en otro sitio: si un número aparece en dos ficheros, es un
-  defecto (D-037).

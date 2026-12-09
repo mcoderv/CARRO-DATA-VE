@@ -7,9 +7,10 @@
 > Se actualiza al cerrar cada sesion. Si el repositorio y este documento se contradicen, gana
 > `docs/DECISIONES.md`; si los tres se contradicen, pregunta antes de actuar.
 
-Ultima actualizacion: **2026-12-09**. HEAD: `1b2ee20` (las entregas 1 y 2 estan listas y
-esperan commit). Piezas terminadas: **8 de 16**. El estado completo vive en `docs/ESTADO.md`
-(D-037): este documento lo referencia, no lo repite.
+Ultima actualizacion: **2026-12-09**. Piezas terminadas: **8 de 16**.
+
+> El estado completo, pieza a pieza, esta en `docs/PENDIENTE.md` (fuente de verdad, D-037).
+> Este documento lo resume; no lo repita aqui, o las cifras envejecen solas.
 
 ---
 
@@ -20,11 +21,10 @@ diariamente metricas del mercado automotriz venezolano desde ConduceApp.com, con
 confiable para tendencias y contenido de mercado.
 
 - **NO es un bot de trading.** No lo era el proyecto del dueno en otro repositorio.
-- **NO es el otro repositorio del dueno.** Ahi el vocabulario es otro: decisiones de dos digitos,
-  trampas con otros prefijos y otra forma de medir. **Mezclar ambos ya paso una vez.** Los
-  nombres de los otros proyectos no se escriben aqui a proposito: lo que se mezcla son las
-  cifras, no los nombres. Aqui las decisiones son `D-001...D-037` (tres digitos), las reglas son
-  `R01...R14` y el contrato v1 tiene 56 campos (57 con `base_mediana`, D-038).
+- **NO es el repositorio `toyota_pruebas` (DATA_VEH).** Ahi el vocabulario es otro: decisiones
+  `D-01...D-23` (dos digitos), trampas `T-API-*`, `P-*`, `DP-*`, y un estandar de puntuacion
+  "oraculo" con DuckDB. **Mezclar ambos ya paso una vez.** Aqui las decisiones son `D-001...D-035`
+  (tres digitos), las reglas son `R01...R14` y el contrato v1 tiene 57 campos.
 - **Las trampas de `docs/TRAMPAS-DE-DATOS.md` estan medidas por nosotros sobre esta fuente.** Si
   no lo mediste con un comando sobre esta fuente, no lo afirmes.
 - Stack: Python 3.12 + GitHub Actions (cron 02:30 VET) + Cloudflare R2 (crudo inmutable) +
@@ -48,10 +48,10 @@ confiable para tendencias y contenido de mercado.
 
 | # | Pieza | Estado |
 |---|---|---|
-| 1 | `src/config.py` | HECHO — 590 lineas: 55 constantes y las funciones derivadas `zona_horaria()`, `hoy_utc()`, `anio_max()`, `config_con_fecha()`, `cache_habilitada()` |
-| 2 | `src/utilidades.py` | HECHO — 385 lineas: `normalizar_texto`, `es_valor_ausente`, `a_numero`, `mediana`, `coincide_modelo`, `anio_de_slug` |
-| 3 | `src/extracto/cliente_api.py` | HECHO — 864 lineas: cliente HTTP (D-029) |
-| 4 | `src/extracto/fuentes.py` | HECHO — 329 lineas: `catalogo()` y `ventas()` verbatim (D-030) |
+| 1 | `src/config.py` | HECHO — las constantes del pipeline y las funciones derivadas `zona_horaria()`, `hoy_utc()`, `anio_max()`, `config_con_fecha()`, `cache_habilitada()` |
+| 2 | `src/utilidades.py` | HECHO — `normalizar_texto`, `es_valor_ausente`, `a_numero`, `mediana`, `coincide_modelo`, `anio_de_slug` |
+| 3 | `src/extracto/cliente_api.py` | HECHO — cliente HTTP (D-029) |
+| 4 | `src/extracto/fuentes.py` | HECHO — `catalogo()` y `ventas()` verbatim (D-030) |
 | 5 | `src/calidad/reglas.py` | HECHO — R01...R14 como funciones puras + REGISTRY `rules_v2` (D-032, D-033) |
 | 6 | `src/calidad/evaluador.py` | HECHO — veredicto ok/advertencia/error; un vehiculo con 3 errores cuenta **una** vez |
 | 7 | `src/metricas/diarias.py` | HECHO — total, sin/con errores, con advertencias, dos medianas y desglose por regla |
@@ -59,14 +59,15 @@ confiable para tendencias y contenido de mercado.
 | 9 | `src/metricas/cambios_precio.py` | PENDIENTE — bajadas y subidas frente al ultimo precio |
 | 10 | `src/almacenamiento/r2.py` | PENDIENTE — crudo inmutable + SHA-256, publica los 3 JSON |
 | 11 | `src/almacenamiento/d1.py` | PENDIENTE — REST D1, lotes de 200, reintentos |
-| 12 | `src/publicacion/reporte.py` | PENDIENTE — 3 JSON con 56 campos e invariantes (57 cuando entre `base_mediana`, D-038) |
+| 12 | `src/publicacion/reporte.py` | PENDIENTE — 3 JSON con 57 campos e invariantes |
 | 13 | `src/main.py` | PENDIENTE — orquestador idempotente |
-| 14 | `tests/` | EN CURSO — 129 tests (reglas, evaluador, metricas, entorno, presencia, extraccion), sin red y sin credenciales |
+| 14 | `tests/` | EN CURSO — 136 tests en 7 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion y extraccion), sin red y sin credenciales; la suite corre dentro del gate |
 | 15 | `.github/workflows/reporte-diario.yml` | PENDIENTE — cron `30 2 * * *` + `workflow_dispatch` |
 | 16 | Integracion en `maryendigital.com` | PENDIENTE — la web consume `latest.json` y avisa si tiene mas de 48 h |
 
 **Herramientas:** `scripts/verificar_coherencia.py` (54 comprobaciones en 8 grupos) y
-`scripts/verificar_todo.py` (corredor de 11 chequeos, D-031).
+`scripts/verificar_todo.py` (corredor de 11 chequeos: los nueve modulos, la suite completa de
+tests y la coherencia documental; D-031 y D-036).
 
 ---
 
@@ -80,7 +81,7 @@ confiable para tendencias y contenido de mercado.
 Salida esperada: "RESUMEN: 11 chequeos | 11 correctos | 0 fallos" y "RESULTADO: 54 correctos |
 0 fallos | 1 avisos". El aviso es el esperado: los modulos de Fase 2 que faltan.
 
-Los once por separado, para depurar uno concreto:
+Cada chequeo por separado, para depurar uno concreto:
 
     python src\config.py
     python src\entorno.py
@@ -188,11 +189,11 @@ no se altera) · D-013 R03: anio valido en [1900 ... anio actual + 1] · D-015 R
 normalizada** con alias explicitos (una subcadena daria 403 Corolla en vez de 292, +38 %) ·
 D-028 el Corolla 2029 cuenta como ERROR (techo +1) · D-029 urllib de la libreria estandar y
 User-Agent propio · D-030 `fuentes.py` verbatim y respuesta completa con el cuerpo en bytes ·
-D-031 un unico comando de verificacion · D-032 el techo de R03 se ancla a la fecha del snapshot ·
-D-033 R12 exige ids distintos · D-034 el `.env` local se carga al importar `config.py` · D-035 la
-identidad de presencia es el `id` y el cruce de ventas es por `slug` · D-036 R12 se queda sin
-`country_id` · D-037 `docs/ESTADO.md` es la fuente de verdad del estado · D-038 `base_mediana`
-entra como campo 57 del contrato v1.
+D-031 un unico comando de verificacion · D-034 el `.env` local se carga al importar
+`config.py` · D-035 la identidad de presencia es el `id` y el cruce de ventas es por `slug` ·
+D-036 el gate incluye las reglas, el evaluador y la suite completa de tests · D-037 el estado
+del proyecto vive solo en `docs/PENDIENTE.md` · D-038 `base_mediana` entra en el bloque `mercado`
+del contrato v1.
 
 Pendientes: P-001 reglas propias del feed de ventas · P-002 mitigacion del cron caido en silencio ·
 P-004 que hacer con los dias fallidos al reprocesar · P-005 validacion efectiva de imagenes.
@@ -210,9 +211,7 @@ que se procese primero en mi pc local y luego yo lo suba a github"*. Aplica a to
 2. **La entrega es por archivos**, no por commits: un archivo por entrega, con su **ruta exacta de
    destino** y su **sha256**. Si la tarjeta de descarga no llega al disco, la via que funciona es una
    URL temporal (`mcode-tools upload_temp_url`, expira en 1 hora, se baja con `curl -o`).
-   Cuando la entrega lleva varios ficheros, el dueno ha pedido ademas un **ZIP**: lleva dentro
-   un manifiesto sha256 y un APLICAR.txt con los comandos exactos. El ZIP no sustituye a la lista
-   con ruta y hash.
+   **Nunca un ZIP.**
 3. **El dueno hace el commit y el push**, y corre `python scripts\verificar_todo.py` en su PC.
    **El veredicto lo da el comando en su maquina, no el agente.**
 4. **Al comparar hashes, normalizar los fines de linea**: git en Windows convierte LF y CRLF al
@@ -226,35 +225,16 @@ que se procese primero en mi pc local y luego yo lo suba a github"*. Aplica a to
 
 ## 10 · Primeras tres acciones para quien siga
 
-1. **Aplicar y commitear las dos entregas pendientes** (la 1: lotes A y B; la 2: lote C). Ninguna
-   toca el codigo de produccion: solo documentacion, la skill del repo y los scripts de
-   verificacion.
-2. **La pieza 9 (`src/metricas/cambios_precio.py`) esta en pausa por orden del dueno.** Cuando la
-   libere: bajadas y subidas de precio frente a la ultima vista conocida (D-020). Ojo:
-   `src/metricas/diarias.py` ya da los conteos y las dos medianas, y `src/metricas/presencia.py` ya
-   da la presencia y el desglose por modelo: no duplicar.
-3. **Pedir la orden "haz codigo"** para los lotes D, E y F del plan de correcciones (ver
-   `docs/ESTADO.md`, seccion 7): cache en base64, cabeceras de rate-limit, ASCII puro,
-   cobertura de ramas y el campo 57 del contrato.
-4. **Medir antes de afirmar.** La linea base de R01...R14 esta en `docs/REGLAS-CALIDAD.md` (medida
+1. **Pedir la orden "haz codigo"** para la pieza 9 (`src/metricas/cambios_precio.py`), que es la
+   siguiente: el estado completo esta en `docs/PENDIENTE.md`. Bajadas y
+   subidas de precio frente a la ultima vista conocida (D-020). Ojo: `src/metricas/diarias.py` ya da
+   los conteos y las dos medianas, y `src/metricas/presencia.py` ya da la presencia y el
+   desglose por modelo: no duplicar. Las piezas 7 (`diarias.py`) y 8 (`presencia.py`) ya estan
+   hechas y commiteadas.
+2. **Medir antes de afirmar.** La linea base de R01...R14 esta en `docs/REGLAS-CALIDAD.md` (medida
    el 30-nov-2026) y hay deriva medida (03-dic-2026). Si una cifra no sale de un comando, no se escribe.
-5. **Lo que depende del dueno: nada bloquea la construccion.** La infraestructura de Cloudflare
+3. **Lo que depende del dueno: nada bloquea la construccion.** La infraestructura de Cloudflare
    esta **creada y verificada** (2026-12-08): buckets `conduce-raw` (privado) y `conduce-publico`
    (publico, con CORS), base D1 `carro-data-ve`, dominio `datosve.maryendigital.com` (no `r2.dev`)
    y los 5 secrets cargados en GitHub: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
    `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID`.
-
----
-
-## 11 · Entregas pendientes de commit (2026-12-09)
-
-Dos entregas del plan de correcciones estan listas y verificadas en el sandbox, a la espera de que
-el dueno las aplique y las commitee. El detalle de cada lote esta en `docs/ESTADO.md`, seccion 7.
-
-| Entrega | Lotes | Que toca |
-|---|---|---|
-| 1 | A y B | `src/config.py` (CORS con los 2 origenes reales), newline final en `src/metricas/diarias.py` y `tests/test_metricas_diarias.py`, `tests/test_extraccion.py` (nuevo), `scripts/verificar_todo.py` (11 chequeos con la suite dentro) y `scripts/verificar_coherencia.py` (avisos reales), mas `docs/`, `AGENTS.md` y `README.md` |
-| 2 | C | Una sola fuente de verdad del estado (D-037), `rules_v2` en todos los documentos, arbol de modulos y de tests real, y la skill del repo al dia |
-
-**La entrega 2 se aplica despues de la 1**: algunos ficheros coinciden y la 2 ya incluye los
-cambios de la 1.

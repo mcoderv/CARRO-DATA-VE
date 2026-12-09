@@ -187,6 +187,22 @@ class TestReglasDeLote(unittest.TestCase):
         self.assertTrue(mapa["10775"].activada)
         self.assertEqual(mapa["10775"].nivel, "error")
 
+    def test_r02_slug_duplicado_con_ids_distintos(self):
+        """R02: el mismo slug con dos ids distintos TAMBIEN es duplicado.
+
+        Sin este caso, la misma ficha republicada con otro id no se marcaria
+        y el vehiculo se contaria dos veces en total_vehiculos, rompiendo la
+        invariante del contrato frente a lo que ve el usuario en el portal.
+        """
+        a = r._vehiculo(id="1", slug="toyota-corolla-le-2024-caracas")
+        b = r._vehiculo(id="2", slug="toyota-corolla-le-2024-caracas")
+        mapa = r.r02_identidad_duplicada([a, b], config)
+        self.assertEqual(set(mapa.keys()), {"1", "2"})
+        for vid in ("1", "2"):
+            self.assertTrue(mapa[vid].activada)
+            self.assertEqual(mapa[vid].nivel, "error")
+            self.assertIn("slug duplicado", mapa[vid].detalle)
+
     def test_r02_sin_duplicados(self):
         """R02: gemelos RAV4 (ids y slugs distintos) -> NO son duplicados."""
         self.assertEqual(r.r02_identidad_duplicada(r.LOTE_SIN_DUPLICADO, config), {})

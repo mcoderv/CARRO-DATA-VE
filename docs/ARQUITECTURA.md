@@ -93,7 +93,7 @@ Cuatro reglas gobiernan todo el diseño. Si una implementación las contradice, 
 |------|-----------|-----------|-----------------|--------------|
 | Orquestación | GitHub Actions (repo privado) | Cron diario + reejecución manual | 2.000 min/mes | ~60 min/mes |
 | Ejecución | Python 3.12 | Pipeline completo | N/A | ~2 min/corrida |
-| HTTP | `urllib` (stdlib) o `requests` | Cliente con rate-limit | N/A | 2 GET/día |
+| HTTP | `urllib` (stdlib) | Cliente con rate-limit (D-029) | N/A | 2 GET/día |
 | Almacenamiento crudo | Cloudflare R2 (`conduce-raw`) | Snapshots inmutables | 10 GB | <1 GB/año |
 | Base analítica | Cloudflare D1 | Métricas, presencia, ventas | 500 MB/DB, 100k writes/día | ~3.700 writes/día |
 | Publicación | Cloudflare R2 (`conduce-publico`) | 3 JSON para la web | 10 GB, egress gratis | <1 MB |
@@ -101,7 +101,9 @@ Cuatro reglas gobiernan todo el diseño. Si una implementación las contradice, 
 | Monitoreo | UptimeRobot | Alertas de fallo | 50 monitores, 5 min | 1 monitor |
 | Dominios | Cloudflare DNS | `datosve.maryendigital.com` | Gratuito | N/A |
 
-**Dependencias de Python (mínimas):** `boto3` (API S3 de R2) y `requests`. Todo lo demás usa la librería estándar.
+**Dependencias de Python (mínimas):** `boto3` (API S3 de R2). El cliente HTTP usa `urllib` de la
+librería estándar (D-029); `requests` queda como opción para el cliente de D1 (pieza 11). Todo lo
+demás usa la librería estándar.
 
 ---
 
@@ -125,33 +127,29 @@ CARRO_DATA_VE/
 │   │   └── evaluador.py           Veredicto por vehículo (ok/advertencia/error)
 │   ├── metricas/
 │   │   ├── __init__.py
-│   │   ├── diarias.py             Total, mediana, binario sin/con errores
+│   │   ├── diarias.py             Total, mediana, binario sin/con errores, base_mediana
 │   │   ├── presencia.py            Nuevos, desaparecidos, cruce con ventas
-│   │   └── cambios_precio.py       Bajadas y subidas frente a la última vista
-│   ├── almacenamiento/
+│   │   └── cambios_precio.py       (PENDIENTE) Bajadas y subidas frente a la última vista
+│   ├── almacenamiento/            (PENDIENTE)
 │   │   ├── __init__.py
-│   │   ├── r2.py                  Sube crudos, publica JSON (API S3)
-│   │   └── d1.py                  Lee/escribe D1 por REST, con lotes
-│   └── publicacion/
+│   │   ├── r2.py                  (PENDIENTE) Sube crudos, publica JSON (API S3)
+│   │   └── d1.py                  (PENDIENTE) Lee/escribe D1 por REST, con lotes
+│   └── publicacion/               (PENDIENTE)
 │       ├── __init__.py
-│       └── reporte.py             Arma latest.json / history.json / health.json
+│       └── reporte.py             (PENDIENTE) Arma latest.json / history.json / health.json
 ├── tests/
 │   ├── test_reglas.py             Un caso por regla, con ejemplos reales
-│   ├── test_evaluador.py          Veredicto por vehículo y conteo binario
-│   ├── test_metricas_diarias.py   Conteos binarios y las dos medianas
-│   ├── test_metricas_presencia.py Nuevos, desaparecidos y cruce con ventas
-│   ├── test_entorno.py            Parser y cargador del .env
-│   └── test_extraccion.py         Cliente HTTP y las dos fuentes, sin red
+│   ├── test_evaluador.py          Veredicto por vehículo y reglas de lote
+│   ├── test_metricas_diarias.py   Conteos, medianas, base_mediana y desglose por regla
+│   ├── test_metricas_presencia.py Nuevos, desaparecidos y desglose por modelo
+│   ├── test_entorno.py            Carga del .env local
+│   ├── test_config.py             Configuración, incluida la caché apagada en CI
+│   └── test_extracto.py           Cliente HTTP y fuentes, sin red
 ├── data/                          Snapshots crudos locales (pruebas, no se versiona)
-├── scripts/                       Utilidades (respaldo D1, verificación de límites)
-└── .github/workflows/
-    └── reporte-diario.yml
+├── scripts/                       Utilidades (verificación del proyecto)
+└── .github/workflows/             (PENDIENTE)
+    └── reporte-diario.yml         (PENDIENTE) Cron 02:30 VET + workflow_dispatch
 ```
-
-> **Módulos que aún no existen** (la lista viva, con el criterio de aceptación de cada
-> pieza, está en `docs/PENDIENTE.md`): `src/metricas/cambios_precio.py`,
-> `src/almacenamiento/r2.py`, `src/almacenamiento/d1.py`, `src/publicacion/reporte.py`,
-> `src/main.py`.
 
 > **Corrección (2026-12-03):** la línea de `fuentes.py` en este mapa tenía una palabra
 > equivocada (decía que sus dos funciones devolvían los datos *normalizados*). Era una línea mal
@@ -296,7 +294,7 @@ DESPUÉS:
 | `publico/history.json` | Serie histórica compacta | La web (gráficas futuras) |
 | `publico/health.json` | Estado del pipeline | UptimeRobot |
 
-Conectado al dominio **datosve.maryendigital.com** (no `r2.dev`), con CORS limitado a `maryendigital.com` y `www.maryendigital.com` (GET + HEAD).
+Conectado al dominio **datosve.maryendigital.com** (no `r2.dev`), con CORS limitado a `maryendigital.com` y `www.maryendigital.com` (medido el 2026-12-09, D-039).
 
 **Este bucket solo contiene estos tres archivos.** Si aparece algo más, es un error de configuración.
 
@@ -544,7 +542,9 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 1. Checkout del repositorio privado.
 2. Instalar Python 3.12.
 3. Instalar dependencias (`boto3`, `requests`).
-4. Ejecutar `python -m src.main` con las credenciales de Secrets como variables de entorno. El job debe fijar `working-directory` en la raíz del repositorio: los módulos se importan como `from src import config` y `python src/main.py` no funciona.
+4. Ejecutar `python -m src.main` **desde la raíz del repositorio** (`working-directory`), con las
+   credenciales de Secrets como variables de entorno. **Nunca `python src/main.py`**: los módulos se
+   importan como `from src import config`, que exige la raíz en el `sys.path`.
 5. El pipeline escribe `health.json` (ok o fallo) y, si falló, termina con error → el job queda rojo → GitHub envía email de notificación.
 
 **Secrets requeridos:**
@@ -582,7 +582,7 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 | Los secretos nunca se escriben en el chat, ni en el repositorio, ni en la web | Solo como Secrets de GitHub, leídos como variables de entorno |
 | Permiso mínimo del token | El token de D1 solo puede editar esa base de datos. La credencial de R2 solo escribe en los dos buckets del proyecto |
 | El crudo no se publica nunca | `conduce-raw` no tiene dominio público; el bucket público contiene solo los 3 JSON |
-| CORS restringido | Solo `maryendigital.com` y `www.maryendigital.com` pueden leer los JSON desde el navegador |
+| CORS restringido | Solo `https://maryendigital.com` y `https://www.maryendigital.com` pueden leer los JSON desde el navegador. CORS real del bucket `conduce-publico`, medido el 2026-12-09: esos dos orígenes y solo `GET` y `HEAD` (D-039). `ORIGENES_CORS` en `src/config.py` lo refleja, pero sigue siendo una constante **declarativa**: ningún código la consume todavía |
 | `.gitignore` | Excluye `.venv/`, `data/`, `*.db`, `*.sqlite`, `*.json` de credenciales, `.env`, claves y cachés |
 | Los JSON publicados no contienen datos personales | Solo métricas agregadas y slugs públicos |
 
@@ -590,20 +590,26 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 
 ## 15. ESTRATEGIA DE PRUEBAS
 
-| Nivel | Qué cubre | Dónde | Estado |
-|---|---|---|---|
-| Unitarias | Una prueba por regla R01-R14, con los **ejemplos reales** del catálogo (Silverado 1415, Hilux con hashtags, Baleno "2025!", RAV4 gemelos) | `tests/test_reglas.py` | ✅ hecho |
-| Unitarias | Veredicto por vehículo y conteo binario: 3 errores en un vehículo cuentan una vez | `tests/test_evaluador.py` | ✅ hecho |
-| Unitarias | Conteos binarios, las dos medianas y el desglose por regla | `tests/test_metricas_diarias.py` | ✅ hecho |
-| Unitarias | Nuevos, desaparecidos, vendidos vs retirados y el desglose por modelo vigilado | `tests/test_metricas_presencia.py` | ✅ hecho |
-| Unitarias | Parser y cargador del `.env` local, sin tocar el entorno real | `tests/test_entorno.py` | ✅ hecho |
-| Unitarias | Cliente HTTP y las dos fuentes: reintentos, `Retry-After`, rate-limit, caché y esquema | `tests/test_extraccion.py` | ✅ hecho |
-| Contrato | Los 3 JSON cumplen el contrato v1 y las invariantes (`total = sin_errores + con_errores`) | `tests/test_publicacion.py` | ⏳ pieza 12 |
-| Integración | Corrida completa sobre un fixture local en `data/` | `tests/test_integracion.py` | ⏳ pieza 13 |
-| Idempotencia | Dos corridas con la misma fecha producen exactamente el mismo resultado | `tests/test_idempotencia.py` | ⏳ pieza 13 |
-| Manual | Reejecución del mismo día vía `workflow_dispatch` y verificación de que no duplica filas | Procedimiento documentado | ⏳ pieza 15 |
+| Nivel | Qué cubre | Dónde |
+|---|---|---|
+| Unitarias | Una prueba por regla R01-R14, con los **ejemplos reales** del catálogo (Silverado 1415, Hilux con hashtags, Baleno "2025!", RAV4 gemelos) | `tests/test_reglas.py` |
+| Unitarias | Veredicto por vehículo, precedencia error/advertencia, reglas de lote (R02, R12) | `tests/test_evaluador.py` |
+| Unitarias | Conteos binarios, las dos medianas, `base_mediana` y desglose por regla | `tests/test_metricas_diarias.py` |
+| Unitarias | Nuevos, desaparecidos, vendidos vs retirados y desglose por modelo vigilado | `tests/test_metricas_presencia.py` |
+| Unitarias | Carga del `.env` local, respeto por el entorno real y ausencia de archivo | `tests/test_entorno.py` |
+| Unitarias | Configuración, incluida la rama que desactiva la caché en CI (D-026) | `tests/test_config.py` |
+| Unitarias | Cliente HTTP y fuentes: reintentos, `Retry-After`, rate limit, caché byte a byte | `tests/test_extracto.py` |
+| **Pendiente** | Contrato de los 3 JSON y sus invariantes | `tests/test_publicacion.py` — se escribe con la pieza 12 |
+| **Pendiente** | Dos corridas con la misma fecha producen exactamente el mismo resultado | `tests/test_idempotencia.py` — se escribe con la pieza 13 |
+| **Pendiente** | Corrida completa sobre un fixture local en `data/` | `tests/test_integracion.py` — se escribe con la pieza 13 |
+| Manual | Reejecución del mismo día vía `workflow_dispatch` y verificación de que no duplica filas | Procedimiento documentado |
 
 **Regla:** ninguna prueba puede llamar a la API real. Los fixtures son crudos previamente descargados en `data/`. Las pruebas deben correr sin credenciales.
+
+**Estado (2026-12-09):** 136 tests en 7 ficheros, todos en verde y todos dentro del gate
+(`scripts/verificar_todo.py`, D-036). Las tres filas marcadas como *pendiente* dependen de
+piezas que aún no existen; hasta entonces, la idempotencia y el contrato de los 3 JSON **no
+tienen prueba**, aunque este documento las prometa.
 
 ---
 
@@ -616,7 +622,7 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 | Añadir un modelo vigilado | `config.py` | Sí: `metricas_modelo` ya es genérica |
 | Añadir una métrica | `metricas/` + `publicacion/reporte.py` + contrato v2 (aditivo) | Sí: la web ignora campos desconocidos |
 | Cambiar el umbral de un precio | `config.py` + `rules_v2` + reprocesado | Sí: la mediana guarda su rango en el JSON |
-| Cambiar la web | Solo `maryendigital.com` | Sí: la web nunca se redespliega por datos |
+| Cambiar la web | Solo `maryendigital.com` y `www.maryendigital.com` | Sí: la web nunca se redespliega por datos |
 
 **Principio de los cambios:** cada modificación del contrato o de las reglas incrementa la versión y se registra en `DECISIONES.md`. El histórico se recalcula desde los crudos, nunca se reescribe a mano.
 
@@ -648,8 +654,8 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 | 2 | `src/extracto/cliente_api.py` + `fuentes.py` | 1 |
 | 3 | `src/calidad/reglas.py` + `evaluador.py` | 1 |
 | 4 | `src/metricas/diarias.py` | 3 |
-| 5 | `src/metricas/presencia.py` + `cambios_precio.py` | 4 |
-| 6 | `src/almacenamiento/r2.py` + `d1.py` | 1 |
+| 5 | `src/metricas/presencia.py` + `src/metricas/cambios_precio.py` | 4 |
+| 6 | `src/almacenamiento/r2.py` + `src/almacenamiento/d1.py` | 1 |
 | 7 | `src/publicacion/reporte.py` | 4, 5 |
 | 8 | `src/main.py` (orquestador) | 2–7 |
 | 9 | `tests/` | 2–8 |
@@ -659,4 +665,6 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 ---
 
 **Fin del documento ARQUITECTURA.md**  
-**Próximo paso:** crear `docs/CONTRATO-DATOS.md` (especificación v1 de `latest.json`, `history.json` y `health.json`) y `docs/REGLAS-CALIDAD.md` (catálogo R01-R14 con ejemplos reales).
+**Próximo paso:** la pieza 9, `src/metricas/cambios_precio.py` (bajadas y subidas frente al último
+precio conocido). El orden completo, con el criterio de aceptación de cada pieza, está en
+`docs/PENDIENTE.md`.

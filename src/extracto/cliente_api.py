@@ -29,6 +29,7 @@ Ref: docs/ARQUITECTURA.md seccion 10 (EXTRACCION) y seccion 5 (MAPA DE MODULOS).
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import random
@@ -298,7 +299,7 @@ class ClienteAPI:
             )
 
         if self.cache:
-            self._guardar_cache(url, crudo.cuerpo)
+            self._guardar_cache(url, crudo.cuerpo, crudo.cabeceras)
 
         return RespuestaAPI(
             url=url,
@@ -517,7 +518,18 @@ class ClienteAPI:
         return self.directorio_cache / f"{huella}{SUFIJO_CACHE}"
 
     def _leer_cache(self, url: str, ttl_horas: float | None) -> RespuestaAPI | None:
-        """Devuelve la respuesta cacheada si sigue vigente, o None."""
+        """Devuelve la respuesta cacheada si sigue vigente, o None.
+
+        El cuerpo se guarda en base64 para que los bytes sean EXACTAMENTE los
+        que envio el servidor (D-030: el crudo se archiva byte a byte). Una
+        decodificacion con errors="replace" deformaria el crudo en cuanto la
+        respuesta no sea UTF-8 valido, y el SHA-256 guardado en la tabla
+        `corridas` dejaria de ser el ancla de integridad.
+
+        Ademas se guardan las cabeceras de limite de tasa y se restauran al
+        servir la cache: sin eso, la pausa proporcional de la peticion
+        siguiente (_pausar_por_rate_limit) se decidiria con un dato obsoleto.
+        """
         if not self.cache:
             return None
         ruta = self._ruta_cache(url)
@@ -526,8 +538,12 @@ class ClienteAPI:
         try:
             registro = json.loads(ruta.read_text(encoding="utf-8"))
             fecha = datetime.fromisoformat(registro["fecha_utc"])
-            cuerpo = registro["cuerpo"]
-        except (OSError, ValueError, KeyError, json.JSONDecodeError):
+            cuerpo = base64.b64decode(registro["cuerpo_b64"].encode("ascii"))
+            cabeceras = {
+                str(clave).lower(): str(valor)
+                for clave, valor in (registro.get("cabeceras") or {}).items()
+            }
+        except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
             return None
 
         if fecha.tzinfo is None:
@@ -536,29 +552,51 @@ class ClienteAPI:
         if self._ahora() - fecha > timedelta(hours=horas):
             return None
 
-        datos = self._parsear(cuerpo.encode("utf-8"), url)
+        restante = cabeceras.get(CABECERA_REMAINING)
+        limite = cabeceras.get(CABECERA_LIMITE)
+        if restante and restante.isdigit():
+            self._remaining = int(restante)
+        if limite and limite.isdigit():
+            self._limite = int(limite)
+
+        try:
+            datos = self._parsear(cuerpo, url)
+        except ErrorEsquema:
+            # Una cache corrupta no puede tumbar la corrida: se ignora.
+            return None
+
         return RespuestaAPI(
             url=url,
             status=200,
             datos=datos,
-            cabeceras={},
+            cabeceras=cabeceras,
             desde_cache=True,
             intentos=0,
             espera_s=0.0,
             remaining=self._remaining,
             limite=self._limite,
-            bytes_cuerpo=len(cuerpo.encode("utf-8")),
-            cuerpo=cuerpo.encode("utf-8"),
+            bytes_cuerpo=len(cuerpo),
+            cuerpo=cuerpo,
         )
 
-    def _guardar_cache(self, url: str, cuerpo: bytes) -> None:
-        """Guarda el cuerpo crudo en la cache local (solo en desarrollo)."""
+    def _guardar_cache(self, url: str, cuerpo: bytes,
+                       cabeceras: Mapping[str, str]) -> None:
+        """Guarda el cuerpo crudo en la cache local (solo en desarrollo).
+
+        Los bytes van en base64: se guardan EXACTOS, sin pasar por una
+        decodificacion con replaces que deformaria el crudo (D-030).
+        """
         if not self.cache:
             return
         registro = {
             "url": url,
             "fecha_utc": self._ahora().isoformat(),
-            "cuerpo": cuerpo.decode("utf-8", errors="replace"),
+            "cuerpo_b64": base64.b64encode(cuerpo).decode("ascii"),
+            "cabeceras": {
+                clave: valor
+                for clave, valor in cabeceras.items()
+                if clave in (CABECERA_REMAINING, CABECERA_LIMITE)
+            },
         }
         ruta = self._ruta_cache(url)
         try:

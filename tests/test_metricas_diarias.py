@@ -123,6 +123,25 @@ class TestMedianas(unittest.TestCase):
         self.assertIsNone(metricas.mediana_cierre_usd)
         self.assertEqual(metricas.ventas_reales_total, 0)
 
+    def test_base_mediana_cuenta_la_muestra(self):
+        """base_mediana es cuantos vehiculos entran en la mediana de pedido."""
+        metricas = m.calcular([
+            _vehiculo(id="1", slug="a-1", price="10000"),
+            _vehiculo(id="2", slug="a-2", price="20000"),
+            _vehiculo(id="3", slug="a-3", price="30000"),
+            _vehiculo(id="4", slug="a-4", price="100"),
+        ], fecha=FECHA)
+        self.assertEqual(metricas.base_mediana, 3)
+        self.assertEqual(metricas.mediana_pedido_usd, 20000)
+        self.assertEqual(metricas.mercado()["base_mediana"], 3)
+
+    def test_base_mediana_cero_sin_precios_validos(self):
+        """Sin precios en rango: la mediana es null y la muestra es 0."""
+        metricas = m.calcular(
+            [_vehiculo(id="1", slug="a-1", price="100")], fecha=FECHA)
+        self.assertEqual(metricas.base_mediana, 0)
+        self.assertIsNone(metricas.mediana_pedido_usd)
+
     def test_rango_de_la_mediana_publicado(self):
         """El rango usado en la mediana se publica con las cifras."""
         metricas = m.calcular([], fecha=FECHA)
@@ -218,7 +237,8 @@ class TestContrato(unittest.TestCase):
         metricas = m.calcular([_vehiculo(id="1", slug="a-1")], fecha=FECHA)
         self.assertEqual(set(metricas.mercado()), {
             "total_vehiculos", "sin_errores", "con_errores", "con_advertencias",
-            "mediana_pedido_usd", "mediana_cierre_usd", "ventas_reales_total"})
+            "mediana_pedido_usd", "mediana_cierre_usd", "ventas_reales_total",
+            "base_mediana"})
 
     def test_bloque_calidad(self):
         """El bloque `calidad` tiene las cuatro claves de cada entrada."""

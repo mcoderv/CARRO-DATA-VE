@@ -62,7 +62,7 @@ Si este documento y el código no coinciden, el error está en el código. Si la
 | Serie histórica | `https://datosve.maryendigital.com/publico/history.json` |
 | Estado del pipeline | `https://datosve.maryendigital.com/publico/health.json` |
 
-**CORS:** permitidos únicamente los orígenes `https://maryendigital.com` y `https://www.maryendigital.com` (GET + HEAD). La URL base `r2.dev` no se usa.
+**CORS:** permitido únicamente el origen `https://maryendigital.com`. La URL base `r2.dev` no se usa.
 
 ---
 
@@ -95,6 +95,7 @@ Es el archivo que consume la web para mostrar el reporte. Se escribe **solo en c
 | `mediana_pedido_usd` | número o `null` | Sí | `24500` | Mediana del precio pedido dentro del rango |
 | `mediana_cierre_usd` | número o `null` | Sí | `15900` | Mediana del precio de cierre real (testigo externo) |
 | `ventas_reales_total` | entero | Sí | `470` | Ventas presentes en el feed ese día |
+| `base_mediana` | entero | Sí | `3200` | Vehículos que entran en el cálculo de la mediana de precio pedido (el tamaño de la muestra). Es `0` si ningún vehículo cumple el rango |
 
 ### 3.3 Bloque `movimiento` — comparación con el día anterior
 
@@ -167,7 +168,8 @@ Es un **array** con una entrada por cada regla que activó **al menos un vehícu
     "con_advertencias": 210,
     "mediana_pedido_usd": 24500,
     "mediana_cierre_usd": 15900,
-    "ventas_reales_total": 470
+    "ventas_reales_total": 470,
+    "base_mediana": 3200
   },
   "movimiento": {
     "nuevos": 18,
@@ -230,6 +232,7 @@ Es un **array** con una entrada por cada regla que activó **al menos un vehícu
 | `desaparecidos = desaparecidos_vendidos + desaparecidos_retirados` | El desglose es completo |
 | `cambios_precio.total = bajadas + subidas` | El desglose de precios cuadra |
 | `movimiento` es `null` **solo** si `fecha_comparacion` es `null` | Coherencia del primer día |
+| `mediana_pedido_usd` no nula implica `base_mediana > 0` | Si hay mediana, hay muestra |
 
 **La web no debe fallar si una invariante no se cumple**: debe mostrar el dato y registrar el fallo, no ocultar la cifra.
 
@@ -373,7 +376,7 @@ Si el cron de GitHub no llega a dispararse, `health.json` **no se escribe** y el
 | Archivo | Bloque | Campos | Obligatorios |
 |---|---|---|---|
 | `latest.json` | `meta` | 7 | 7 |
-| `latest.json` | `mercado` | 7 | 7 |
+| `latest.json` | `mercado` | 8 | 8 |
 | `latest.json` | `movimiento` | 4 | 4 (o el bloque es `null`) |
 | `latest.json` | `cambios_precio` | 3 | 3 |
 | `latest.json` | `modelos[]` | 8 | 8 por modelo |
@@ -382,7 +385,8 @@ Si el cron de GitHub no llega a dispararse, `health.json` **no se escribe** y el
 | `history.json` | `serie[]` | 14 | 14 por día |
 | `health.json` | raíz | 6 | 6 |
 
-**Total de campos del contrato v1: 56.** Todos obligatorios salvo los marcados explícitamente como `null` permitted (`mediana_pedido_usd`, `mediana_cierre_usd`, `mediana_pedido_usd` de cada modelo, `fecha_comparacion`, `mensaje_error`, `fecha_ultimo_reporte`, `ultimo_exito_utc`).
+**Total de campos del contrato v1: 57.** (`base_mediana` se añadió al bloque `mercado` el
+2026-12-09, decisión D-038. v1 es aditivo: añadir un campo no rompe el contrato.) Todos obligatorios salvo los marcados explícitamente como `null` permitted (`mediana_pedido_usd`, `mediana_cierre_usd`, `mediana_pedido_usd` de cada modelo, `fecha_comparacion`, `mensaje_error`, `fecha_ultimo_reporte`, `ultimo_exito_utc`).
 
 ---
 
@@ -412,6 +416,7 @@ Checklist para quien implemente el `fetch()`:
 - [ ] Leer `latest.json` al cargar la página y refrescarlo cada 15 minutos.
 - [ ] Formatear los números con locale `es-VE` (separador de miles con punto).
 - [ ] Mostrar "—" cuando una mediana sea `null`.
+- [ ] Si `base_mediana` es `0`, no hay muestra: la mediana de pedido no se publica.
 - [ ] Si `meta.movimiento` (o el bloque `movimiento`) sea `null`, no mostrar la sección de movimiento.
 - [ ] Si `fecha_reporte` sea más de 48 horas antigua, mostrar el aviso de "datos desactualizados".
 - [ ] Si `fecha_comparacion` sea distinta de ayer, indicar contra qué fecha se comparó.
@@ -438,4 +443,5 @@ Checklist para quien implemente el `fetch()`:
 ---
 
 **Fin del documento CONTRATO-DATOS.md**  
-**Próximo paso:** crear `docs/REGLAS-CALIDAD.md` (catálogo R01-R14 con ejemplos reales), y después `.gitignore` para cerrar la Fase 1.
+**Próximo paso:** la pieza 9, `src/metricas/cambios_precio.py` (bajadas y subidas frente al último
+precio conocido). El orden completo está en `docs/PENDIENTE.md`.

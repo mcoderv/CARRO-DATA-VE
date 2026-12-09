@@ -495,6 +495,9 @@ def main() -> int:
            f"{len(referenciados)} referenciados")
 
     # modulos src/ citados en la arquitectura
+    # El patron admite digitos: sin ellos, "src/almacenamiento/r2.py" y
+    # "src/almacenamiento/d1.py" escapaban del aviso y el gate daba una
+    # falsa sensacion de completitud.
     modulos = set(re.findall(r"src/[A-Za-z0-9_/]+\.py", arquitectura))
     ausentes = sorted(m for m in modulos if not (ROOT / m).is_file())
     if modulos:

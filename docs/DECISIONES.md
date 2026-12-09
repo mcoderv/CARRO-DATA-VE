@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha de creación:** 2026-12-01  
-**Estado:** En ejecución - Fase 1 (Documentación)  
+**Estado:** En ejecución - Fase 2 (código) · 8 de 16 piezas  
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 **Documentos relacionados:** `docs/PLAN.md`, `docs/ARQUITECTURA.md`, `docs/CONTRATO-DATOS.md`, `docs/REGLAS-CALIDAD.md`
@@ -99,9 +99,10 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-033 | R12 exige ids distintos: un duplicado de identidad no es un gemelo | 2026-12-08 | REGLAS-CALIDAD.md v2 (`rules_v2`), `src/calidad/reglas.py` |
 | D-034 | El `.env` local se carga al importar `config.py`; el entorno real siempre manda | 2026-12-08 | ARQUITECTURA.md v1.2, `src/entorno.py` |
 | D-035 | La identidad de presencia es el `id`; el cruce de ventas es por `slug` | 2026-12-08 | CONTRATO-DATOS.md v1, `src/metricas/presencia.py` |
-| D-036 | R12 se queda sin `country_id`: la clave es marca, modelo, año, precio y ciudad | 2026-12-09 | REGLAS-CALIDAD.md v2 (`rules_v2`), `src/calidad/reglas.py` |
-| D-037 | `docs/ESTADO.md` es la única fuente de verdad del estado | 2026-12-09 | AGENTS.md, README.md, docs/PLAN.md | 
-| D-038 | `base_mediana` entra en el bloque `mercado` como campo 57 del contrato v1 | 2026-12-09 | CONTRATO-DATOS.md v1, `src/metricas/diarias.py` |
+| D-036 | El gate único incluye las reglas, el evaluador y la suite completa de tests | 2026-12-09 | `scripts/verificar_todo.py`, AGENTS.md, README.md |
+| D-037 | `docs/PENDIENTE.md` es la fuente de verdad del estado del proyecto | 2026-12-09 | `docs/PENDIENTE.md` y todos los documentos de estado |
+| D-038 | `base_mediana` entra en el bloque `mercado` del contrato v1 | 2026-12-09 | CONTRATO-DATOS.md v1, `src/metricas/diarias.py` |
+| D-039 | `ORIGENES_CORS` refleja el CORS real del bucket `conduce-publico` | 2026-12-09 | `src/config.py`, `docs/PENDIENTE.md` |
 
 ---
 
@@ -252,6 +253,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 **Decisión:** Opción 2  
 **Justificación:** Los JSON son públicos por diseño, pero un CORS abierto permite que cualquier sitio los use como proxy. Limitar el origen a los dominios propios mantiene el control sin afectar a la web.  
 **Consecuencias:** Si en el futuro la web se sirve en otro dominio (por ejemplo `www.maryendigital.com`), hay que añadir ese origen a la política CORS del bucket.  
+**Actualizado por:** D-039 (2026-12-09) — el bucket ya tenía `www.maryendigital.com` y `ORIGENES_CORS` se alineó con lo medido.  
 **Versión afectada:** CONTRATO-DATOS.md v1
 
 ---
@@ -515,6 +517,10 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 **Consecuencias:** Un solo comando antes de cada commit, en Windows, Linux y CI por igual. El runner es un corredor, no un sustituto: cada chequeo sigue disponible por separado. Las autoverificaciones de los módulos (721 de las 2.708 líneas del proyecto, un 27 %) siguen siendo mini-suites; cuando se construya `tests/` (pieza 14) se 못하고 a pytest y cada módulo conservará solo un chequeo de humo.  
 **Versión afectada:** AGENTS.md, README.md, ESTADO.md, `scripts/verificar_todo.py`
 
+**Actualización (2026-12-09, D-036):** la suite `tests/` ya está en marcha y corre con `unittest` de la
+librería estándar, no con pytest (para no añadir dependencias), y el gate único ejecuta ahora las
+reglas, el evaluador y la suite completa.
+
 ---
 
 ### D-032: El techo de R03 se ancla a la fecha del snapshot, no a la de ejecución
@@ -571,40 +577,99 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 **Consecuencias:** El primer día, sin catálogo de ayer, el bloque `movimiento` va en `null` y los cuatro campos de movimiento de cada modelo van en `0` (el contrato los exige enteros): la web los ignora cuando `movimiento` es `null`. La mediana de cada modelo reutiliza las reglas de la mediana general (R10 y rango) llamando a la función de la pieza 7, que por eso pasa a ser pública: las dos medianas no pueden divergir. `src/metricas/diarias.py` cambia lo mínimo (dos nombres públicos y una función nueva).  
 **Versión afectada:** CONTRATO-DATOS.md v1, ARQUITECTURA.md v1.2, `src/metricas/presencia.py`, `src/metricas/diarias.py`
 
----
+### D-036: El gate único incluye las reglas, el evaluador y la suite completa de tests
+**Fecha:** 2026-12-09
+**Contexto:** `scripts/verificar_todo.py` es el control que se corre antes de cada commit, y
+decía gatear el proyecto entero. Corría ocho chequeos: los módulos con autoverificación y la
+coherencia de los documentos. **No** corría `src/calidad/reglas.py`, **no** corría
+`src/calidad/evaluador.py` y **no** corría la suite de tests. Además, **ningún test importaba
+`src/extracto/*`**: la capa de red solo se ejercitaba porque el corredor lanzaba el módulo como
+script.
+**Opciones:**
+1. Dejar el gate como estaba y correr la suite aparte, como una disciplina distinta
+2. Meter las reglas, el evaluador y la suite en el gate
+**Decisión:** Opción 2.
+**Justificación:** Un control que no gatea lo que dice gatear es peor que no tener control: da una
+falsa sensación de seguridad. Con una regla de calidad mal escrita, `python src\calidad\reglas.py`
+fallaba pero el gate salía en verde, y la regresión llegaba a producción. Lo que sobraba no eran
+los módulos, sino los chequeos que los cubren.
+**Consecuencias:** El gate pasa de 8 a **11 chequeos**; la salida esperada es
+`RESUMEN: 11 chequeos | 11 correctos | 0 fallos`. La suite (136 tests) entra como un chequeo
+más. Se añaden `tests/test_config.py` (la rama que desactiva la caché en CI, D-026, que nunca se
+había ejercitado) y `tests/test_extracto.py` (la capa de extracción: caché byte a byte,
+`Retry-After` en formato fecha, tope de espera), de modo que la suite deja de ser ajena a la
+capa de red. La pieza 14 de `docs/PENDIENTE.md` deja de estar abierta como "tests pendientes".
+**Versión afectada:** `scripts/verificar_todo.py`, `AGENTS.md`, `README.md`,
+`docs/HANDOVER-IA.md`, `.opencode/skills/carro-data-ve.md`
 
-### D-036: R12 se queda sin `country_id`: la clave es marca, modelo, año, precio y ciudad
-**Fecha:** 2026-12-09  
-**Contexto:** La clave de gemelo de R12 es `(brand, model, year, price, city_name)`. La auditoría del 2026-12-09 preguntó si no debería incluir además `country_id`: dos vehículos con la misma ciudad homónima pero de países distintos se agruparían como gemelos. Es una pregunta legítima, pero cambia la semántica de una regla congelada.  
-**Opciones:**  
-1. Dejar la clave como está y dejarlo escrito  
-2. Incluir `country_id` en la clave de R12  
-**Decisión:** Opción 1. La clave no cambia.  
-**Justificación:** El catálogo viene de una sola fuente y es de un solo país: R14 ya marca lo que se escape (`country_id` distinto de Venezuela). Las 8 filas medidas con `country_id` nulo están **ya** marcadas por R06 y R14, así que el dato ausente no se cuela unnoticed. Añadir el país a la clave convertiría una coincidencia de ciudad homónima en un gemelo, y para eso no hay ningún caso medido. Además, cambiar la clave de una regla cambia su semántica: obligaría a publicar un catálogo `rules_v3` y a reprocesar el histórico, con lo que la serie histórica se movería.  
-**Consecuencias:** La especificación de `rules_v2` se queda congelada tal cual. Queda escrito aquí para que la pregunta no se reabra en cada auditoría. Si algún día la fuente trae vehículos de otro país, se revisa **con datos**, no por preventiva.  
-**Versión afectada:** REGLAS-CALIDAD.md v2 (`rules_v2`), `src/calidad/reglas.py`
+### D-037: `docs/PENDIENTE.md` es la fuente de verdad del estado del proyecto
+**Fecha:** 2026-12-09
+**Contexto:** El estado del proyecto estaba repetido en seis sitios —`AGENTS.md`, `README.md`,
+`docs/PLAN.md`, `docs/ESTADO.md`, `docs/HANDOVER-IA.md` y `.opencode/skills/carro-data-ve.md` —
+con seis cifras distintas, y ninguno mandaba. El manual que la siguiente IA lee primero decía que
+el motor de calidad no existía, y la skill decía que el catálogo de reglas iba en `rules_v1`
+cuando el código va en `rules_v2`. El documento que un dueño abre por el final recibía la
+instrucción del día 1.
+**Opciones:**
+1. Regenerar a mano todos los documentos en cada cierre de sesión
+2. Dejar una sola fuente de verdad y que los demás documentos remitan a ella con una fecha
+**Decisión:** Opción 2, con `docs/PENDIENTE.md` como fuente de verdad.
+**Justificación:** `PENDIENTE.md` ya tenía lo que hace falta: la lista pieza a pieza con su
+criterio de aceptación. El problema no era la información, era su duplicación: las cifras
+envejecen solas y un dato repetido en seis sitios está mal en cuanto uno de ellos se queda
+atrás. Repetir menos es lo que mantiene el repo diciendo la verdad.
+**Consecuencias:** Los seis documentos **remiten** a `docs/PENDIENTE.md` con la fecha de
+consulta en lugar de repetir cifras. Se eliminan de `HANDOVER-IA.md` los recuentos de líneas y
+constantes (envejecen solos y ya estaban desfasados) y la referencia al HEAD (que quedó
+desfasada en el mismo commit que lo actualizó). Las preguntas abiertas viven en `PENDIENTE.md`.
+**Versión afectada:** `docs/PENDIENTE.md`, `AGENTS.md`, `README.md`, `docs/PLAN.md`,
+`docs/ESTADO.md`, `docs/HANDOVER-IA.md`, `.opencode/skills/carro-data-ve.md`
 
-### D-037: `docs/ESTADO.md` es la única fuente de verdad del estado
-**Fecha:** 2026-12-09  
-**Contexto:** Al cerrar la auditoría del 2026-12-09, el estado del proyecto estaba repetido en cinco sitios: `AGENTS.md`, `README.md`, `docs/PLAN.md`, `docs/HANDOVER-IA.md` y la skill del repo. Cada uno decía una cifra distinta (de "4 de 16" a "8 de 16") y ninguna se actualizaba al ritmo de las piezas. Ningún verificador puede atrapar eso: compara tokens compartidos, no afirmaciones.  
-**Opciones:**  
-1. Que cada documento mantenga su propia copia del estado  
-2. Que un solo documento sea la fuente de verdad y los demás la referencien  
-**Decisión:** Opción 2. `docs/ESTADO.md` es la fuente de verdad del estado y de las cifras.  
-**Justificación:** Mantener un dato replicado cuesta caro, porque se desincroniza sin que nada avise: el mismo repositorio llegó a decir "4 de 16", "6 de 16" y "8 de 16" en tres ficheros a la vez. Referenciar es más barato de mantener y deja una sola línea que corregir.  
-**Consecuencias:** `AGENTS.md`, `README.md`, `docs/PLAN.md`, `docs/HANDOVER-IA.md` y la skill del repo dejan de repetir cifras y pasan a apuntar a `docs/ESTADO.md`. Si un número aparece en dos sitios, es un defecto. La cifra de piezas del encabezado de este documento es la excepción consciente: se escribe aquí y no en los demás.  
-**Versión afectada:** AGENTS.md, README.md, docs/PLAN.md, docs/HANDOVER-IA.md, `.opencode/skills/carro-data-ve.md`
+### D-038: `base_mediana` entra en el bloque `mercado` del contrato v1
+**Fecha:** 2026-12-09
+**Contexto:** El contrato de datos v1 mencionaba `base_mediana` en los casos límite ("ningún
+vehículo cumple el rango de la mediana → `mediana_pedido_usd = null`, `base_mediana = 0`") y la
+base de datos tiene la columna `base_mediana`, pero **ningún bloque del contrato publicado la
+contiene**: el JSON nunca la llevaría. Quien construyera la web esperando ese dato se encontraría
+con un campo que no llega.
+**Opciones:**
+1. Publicarlo como campo nuevo del bloque `mercado` (v1 es aditivo: añadir está permitido)
+2. Retirarlo del contrato y dejar la columna solo en la base de datos
+**Decisión:** Opción 1.
+**Justificación:** Es exactamente para lo que existe la evolución aditiva: la columna ya está en
+D1, el dato se calcula sin coste extra y publicar el tamaño de la muestra permite que la web
+declare sobre cuántos vehículos se calculó la mediana, en lugar de presentar un número sin
+contexto. La alternativa (retirarlo del contrato) sería borrar una referencia útil para que el
+documento encaje con el código, al revés de lo que manda este repo: si el documento y el código
+se contradicen, el que tiene que cambiar es el código.
+**Consecuencias:** El contrato v1 pasa de **56 a 57 campos**. `src/metricas/diarias.py` calcula la
+muestra y la publica en `mercado()`; la mediana se calcula una sola vez y de esa misma lista sale
+el tamaño. El contrato documenta la invariante "si hay mediana, hay muestra". La pieza 12
+(`publicacion/reporte.py`) ya solo tiene que copiar el bloque.
+**Versión afectada:** CONTRATO-DATOS.md v1, `src/metricas/diarias.py`, `tests/test_metricas_diarias.py`
 
-### D-038: `base_mediana` entra en el bloque `mercado` como campo 57 del contrato v1
-**Fecha:** 2026-12-09  
-**Contexto:** `docs/CONTRATO-DATOS.md` mencionaba `base_mediana` como si se publicara, pero el bloque `mercado` del contrato v1 no lo incluía: el contrato tiene 56 campos y `base_mediana` no está entre ellos. La mediana se calculaba en `src/metricas/diarias.py` y se perdía al publicar.  
-**Opciones:**  
-1. Dejar `base_mediana` fuera del JSON y quitar la mención del contrato  
-2. Añadirla al bloque `mercado` como campo 57 (el contrato v1 es aditivo)  
-**Decisión:** Opción 2. `base_mediana` entra en el bloque `mercado`, campo 57.  
-**Justificación:** La base de la mediana es lo que hace interpretable el valor: sin ella, quien consume el JSON no puede saber sobre cuántos vehículos se calculó ni qué tan representativa es. El contrato v1 es aditivo (nunca se renombra ni se elimina un campo dentro de v1), así que añadir el 57 no rompe la web existente, que ignora los campos desconocidos.  
-**Consecuencias:** El contrato v1 pasa de 56 a 57 campos. La implementación toca `src/metricas/diarias.py`, `docs/CONTRATO-DATOS.md` (bloque `mercado` y resumen maestro) y el verificador de coherencia. Va en el lote F del plan de correcciones y está pendiente de la orden "haz código".  
-**Versión afectada:** CONTRATO-DATOS.md v1, `src/metricas/diarias.py`
+### D-039: `ORIGENES_CORS` refleja el CORS real del bucket `conduce-publico`
+**Fecha:** 2026-12-09
+**Contexto:** `src/config.py` declaraba un solo origen CORS (`https://maryendigital.com`) mientras
+el bucket `conduce-publico` tiene dos (`https://maryendigital.com` y
+`https://www.maryendigital.com`). La guía de infraestructura registraba los dos, el código uno, y
+nadie lo había leído desde fuera: una contradicción sin resolver (P-007). Si la web se sirviera en
+`www.maryendigital.com`, el `fetch()` de los JSON fallaría por CORS.
+**Opciones:**
+1. Dejar la constante como estaba y anotar la discrepancia
+2. Medir el CORS real y alinear la constante con él
+3. Cambiar el CORS del bucket para que coincida con la constante
+**Decisión:** Opción 2.
+**Justificación:** El bucket es la fuente de verdad de lo que el navegador acepta. Cambiar la
+infraestructura para que cuadre con una suposición de código sería al revés de lo que manda este
+repo. La medición del 2026-12-09 (`wrangler r2 bucket cors list conduce-publico --env-file .env`)
+da dos orígenes y solo `GET` y `HEAD`: exactamente lo que la web necesita y lo que ya exigía
+D-011 (CORS restringido).
+**Consecuencias:** `ORIGENES_CORS` pasa a tener los dos orígenes y su comentario dice que refleja
+lo medido. Sigue siendo una constante **declarativa**: ningún código la consume, porque no hay
+ningún paso del repo que configure el bucket (eso se hace a mano con `wrangler`). **El CORS del
+bucket no se toca: ya es correcto.** P-007 queda cerrada.
+**Versión afectada:** `src/config.py`, `docs/PENDIENTE.md`, `docs/ARQUITECTURA.md`
 
 ---
 
@@ -620,6 +685,10 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | P-002 | ¿Mitigación del cron caído en silencio (heartbeat externo)? | D-008, D-024 | Riesgo residual aceptado: un fallo que impide *ejecutar* el pipeline no genera alerta |
 | P-004 | ¿Qué ocurre con el backlog de días fallidos al reprocesar? | D-024 | Hoy no hay reprocesado; el hueco queda visible |
 | P-005 | ¿Se implementa validación efectiva de imágenes (descargar y verificar)? | D-016 | Afecta la detección de fichas publicables |
+| P-007 | ~~¿Cuál es el CORS realmente aplicado en el bucket `conduce-publico`?~~ | D-009, D-011 | **Resuelta el 2026-12-09 por D-039**: el bucket tiene `https://maryendigital.com` y `https://www.maryendigital.com`, solo `GET` y `HEAD`; `ORIGENES_CORS` ya lo refleja |
+| P-008 | ¿La clave de gemelo (R12) debe incluir `country_id`? Hoy no lo incluye | D-027 | Incluirlo cambiaría la semántica de R12 y obligaría a `rules_v3` + reprocesado del histórico |
+
+> La lista completa de preguntas abiertas vive en `docs/PENDIENTE.md` (fuente de verdad, D-037).
 
 ---
 
@@ -635,10 +704,10 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.5 | 2026-12-03 | Añadida D-030 (`fuentes.py` verbatim y respuesta completa para archivar). Pieza 4 de la Fase 2 | MCode |
 | 1.6 | 2026-12-03 | Añadida D-031 (un único comando de verificación del proyecto) | MCode |
 | 1.7 | 2026-12-08 | Añadidas D-032 (el techo de R03 se ancla a la fecha del snapshot) y D-033 (R12 exige ids distintos). Pieza 7 de la Fase 2 | MCode |
-| 1.8 | 2026-12-08 | Añadidas D-034 (el `.env` local se carga al importar `config.py`) y D-035 (la identidad de presencia es el `id`) | MCode |
-| 1.9 | 2026-12-09 | Añadidas D-036 (R12 sin `country_id`), D-037 (`docs/ESTADO.md` es la fuente de verdad del estado) y D-038 (`base_mediana` es el campo 57) | MCode |
+| 1.8 | 2026-12-09 | Añadidas D-036 (el gate incluye reglas, evaluador y suite), D-037 (`docs/PENDIENTE.md` como fuente de verdad del estado) y D-038 (`base_mediana` en el bloque `mercado`). Correcciones de la auditoría del repo | MCode |
+| 1.9 | 2026-12-09 | Añadida D-039 (`ORIGENES_CORS` refleja el CORS real del bucket, medida con `wrangler`). Cierra P-007 | MCode |
 
 ---
 
 **Fin del documento DECISIONES.md**  
-**Próximo paso:** (diagrama detallado del pipeline, stack y flujo de datos), y en paralelo `docs/CONTRATO-DATOS.md` y `docs/REGLAS-CALIDAD.md`.
+**Próximo paso:** la pieza 9, `src/metricas/cambios_precio.py` (bajadas y subidas frente al último precio conocido). El estado completo está en `docs/PENDIENTE.md`.

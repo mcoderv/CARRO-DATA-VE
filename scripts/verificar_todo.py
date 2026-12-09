@@ -6,21 +6,28 @@ Un solo comando para comprobar el proyecto entero.
 
 Corre, en este orden:
 
-    1. src/config.py                    la configuracion es coherente consigo misma
-    2. src/entorno.py                   el cargador del .env local funciona sin tocar el entorno
-    3. src/utilidades.py                las funciones puras se comportan
-    4. src/extracto/cliente_api.py      el cliente HTTP funciona sin red
-    5. src/extracto/fuentes.py          las fuentes devuelven la respuesta verbatim
-    6. src/calidad/reglas.py            las 14 reglas de calidad se comportan
-    7. src/calidad/evaluador.py         el veredicto por vehiculo es correcto
-    8. src/metricas/diarias.py          las metricas diarias se calculan sin red
-    9. src/metricas/presencia.py        la presencia se calcula sin red
-   10. tests/                           la suite de pruebas pasa entera
-   11. scripts/verificar_coherencia.py  los documentos y el codigo coinciden
+    1. src/config.py                         la configuracion es coherente consigo misma
+    2. src/entorno.py                        el cargador del .env local funciona sin tocar el entorno
+    3. src/utilidades.py                     las funciones puras se comportan
+    4. src/extracto/cliente_api.py           el cliente HTTP funciona sin red
+    5. src/extracto/fuentes.py               las fuentes devuelven la respuesta verbatim
+    6. src/calidad/reglas.py                 las 14 reglas se comportan como el catalogo
+    7. src/calidad/evaluador.py              el veredicto por vehiculo es ok/advertencia/error
+    8. src/metricas/diarias.py               las metricas diarias se calculan sin red
+    9. src/metricas/presencia.py             la presencia se calcula sin red
+   10. python -m unittest discover -s tests  la suite completa pasa
+   11. scripts/verificar_coherencia.py       los documentos y el codigo coinciden
 
 Ninguno necesita red ni credenciales. El codigo de salida es 0 si todo esta
 bien y 1 si algun chequeo falla. Si algo falla, se imprime la salida completa
 de ese chequeo; si todo pasa, solo el resumen.
+
+Por que la suite entra en el gate (D-036): hasta ahora el corredor ejecutaba
+las autoverificaciones de los modulos, pero NO la suite de tests/, y ningun
+test importaba la capa de extraccion. Una regresion en las reglas de calidad o
+en el cliente HTTP pasaba el control previo al commit y llegaba a produccion.
+Con la suite dentro, el control cubre de verdad las tres cosas que el repo
+dice que cubre: reglas, evaluador y extraccion.
 
 Este script NO sustituye a los modulos: es un corredor. Cada modulo sigue
 pudiendo validarse por separado, porque cada pieza del pipeline tiene que
@@ -39,60 +46,46 @@ from typing import Final
 
 ROOT = Path(__file__).resolve().parent.parent
 
-CHEQUEOS: Final[tuple[tuple[str, str, str, tuple[str, ...]], ...]] = (
-    ("config", "src/config.py",
-     "la configuracion es coherente consigo misma", ()),
-    ("entorno", "src/entorno.py",
-     "el cargador del .env local funciona sin tocar el entorno", ()),
-    ("utilidades", "src/utilidades.py",
-     "las funciones puras se comportan", ()),
-    ("cliente_api", "src/extracto/cliente_api.py",
-     "el cliente HTTP funciona sin red", ()),
-    ("fuentes", "src/extracto/fuentes.py",
-     "las fuentes devuelven la respuesta verbatim", ()),
-    ("reglas", "src/calidad/reglas.py",
-     "las 14 reglas de calidad se comportan", ()),
-    ("evaluador", "src/calidad/evaluador.py",
-     "el veredicto por vehiculo es correcto", ()),
-    ("metricas", "src/metricas/diarias.py",
-     "las metricas diarias se calculan sin red", ()),
-    ("presencia", "src/metricas/presencia.py",
-     "la presencia se calcula sin red", ()),
-    ("tests", "tests",
-     "la suite de pruebas pasa entera",
-     ("-m", "unittest", "discover", "-s", "tests")),
-    ("coherencia", "scripts/verificar_coherencia.py",
-     "los documentos y el codigo coinciden", ()),
+# Cada chequeo es (nombre, argumentos, descripcion). Los argumentos se pasan
+# al interprete de Python, asi que un chequeo puede ser un modulo del proyecto
+# o la suite completa de tests.
+CHEQUEOS: Final[tuple[tuple[str, tuple[str, ...], str], ...]] = (
+    ("config", ("src/config.py",),
+     "la configuracion es coherente consigo misma"),
+    ("entorno", ("src/entorno.py",),
+     "el cargador del .env local funciona sin tocar el entorno"),
+    ("utilidades", ("src/utilidades.py",),
+     "las funciones puras se comportan"),
+    ("cliente_api", ("src/extracto/cliente_api.py",),
+     "el cliente HTTP funciona sin red"),
+    ("fuentes", ("src/extracto/fuentes.py",),
+     "las fuentes devuelven la respuesta verbatim"),
+    ("reglas", ("src/calidad/reglas.py",),
+     "las 14 reglas de calidad se comportan como el catalogo"),
+    ("evaluador", ("src/calidad/evaluador.py",),
+     "el veredicto por vehiculo es ok / advertencia / error"),
+    ("metricas", ("src/metricas/diarias.py",),
+     "las metricas diarias se calculan sin red"),
+    ("presencia", ("src/metricas/presencia.py",),
+     "la presencia se calcula sin red"),
+    ("tests", ("-m", "unittest", "discover", "-s", "tests"),
+     "la suite completa pasa sin red ni credenciales"),
+    ("coherencia", ("scripts/verificar_coherencia.py",),
+     "los documentos y el codigo coinciden"),
 )
-"""Los chequeos, en orden.
 
-Cada uno es (nombre, ruta, descripcion, argumentos). Con argumentos vacios la
-ruta es un script que se ejecuta con el interprete del runner; con argumentos,
-es un comando de modulo (la suite de pruebas)."""
-
-MARCAS: Final[tuple[str, ...]] = ("RESULTADO:", "OK --", "INVALID", "FALLO")
+MARCAS: Final[tuple[str, ...]] = (
+    "RESULTADO:", "OK --", "OK", "INVALID", "FALLO", "FAILED",
+)
 """Subcadenas que identifican la linea de veredicto de un chequeo."""
 
 
-def ejecutar(ruta: str, argumentos: tuple[str, ...] = ()) -> tuple[int, str]:
-    """Corre un chequeo. Devuelve (codigo de salida, salida completa).
-
-    Un chequeo puede ser un script (una ruta a un fichero) o un comando de
-    modulo (la suite de pruebas: `python -m unittest discover -s tests`).
-    """
-    destino = ROOT / ruta
+def ejecutar(args: tuple[str, ...]) -> tuple[int, str]:
+    """Corre un chequeo. Devuelve (codigo de salida, salida completa)."""
     interprete = sys.executable or "python"
-    if argumentos:
-        if not destino.exists():
-            return 1, f"no existe: {ruta}"
-        comando = [interprete, *argumentos]
-    else:
-        if not destino.is_file():
-            return 1, f"el archivo no existe: {ruta}"
-        comando = [interprete, str(destino)]
     try:
         proceso = subprocess.run(
-            comando,
+            [interprete, *args],
             cwd=str(ROOT),
             capture_output=True,
             text=True,
@@ -100,7 +93,7 @@ def ejecutar(ruta: str, argumentos: tuple[str, ...] = ()) -> tuple[int, str]:
             errors="replace",
         )
     except OSError as error:
-        return 1, f"no se pudo ejecutar {ruta}: {error}"
+        return 1, f"no se pudo ejecutar {' '.join(args)}: {error}"
     salida = (proceso.stdout or "") + (proceso.stderr or "")
     return proceso.returncode, salida
 
@@ -124,8 +117,8 @@ def main() -> int:
     print()
 
     resultados: list[tuple[str, str, int, str]] = []
-    for nombre, ruta, descripcion, argumentos in CHEQUEOS:
-        codigo, salida = ejecutar(ruta, argumentos)
+    for nombre, args, descripcion in CHEQUEOS:
+        codigo, salida = ejecutar(args)
         resultados.append((nombre, descripcion, codigo, salida))
         if codigo == 0:
             print(f" [ OK ] {nombre:<12} {veredicto(salida)}")

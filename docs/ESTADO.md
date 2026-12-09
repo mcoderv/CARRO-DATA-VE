@@ -1,9 +1,9 @@
 # ESTADO DEL PROYECTO — CARRO_DATA_VE
 
 **Actualizado:** 2026-12-09  
-**Fase actual:** Fase 2 (implementación) — **8 de 16 piezas**  
-**Fuente de las cifras:** mediciones propias sobre `https://conduceapp.com/api/v1/`  
-**Fuente de verdad del estado:** este documento. Los demás (AGENTS, README, PLAN, HANDOVER-IA y las skills) lo referencian en vez de repetir cifras, para que no se desincronicen.
+**Fase actual:** Fase 2 (implementación) — 8 de 16 piezas  
+**Estado vigente:** `docs/PENDIENTE.md` (2026-12-09) — este documento resume, no manda (D-037)  
+**Fuente de las cifras:** mediciones propias sobre `https://conduceapp.com/api/v1/`
 
 ---
 
@@ -11,12 +11,12 @@
 
 | Entregable | Estado | Validación |
 |---|---|---|
-| `docs/PLAN.md` | ✅ | 14 secciones |
-| `docs/DECISIONES.md` | ✅ | 36 decisiones (D-001…D-036), versionado |
+| `docs/PLAN.md` | ✅ | 14 secciones, 704 líneas |
+| `docs/DECISIONES.md` | ✅ | 38 decisiones (D-001…D-038), versionado |
 | `docs/ARQUITECTURA.md` | ✅ | 18 secciones, esquema D1 campo por campo |
-| `docs/CONTRATO-DATOS.md` | ✅ | 56 campos del contrato v1 |
+| `docs/CONTRATO-DATOS.md` | ✅ | 57 campos del contrato v1 |
 | `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida, catálogo `rules_v2` |
-| `docs/TRAMPAS-DE-DATOS.md` | ✅ | 12 trampas medidas por nosotros (+ la sección "lo que NO sabemos") |
+| `docs/TRAMPAS-DE-DATOS.md` | ✅ | 12 trampas medidas por nosotros |
 | `docs/ESTADO.md` (este) | ✅ | — |
 | `docs/PENDIENTE.md` | ✅ | — |
 | `docs/HANDOVER-IA.md` | ✅ | memoria de traspaso: qué está hecho, qué falta y cómo se entrega el trabajo |
@@ -32,14 +32,16 @@
 | `src/calidad/evaluador.py` | ✅ | `python src\calidad\evaluador.py` → EVALUADOR OK |
 | `src/metricas/diarias.py` | ✅ | `python src\metricas\diarias.py` → METRICAS DIARIAS OK |
 | `src/metricas/presencia.py` | ✅ | `python src\metricas\presencia.py` → PRESENCIA OK |
-| `tests/test_reglas.py` | ✅ | `python -m unittest discover -s tests -v` → 25 tests de reglas |
+| `tests/test_reglas.py` | ✅ | `python -m unittest discover -s tests -v` → 26 tests de reglas |
 | `tests/test_evaluador.py` | ✅ | `python -m unittest discover -s tests -v` → 19 tests del evaluador |
-| `tests/test_metricas_diarias.py` | ✅ | `python -m unittest discover -s tests -v` → 25 tests de metricas diarias |
-| `tests/test_entorno.py` | ✅ | `python -m unittest discover -s tests -v` → 23 tests del cargador de `.env` (129 en total) |
-| `tests/test_metricas_presencia.py` | ✅ | `python -m unittest discover -s tests -v` → 21 tests de presencia (129 en total) |
-| `tests/test_extraccion.py` | ✅ | `python -m unittest discover -s tests -v` → 16 tests de la capa de extracción (129 en total) |
+| `tests/test_metricas_diarias.py` | ✅ | `python -m unittest discover -s tests -v` → 27 tests de metricas diarias |
+| `tests/test_entorno.py` | ✅ | `python -m unittest discover -s tests -v` → 23 tests del cargador de `.env` |
+| `tests/test_metricas_presencia.py` | ✅ | `python -m unittest discover -s tests -v` → 21 tests de presencia |
+| `tests/test_config.py` | ✅ | 10 tests de configuración (incluida la rama que desactiva la caché en CI) |
+| `tests/test_extracto.py` | ✅ | 10 tests de la capa de extracción (cliente HTTP y fuentes, sin red) |
+| **Suite completa** | ✅ | **136 tests, sin red y sin credenciales** |
 | `scripts/verificar_coherencia.py` | ✅ | 54 comprobaciones, 0 fallos |
-| `scripts/verificar_todo.py` | ✅ | corre los 11 chequeos (incluye la suite entera), un único código de salida |
+| `scripts/verificar_todo.py` | ✅ | corre los **11 chequeos** (los nueve módulos, la suite de tests y la coherencia documental), un único código de salida |
 
 **Fase 1 (documentación): CERRADA** y verificada automáticamente.
 
@@ -158,12 +160,18 @@ Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
 | D-028 | R03 se queda en +1 (techo 2027) | `ANIO_MAX_OFFSET = 1`; el Corolla 2029 cuenta como ERROR |
 | D-032 | El techo se ancla a la fecha del snapshot | `config_con_fecha(fecha)`; reprocesar un crudo da los mismos veredictos |
 | D-033 | R12 exige ids distintos | un duplicado de identidad activa R02, no R12 |
+| D-034 | El `.env` local se carga al importar `config.py` | `src/entorno.py`; el entorno real siempre manda sobre el archivo |
+| D-035 | La identidad de presencia es el `id`; el cruce de ventas es por `slug` | `src/metricas/presencia.py` |
+| D-036 | El gate único incluye las reglas, el evaluador y la suite completa | `scripts/verificar_todo.py` corre 11 chequeos |
+| D-037 | El estado del proyecto vive solo en `docs/PENDIENTE.md` | los demás documentos remiten con fecha |
+| D-038 | `base_mediana` entra en el bloque `mercado` del contrato v1 | `src/metricas/diarias.py`; el JSON declara el tamaño de la muestra |
+| D-039 | `ORIGENES_CORS` refleja el CORS real del bucket | medido el 2026-12-09: `maryendigital.com` y `www.maryendigital.com`, solo GET y HEAD |
 
 ---
 
 ## 5 · Lo que NO está hecho
 
-La Fase 2 va por la pieza 8 de 16. Ver `docs/PENDIENTE.md` para el desglose con el orden exacto
+La Fase 2 va por la pieza 8 de 16. Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el desglose con el orden exacto
 de construcción y el criterio de aceptación de cada pieza.
 
 **El pipeline todavía no corre de extremo a extremo.** Ya existen el cliente HTTP y las dos
@@ -171,6 +179,11 @@ fuentes (que devuelven el crudo verbatim), las 14 reglas de calidad, el evaluado
 veredicto por vehículo y las metricas diarias (conteos, las dos medianas y el desglose por
 regla). Pero **no hay `src/main.py`**: nadie orquesta la corrida, no se escribe
 en R2 ni en D1, y no se publica ningún JSON. Nada de esto está desplegado ni lo está.
+
+El gate de `scripts/verificar_todo.py` corre 11 chequeos (los nueve módulos con
+autoverificación, la suite completa de tests y la coherencia de los documentos) y sale en
+verde: eso dice que el código está sano, **no** que el pipeline corra. La pieza 13
+(`src/main.py`) es la que orquesta la corrida, y esa todavía no existe.
 
 ---
 
@@ -193,19 +206,23 @@ la ruta del bucket: `bucket_name` va en su propio parámetro. La URL pública de
 
 ---
 
-## 7 · Plan de correcciones (auditoría del 2026-12-09)
+## 7 · Cambios del 2026-12-09 (auditoría del repo)
 
-La auditoría del 2026-12-09 dejó 21 hallazgos nuevos. Las correcciones van en 6 lotes. Este
-documento es el tablero, así que el estado de cada lote vive aquí y no en otro sitio.
+El repo estaba en verde, pero el control previo a cada commit **no gateaba** lo que decía
+gatear: no corría las autoverificaciones de calidad ni la suite de tests, y ningún test tocaba
+la capa de extracción. Una regresión en las reglas o en el cliente HTTP pasaba el control y
+llegaba a producción. Además, el estado del proyecto estaba repetido en seis documentos con
+seis cifras distintas, y ninguno mandaba.
 
-| Lote | Qué corrige | Estado |
-|---|---|---|
-| A | Producción y documentación: `python -m src.main`, CORS con los 2 orígenes reales, newline final | ✅ entregado (entrega 1), pendiente de commit |
-| B | Gate único: 11 chequeos, con la suite de pruebas dentro | ✅ entregado (entrega 1), pendiente de commit |
-| C | Una sola fuente de verdad del estado (este documento) | ✅ entregado (entrega 2), pendiente de commit |
-| D | Código: caché en base64, cabeceras de rate-limit, `_texto` duplicado, ASCII puro, `precio_de_pedido` con config | ⏳ pendiente de la orden "haz código" |
-| E | Cobertura de ramas: `tests/test_branches.py`, test de R02 y `casos_extra()` | ⏳ pendiente de la orden "haz código" |
-| F | `base_mediana` en el bloque `mercado` (campo 57) y nota de R12 | ⏳ pendiente de la orden "haz código" |
+Qué cambió:
 
-**La pieza 9 (`src/metricas/cambios_precio.py`) está en pausa por orden del owner.** El orden de
-las piezas no cambia: sigue siendo la siguiente en cuanto el owner la libere.
+| Cambio | Dónde |
+|---|---|
+| El gate único corre ahora **11 chequeos**: los nueve módulos, **la suite completa** y la coherencia documental | `scripts/verificar_todo.py` (D-036) |
+| La caché guarda el crudo **byte a byte** (base64) y **restaura el límite de tasa** al servirla | `src/extracto/cliente_api.py` |
+| `base_mediana` (el tamaño de la muestra de la mediana) entra en el bloque `mercado` | `src/metricas/diarias.py`, `docs/CONTRATO-DATOS.md` (D-038) |
+| El estado del proyecto vive **solo** en `docs/PENDIENTE.md`; los demás documentos remiten con fecha | todos los documentos de estado (D-037) |
+| El mapa de módulos y el plan de pruebas nombran los ficheros de test **reales** y los que faltan de verdad | `docs/ARQUITECTURA.md` |
+| El paso 4 del workflow dice `python -m src.main` (no `python src/main.py`, que nunca funcionó) | `docs/ARQUITECTURA.md` §12 |
+| La suite toca por fin la capa de extracción: **136 tests** en 7 ficheros | `tests/` |
+| El CORS real de `conduce-publico` quedó medido y `ORIGENES_CORS` lo refleja (P-007 cerrada) | `src/config.py` (D-039) |

@@ -15,16 +15,25 @@ deducen del código.
 | 1 | `README.md` | Qué es esto, en qué estado está, cómo se corre | 2 min |
 | 2 | **`docs/HANDOVER-IA.md`** | **Estado del proyecto y manual de traspaso: qué está hecho, qué falta y cómo se trabaja aquí** | 3 min |
 | 3 | **`docs/PENDIENTE.md`** | **Qué falta y quién lo hace.** Empieza por aquí si viniste a trabajar | 2 min |
-| 4 | **`docs/ESTADO.md`** | **Fuente de verdad del estado**: qué está hecho, con los números medidos (D-037) | 2 min |
-| 5 | **`docs/DECISIONES.md`** | **Por qué** se tomó cada decisión (D-001…D-036). Es el documento que manda | 8 min |
+| 4 | `docs/ESTADO.md` | Qué está hecho, con los números medidos | 2 min |
+| 5 | **`docs/DECISIONES.md`** | **Por qué** se tomó cada decisión (D-001…D-031). Es el documento que manda | 8 min |
 | 6 | `docs/PLAN.md` | Visión, alcance, metodología, roadmap por fases | 6 min |
 | 7 | `docs/ARQUITECTURA.md` | Módulos, secuencia de corrida, esquema D1, diagramas | 8 min |
-| 8 | `docs/CONTRATO-DATOS.md` | Los 56 campos del contrato v1 que ve la web | 6 min |
+| 8 | `docs/CONTRATO-DATOS.md` | Los 57 campos del contrato v1 que ve la web | 6 min |
 | 9 | `docs/REGLAS-CALIDAD.md` | Catálogo R01–R14 con la línea base medida | 8 min |
 | 10 | `docs/TRAMPAS-DE-DATOS.md` | Las trampas medidas de esta fuente y la regla de cada una | 3 min |
 
+Además, en `.opencode/skills/` hay dos manuales: **`carro-data-ve.md`** (la doctrina de trabajo
+con este dueño y la referencia técnica del proyecto) y **`skill-cloudflare.md`** (cómo montar y
+verificar la infraestructura de Cloudflare: es **genérica y reutilizable**, no describe este
+proyecto en particular).
+
 **Precedencia cuando dos documentos se contradigan:**
 `DECISIONES.md` > `ARQUITECTURA.md` > `CONTRATO-DATOS.md` > `REGLAS-CALIDAD.md` > `PLAN.md` > `README.md`.
+
+**Para el ESTADO del proyecto (qué está hecho y qué falta) manda `docs/PENDIENTE.md`** (D-037):
+los demás documentos remiten a él con una fecha, no repiten cifras. Si dos documentos dan dos
+números distintos de piezas hechas, gana `PENDIENTE.md`.
 
 **Si algo contradice el código**, el código está mal: gana la documentación. Si no puedes resolverlo,
 anótalo como decisión pendiente en `docs/PENDIENTE.md` y **no lo arregles por tu cuenta**.
@@ -44,25 +53,28 @@ Esta tabla es la que más errores ahorra.
 | `src/utilidades.py` | Funciones puras compartidas (texto, número, mediana, coincidencia de modelo) | `python src\utilidades.py` |
 | `src/extracto/cliente_api.py` | Cliente HTTP: timeout, reintentos, `Retry-After`, rate-limit, caché local y verificación de esquema | `python src\extracto\cliente_api.py` |
 | `src/extracto/fuentes.py` | `catalogo()` y `ventas()`: las dos fuentes, **verbatim** | `python src\extracto\fuentes.py` |
-| `src/calidad/reglas.py` | R01–R14 como funciones puras + registro `rules_v2` | `python src\calidad\reglas.py` |
-| `src/calidad/evaluador.py` | Veredicto por vehículo (ok / advertencia / error) | `python src\calidad\evaluador.py` |
-| `tests/` | 129 pruebas unitarias, sin red ni credenciales | `python -m unittest discover -s tests` |
 | `src/metricas/diarias.py` | Conteos binarios y las dos medianas | `python src\metricas\diarias.py` |
 | `src/metricas/presencia.py` | Nuevos, desaparecidos, vendidos vs retirados y desglose por modelo vigilado | `python src\metricas\presencia.py` |
+| `src/calidad/reglas.py` | R01–R14 como funciones puras + registro `rules_v2` | `python src\calidad\reglas.py` |
+| `src/calidad/evaluador.py` | Veredicto por vehículo (ok / advertencia / error) | `python src\calidad\evaluador.py` |
+| `tests/` | Suite completa (7 ficheros, 136 tests), sin red y sin credenciales | `python -m unittest discover -s tests -v` |
 | `scripts/verificar_coherencia.py` | Comprueba que los 5 documentos de la Fase 1 en `docs/` sean coherentes entre sí | `python scripts\verificar_coherencia.py` |
-| `scripts/verificar_todo.py` | Corredor: corre los once chequeos (con la suite de pruebas) y devuelve un único código de salida | `python scripts\verificar_todo.py` |
+| `scripts/verificar_todo.py` | Corredor: corre los once chequeos (los nueve módulos, la suite de tests y la coherencia documental) y devuelve un único código de salida | `python scripts\verificar_todo.py` |
 
 ### NO existe todavía (Fase 2)
 
+El estado completo, con el criterio de aceptación de cada pieza, está en
+`docs/PENDIENTE.md`. Esta tabla es solo el resumen.
+
 | Archivo | Qué hará | Estado |
 |---|---|---|
-| `src/metricas/cambios_precio.py` | Bajadas y subidas de precio | ❌ pendiente |
+| `src/metricas/cambios_precio.py` | Bajadas y subidas de precio | ❌ pendiente — **es la siguiente (pieza 9)** |
 | `src/almacenamiento/r2.py` | Sube crudos inmutables y publica los JSON (API S3) | ❌ pendiente |
 | `src/almacenamiento/d1.py` | Lee/escribe D1 por REST, con lotes | ❌ pendiente |
 | `src/publicacion/reporte.py` | Arma `latest.json` / `history.json` / `health.json` | ❌ pendiente |
 | `src/main.py` | Orquestador idempotente | ❌ pendiente |
-| `tests/` (parte) | Pruebas de integración e idempotencia: las unitarias ya están | ❌ pendiente |
 | `.github/workflows/reporte-diario.yml` | Cron diario + reejecución manual | ❌ pendiente |
+| Integración en `maryendigital.com` | La web consume `latest.json` y avisa si el reporte tiene más de 48 h | ❌ pendiente |
 
 > ⚠️ **No inventes módulos que no están en esta tabla.** Si necesitas una función nueva, va dentro
 > de un módulo existente. Si de verdad hace falta un módulo nuevo, se documenta en
@@ -86,8 +98,13 @@ en el `sys.path`.
 python scripts\verificar_todo.py
 ```
 
-Corre los once chequeos, imprime un resumen y devuelve código de salida `1` si alguno falla.
+Corre los **once chequeos** (los nueve módulos con autoverificación, **la suite completa de
+`tests/`** y la coherencia de los documentos), imprime un resumen y devuelve código de salida
+`1` si alguno falla.
 Si algo falla, imprime la salida completa de ese chequeo. **Ejecútalo antes de cada commit.**
+
+Desde D-036 el gate incluye las reglas, el evaluador y la suite: antes una regresión en esas
+piezas pasaba el control previo al commit y llegaba a producción.
 
 Cada chequeo también se puede correr por separado (así se depura uno concreto):
 
@@ -134,17 +151,16 @@ Este repo es **CARRO_DATA_VE**. Su vocabulario es propio:
 
 | Elemento | En CARRO_DATA_VE |
 |---|---|
-| Decisiones | `D-001` … `D-036` (tres dígitos) |
+| Decisiones | `D-001` … `D-038` (tres dígitos) |
 | Reglas de calidad | `R01` … `R14` |
-| Contrato de datos | `v1`, 56 campos |
+| Contrato de datos | `v1`, 57 campos |
 | Versión de reglas | `rules_v2` |
 | Buckets R2 | `conduce-raw` (privado) / `conduce-publico` (público) |
 | Dominio de datos | `datosve.maryendigital.com` |
 
-> ⚠️ **El dueño tiene otro repositorio que usa OTRO vocabulario:** decisiones de dos dígitos,
-> trampas con otros prefijos y otra forma de medir, que **aquí no existen**. Los nombres de los
-> otros proyectos no se escriben aquí a propósito: lo que se mezcla son las cifras, no los
-> nombres.
+> ⚠️ **El dueño tiene otro repositorio (`toyota_pruebas` / DATA_VEH) que usa OTRO vocabulario:**
+> decisiones `D-01…D-23` (dos dígitos), trampas `T-API-*`, `T-ML-*`, `T-CD-*`, `P-*`, `DP-*`, y un
+> estándar de puntuación "oráculo" con DuckDB que **aquí no existe**.
 >
 > **Mezclar ambos ya pasó una vez**: se escribieron en la memoria de un repo cifras y trampas que
 > eran del otro. Si algo no lo mediste con un comando **sobre CARRO_DATA_VE**, no lo afirmes.
@@ -159,19 +175,21 @@ Este repo es **CARRO_DATA_VE**. Su vocabulario es propio:
 python scripts\verificar_todo.py
 ```
 
-Debe salir con código `0`. Si algún chequeo falla, **el commit no se hace**: significa que la
-documentación y el código se contradicen. El runner dice cuál fue el chequeo que falló y
-muestra su salida, así que no hay que ir a buscar qué se rompió.
+Debe salir con código `0` y con `RESUMEN: 11 chequeos | 11 correctos | 0 fallos`. Si algún
+chequeo falla, **el commit no se hace**: significa que la documentación y el código se
+contradicen, o que una regla, el evaluador o la suite se han roto. El runner dice cuál fue el
+chequeo que falló y muestra su salida, así que no hay que ir a buscar qué se rompió.
 
 ---
 
 ## 7 · Estado actual
 
-**La fuente de verdad del estado es `docs/ESTADO.md`** (D-037). Ni este archivo ni el README ni
-el plan repiten las cifras: las referencian, para que un número medido se corrija en un solo
-sitio y el resto no se desincronice.
+**Fase 1 (documentación) cerrada y verificada** · **Fase 2 (código) en curso**: 8 de 16 piezas
+hechas. La lista pieza a pieza, con su criterio de aceptación, está en **`docs/PENDIENTE.md`**
+(fuente de verdad, D-037); la siguiente es la **pieza 9, `src/metricas/cambios_precio.py`**.
 
-Lo último: **Fase 1 (documentación) cerrada** y **Fase 2 (código) en curso**. Cuántas piezas hay
-hechas, cuáles faltan y qué se ha medido sobre la fuente real: `docs/ESTADO.md` para el estado,
-`docs/TRAMPAS-DE-DATOS.md` para las trampas medidas y `docs/PENDIENTE.md` para el orden de
-construcción.
+Lo último medido sobre la fuente real (catálogo de 3.963 vehículos, 30-nov-2026):
+~1,2% de fichas con error, 27,5% con advertencia (dominada por versión vacía), 61 precios fuera
+de rango, 8 filas sin ciudad (el string `"None"`), 230 grupos de gemelos.
+
+Detalle completo en `docs/ESTADO.md` y `docs/TRAMPAS-DE-DATOS.md`.

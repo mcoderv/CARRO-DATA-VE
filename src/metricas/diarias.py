@@ -11,7 +11,9 @@ QUE HACE ESTE MODULO
   2. Cuenta: total, sin_errores, con_errores, con_advertencias.
   3. Calcula las dos medianas: la de precio pedido (acotada) y la de precio
      de cierre real (testigo externo).
-  4. Resume regla por regla: cuantos vehiculos la activaron y hasta 3 slugs
+  4. Calcula el tamanho de la muestra de la mediana de pedido (base_mediana),
+     para que la web pueda declarar con cuantos vehiculos se calculo.
+  5. Resume regla por regla: cuantos vehiculos la activaron y hasta 3 slugs
      de ejemplo.
 
 QUE NO HACE, Y POR QUE
@@ -87,6 +89,7 @@ class MetricasDiarias:
     ventas_reales_total: int
     mediana_pedido_usd: Optional[float]
     mediana_cierre_usd: Optional[float]
+    base_mediana: int
     rango_mediana: Dict[str, int]
     reglas: Tuple[ResumenRegla, ...]
 
@@ -100,6 +103,7 @@ class MetricasDiarias:
             "mediana_pedido_usd": self.mediana_pedido_usd,
             "mediana_cierre_usd": self.mediana_cierre_usd,
             "ventas_reales_total": self.ventas_reales_total,
+            "base_mediana": self.base_mediana,
         }
 
     def calidad(self) -> List[Dict[str, Any]]:
@@ -228,6 +232,10 @@ def calcular(
 
     veredictos = ev.evaluar_lote(list(vehiculos), cfg_efectivo)
 
+    # Los precios que entran en la mediana se calculan UNA vez: de esa misma
+    # lista sale el tamano de la muestra (base_mediana).
+    precios = precios_de_pedido(vehiculos, veredictos)
+
     total = len(veredictos)
     con_errores = sum(1 for v in veredictos.values()
                       if v.veredicto == ev.VEREDICTO_ERROR)
@@ -242,9 +250,9 @@ def calcular(
         con_errores=con_errores,
         con_advertencias=con_advertencias,
         ventas_reales_total=len(ventas),
-        mediana_pedido_usd=mediana_publicable(
-            precios_de_pedido(vehiculos, veredictos)),
+        mediana_pedido_usd=mediana_publicable(precios),
         mediana_cierre_usd=mediana_publicable(_precios_de_cierre(ventas)),
+        base_mediana=len(precios),
         rango_mediana={"min_usd": config.PRECIO_MIN,
                        "max_usd": config.PRECIO_MAX},
         reglas=_resumen_de_reglas(veredictos),
@@ -334,9 +342,12 @@ def _autoverificar() -> List[str]:
     bloque = m.mercado()
     esperadas = {"total_vehiculos", "sin_errores", "con_errores",
                  "con_advertencias", "mediana_pedido_usd", "mediana_cierre_usd",
-                 "ventas_reales_total"}
+                 "ventas_reales_total", "base_mediana"}
     if set(bloque) != esperadas:
         problemas.append("el bloque mercado no tiene las claves del contrato")
+    if bloque.get("base_mediana") != 3:
+        problemas.append(
+            f"base_mediana deberia ser 3, es {bloque.get('base_mediana')}")
 
     return problemas
 

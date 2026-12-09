@@ -1,0 +1,753 @@
+================================================================================
+INFORME DE OBSERVACIONES - CARRO_DATA_VE
+Auditoria del repositorio mcoderv/CARRO-DATA-VE
+Fecha: 2026-12-09 (America/New_York)
+Auditor: MCode (agente auditor, solo lectura)
+================================================================================
+
+ALCANCE REAL
+Repositorio mcoderv/CARRO-DATA-VE, HEAD d2d7484b8d89b35fdf0132b8eb75dd95d0879416
+(9 commits visibles; ultimo d2d7484b del 09-dic-2026 00:51Z).
+
+No se toco el repositorio: se leyo por la API de GitHub y se trabajo sobre un
+espejo local verificado byte a byte contra el arbol remoto (37/37 blobs con el
+mismo SHA-1 de git), con PYTHONDONTWRITEBYTECODE=1 y sin dejar __pycache__.
+Al terminar, el espejo sigue con los 37 blobs identicos.
+
+================================================================================
+1. VERIFICACIONES EJECUTADAS
+================================================================================
+
+--------------------------------------------------------------------------------
+1.1 Fidelidad de la copia de trabajo
+--------------------------------------------------------------------------------
+repo blobs: 37 | copia local intacta: 37 | alterados: []
+--- residuos de la auditoria en el espejo ---
+(sin salida = ninguno)
+
+--------------------------------------------------------------------------------
+1.2 Gate del proyecto - python scripts/verificar_todo.py
+--------------------------------------------------------------------------------
+==============================================================================
+ VERIFICACION COMPLETA -- CARRO_DATA_VE
+==============================================================================
+
+ [ OK ] config       CONFIG OK -- la configuracion es coherente consigo misma
+ [ OK ] entorno      ENTORNO OK -- el parser y el cargador se comportan
+ [ OK ] utilidades   UTILIDADES OK -- todas las funciones puras se comportan como se espera
+ [ OK ] cliente_api  CLIENTE API OK -- funciona sin red y sin esperar de verdad
+ [ OK ] fuentes      FUENTES OK -- devuelven la respuesta verbatim, sin transformarla
+ [ OK ] metricas     METRICAS DIARIAS OK: total / sin_errores / con_errores / con_advertencias + las dos medianas + desglose por regla
+ [ OK ] presencia    PRESENCIA OK: nuevos / desaparecidos / vendidos vs retirados + desglose por modelo vigilado
+ [ OK ] coherencia   RESULTADO: 54 correctos | 0 fallos | 1 avisos
+
+==============================================================================
+ RESUMEN: 8 chequeos | 8 correctos | 0 fallos
+ Todo en orden. Se puede hacer commit.
+==============================================================================
+EXIT=0
+
+--------------------------------------------------------------------------------
+1.3 Coherencia documental - python scripts/verificar_coherencia.py
+    (salida integra: 54 check + 1 aviso)
+--------------------------------------------------------------------------------
+--- Grupo A ---
+[ OK ] Los 5 documentos de la Fase 1 existen
+[ OK ] PLAN.md tiene contenido completo  (704 lineas)
+[ OK ] DECISIONES.md tiene contenido completo  (604 lineas)
+[ OK ] ARQUITECTURA.md tiene contenido completo  (651 lineas)
+[ OK ] CONTRATO-DATOS.md tiene contenido completo  (441 lineas)
+[ OK ] REGLAS-CALIDAD.md tiene contenido completo  (428 lineas)
+[ OK ] Los 11 archivos .md del proyecto sin caracteres de otro alfabeto
+[ OK ] README.md presente en el proyecto
+[ OK ] .gitignore presente en el proyecto
+[ OK ] AGENTS.md existe (manual de arranque para cualquier IA)
+[ OK ] AGENTS.md apunta a los documentos de memoria  (4 referencias)
+
+--- Grupo B ---
+[ OK ] Los IDs de decision son unicos  (35 decisiones)
+[ OK ] El indice y las entradas coinciden  (35 entradas indexadas)
+[ OK ] Las referencias de PLAN.md existen  (1 referidas)
+[ OK ] Las referencias de ARQUITECTURA.md existen  (5 referidas)
+[ OK ] Las referencias de CONTRATO-DATOS.md existen  (1 referidas)
+[ OK ] Las referencias de REGLAS-CALIDAD.md existen  (7 referidas)
+
+--- Grupo C ---
+[ OK ] El resumen y el detalle de reglas coinciden  (14 reglas)
+[ OK ] Las 14 reglas R01-R14 estan catalogadas
+[ OK ] El conteo de niveles declarado coincide con la tabla  (8 ERROR / 6 ADVERTENCIA)
+[ OK ] Las reglas citadas en PLAN.md existen  (4 citadas)
+[ OK ] Las reglas citadas en ARQUITECTURA.md existen  (3 citadas)
+[ OK ] Las reglas citadas en CONTRATO-DATOS.md existen  (5 citadas)
+[ OK ] Las reglas citadas en DECISIONES.md existen  (10 citadas)
+
+--- Grupo D ---
+[ OK ] El bloque 'meta' esta especificado en el contrato
+[ OK ] El bloque 'mercado' esta especificado en el contrato
+[ OK ] El bloque 'movimiento' esta especificado en el contrato
+[ OK ] El bloque 'cambios_precio' esta especificado en el contrato
+[ OK ] El bloque 'modelos' esta especificado en el contrato
+[ OK ] El bloque 'calidad' esta especificado en el contrato
+[ OK ] Todo campo publicado existe en D1 o es derivado  (33 campos publicados)
+[ OK ] Los nombres de campo con equivalencia estan documentados  (codigo -> codigo_regla)
+[ OK ] El total de campos del contrato coincide con el resumen  (56 campos)
+[ OK ] Invariante presente: total_vehiculos = sin_errores + con_errores
+[ OK ] Invariante presente: desaparecidos = desaparecidos_vendidos + desaparecidos_retirados
+
+--- Grupo E ---
+[ OK ] Constante 'version del contrato' = v1 esta en todos los documentos
+[ OK ] Constante 'bucket privado' esta en todos los documentos  (conduce-raw)
+[ OK ] Constante 'bucket publico' esta en todos los documentos  (conduce-publico)
+[ OK ] Constante 'dominio de datos' esta en todos los documentos  (datosve.maryendigital.com)
+[ OK ] Constante 'zona horaria' esta en todos los documentos  (America/Caracas / UTC-4)
+[ OK ] Constante 'version de reglas' esta en todos los documentos  (rules_v2)
+[ OK ] Constante 'version del pipeline' esta en todos los documentos  (1.0.0 / version_pipeline)
+[ OK ] Constante 'nombre del pipeline' esta en todos los documentos  (CARRO_DATA_VE)
+[ OK ] Umbral de precio (piso de precio) coincide en reglas y arquitectura
+[ OK ] Umbral de precio (techo de precio) coincide en reglas y arquitectura
+[ OK ] Piso de ano 1900 coincide en reglas y arquitectura
+[ OK ] r2.dev solo aparece como opcion descartada
+
+--- Grupo F ---
+[ OK ] Los documentos referenciados existen  (7 referenciados)
+[AVISO] Los modulos citados en la arquitectura existen  (aun no creados (Fase 2): src/main.py, src/publicacion/reporte.py)
+
+--- Grupo G ---
+[ OK ] El cron del plan y el de la arquitectura son equivalentes  (30 2 * * * (America/Caracas) = 06:30 UTC = 02:30 VET)
+[ OK ] El contrato declara la zona horaria de la corrida
+
+--- Grupo H ---
+[ OK ] El crudo no se describe como 'normalizado' en ningun documento
+[ OK ] La convencion 'verbatim' esta declarada en los documentos clave  (5 documentos)
+[ OK ] El techo de anos del codigo coincide con el de los documentos  (margen +1 en 11 sitios)
+[ OK ] El ano del techo escrito en los documentos esta al dia  (2027)
+
+==============================================================================
+ RESULTADO: 54 correctos | 0 fallos | 1 avisos
+ Documentos y codigo coherentes entre si.
+==============================================================================
+EXIT=0
+
+--------------------------------------------------------------------------------
+1.4 Suite de tests - python -m unittest discover -s tests -v
+--------------------------------------------------------------------------------
+Ran 113 tests in 0.021s
+
+OK (skipped=1)
+
+(skipped=1 = test_backend_dotenv_si_esta_instalado: python-dotenv no esta
+instalado en mi entorno.)
+
+--------------------------------------------------------------------------------
+1.5 Autoverificacion de cada modulo por separado
+--------------------------------------------------------------------------------
+### python3 src/config.py               -> CONFIG OK -- la configuracion es coherente consigo misma                       exit=0
+### python3 src/entorno.py              -> ENTORNO OK -- el parser y el cargador se comportan                             exit=0
+### python3 src/utilidades.py           -> UTILIDADES OK -- todas las funciones puras se comportan como se espera         exit=0
+### python3 src/extracto/cliente_api.py -> CLIENTE API OK -- funciona sin red y sin esperar de verdad                     exit=0
+### python3 src/extracto/fuentes.py     -> FUENTES OK -- devuelven la respuesta verbatim, sin transformarla                exit=0
+### python3 src/calidad/reglas.py       -> REGLAS OK: 14 reglas (8 ERROR, 6 ADVERTENCIA) | 14 casos basicos + 21 extras | version rules_v2   exit=0
+### python3 src/calidad/evaluador.py    -> EVALUADOR OK: veredicto ok / advertencia / error | 3 errores cuentan una vez | R02 y R12 aplicadas por lote   exit=0
+### python3 src/metricas/diarias.py     -> METRICAS DIARIAS OK: total / sin_errores / con_errores / con_advertencias + las dos medianas + desglose por regla   exit=0
+### python3 src/metricas/presencia.py   -> PRESENCIA OK: nuevos / desaparecidos / vendidos vs retirados + desglose por modelo vigilado   exit=0
+
+--------------------------------------------------------------------------------
+1.6 La suite no toca la capa de extraccion
+--------------------------------------------------------------------------------
+=== la suite de tests importa src.extracto? ===
+  NINGUNA importacion de src.extracto en tests/
+
+--------------------------------------------------------------------------------
+1.7 Ramas concretas: algun test las toca?
+--------------------------------------------------------------------------------
+  tests/ contiene 'GITHUB_ACTIONS': 0 coincidencia(s)
+  tests/ contiene 'CACHE_HABILITADA': 0 coincidencia(s)
+  tests/ contiene 'Retry-After': 0 coincidencia(s)
+  tests/ contiene 'parsedate': 0 coincidencia(s)
+  tests/ contiene 'slug duplicado': 0 coincidencia(s)
+
+--------------------------------------------------------------------------------
+1.8 Medidas (conteos, lineas, bytes, hashes)
+--------------------------------------------------------------------------------
+src/config.py          580 lineas   <-- HANDOVER dice 488  (delta +92)
+src/utilidades.py      385 lineas   <-- HANDOVER dice 385  (delta +0)
+constantes UPPER_CASE en config.py: 55        (HANDOVER dice "~40")
+docs/ESTADO.md:  9 modulos src/ + 5 ficheros de tests/ listados en su tabla, pero cabecera dice "7 de 16 piezas"
+TRAMPAS-DE-DATOS.md: secciones numeradas [1..13]  -> 12 trampas + "Lo que NO sabemos"   (ESTADO dice "11 trampas")
+ARQUITECTURA.md:  ficheros de test nombrados que NO existen: test_idempotencia.py, test_integracion.py, test_metricas.py, test_publicacion.py
+                  ficheros reales NO nombrados: test_entorno.py, test_evaluador.py, test_metricas_diarias.py, test_metricas_presencia.py
+
+--------------------------------------------------------------------------------
+1.9 Bytes de la cache (experimento sobre src/extracto/cliente_api.py, sin red)
+--------------------------------------------------------------------------------
+  bytes originales   : b'{"success":true,"data":[{"slug":"a\xff\xfe"}]}'
+  bytes de la cache  : b'{"success":true,"data":[{"slug":"a\xef\xbf\xbd\xef\xbf\xbd"}]}'
+  iguales            : False    bytes: 40 -> 44
+  sha256 original    : e9d4174fd70dc531   sha256 cache: c20dd30b54f584b5
+  (con cuerpo UTF-8 valido: round trip exacto, 38 -> 38 bytes)
+
+  cabeceras que devuelve la cache: {}
+  remaining tras servir la cache: 5   (el valor real de la respuesta cacheada no se conserva)
+
+--------------------------------------------------------------------------------
+1.10 Convenciones (ASCII, finales de linea, secretos)
+--------------------------------------------------------------------------------
+=== caracteres no ASCII en .py ===
+  src/config.py: 3 lineas      (L159 'n' con tilde, L334 'e' con tilde, L341 'a' con tilde)
+  src/utilidades.py: 8 lineas  (L61, L194, L195, L198, L214, L216, +2)
+  scripts/verificar_coherencia.py: 6 lineas (L143, L236, L271, L272, L274, L575)
+=== finales de linea CRLF ===  ficheros con CRLF: ninguno (todo LF)
+=== sin newline final ===  src/metricas/diarias.py, tests/test_metricas_diarias.py
+=== secretos ===  cfut_/cfat_: ninguno | aws key: ninguno | bearer: ninguno
+
+================================================================================
+FIN DEL INFORME (continua en el siguiente bloque)
+================================================================================
+
+================================================================================
+2. HALLAZGOS NUEVOS
+================================================================================
+
+--------------------------------------------------------------------------------
+N-1 - ALTA - scripts/verificar_todo.py:38-57
+     El gate unico no cubre ni la calidad ni los tests
+--------------------------------------------------------------------------------
+El corredor define 8 chequeos: config, entorno, utilidades, cliente_api,
+fuentes, metricas, presencia, coherencia. NO incluye src/calidad/reglas.py, ni
+src/calidad/evaluador.py, ni "python -m unittest discover -s tests". Esta
+verificado ademas que NINGUN test importa src/extracto/*: los dos modulos de
+red solo se ejercitan porque el gate los lanza como script.
+
+Escenario: se cambia r13_tipo_desconocido para que compare mal.
+"python src/calidad/reglas.py" falla (su autoverificacion lo detecta), pero el
+gate que el owner ejecuta antes de cada commit sigue en verde, porque nadie
+ejecuta ese modulo; y la suite tampoco lo detecta. Regresion de una regla
+llega a produccion.
+
+Correccion: anadir al CHEQUEOS las entradas ("reglas", "src/calidad/reglas.py")
+y ("evaluador", "src/calidad/evaluador.py"), mas un chequeo undecimo que
+ejecute "python -m unittest discover -s tests"; y anadir a tests/ un fichero
+que importe src.extracto.cliente_api y src.extracto.fuentes.
+
+--------------------------------------------------------------------------------
+N-2 - ALTA - docs/ARQUITECTURA.md:540
+     Prescribe el comando que el propio repo prohibe
+--------------------------------------------------------------------------------
+ARQUITECTURA.md:540 dice "4. Ejecutar `python src/main.py`".
+AGENTS.md:78-79 y docs/HANDOVER-IA.md:91 dicen lo contrario: "`python
+src\main.py` nunca va a funcionar: los modulos se importan como `from src
+import config`". ARQUITECTURA.md:476 si dice correctamente `python -m src.main`.
+
+Escenario: la pieza 15 (.github/workflows/reporte-diario.yml) se escribe copiando
+el seccion 12 de ARQUITECTURA -> el job falla en el primer run con
+ModuleNotFoundError: No module named 'src' (o, si main.py se ejecuta con el
+path equivocado, importa un config duplicado).
+
+Correccion: cambiar ARQUITECTURA.md:540 por "python -m src.main" y anadir una
+frase de que el workflow debe fijarse working-directory en la raiz del repo.
+
+--------------------------------------------------------------------------------
+N-3 - ALTA - AGENTS.md y README.md describen un repo que ya no es este
+--------------------------------------------------------------------------------
+Fich:línea  | Afirmacion | Realidad medida
+AGENTS.md:56 | src/calidad/reglas.py ... pendiente | existe (622 lineas, 14 reglas)
+AGENTS.md:57 | src/calidad/evaluador.py ... pendiente | existe (310 lineas)
+AGENTS.md:63 | tests/ ... pendiente | existe (5 ficheros, 113 tests)
+AGENTS.md:19 | decisiones "(D-001...D-031)" | el indice llega a D-035
+AGENTS.md:133 | "Decisiones D-001 ... D-029" | D-001...D-035
+AGENTS.md:136 | "Version de reglas: rules_v1" | rules_v2
+AGENTS.md:165 | "listos: config, utilidades, cliente_api, fuentes" | omite reglas, evaluador, metricas/diarias, metricas/presencia y entorno
+README.md:135 | "Reglas de calidad: v1 aprobadas" | catalogo rules_v2
+README.md:139 | "Fase 2 ... 4 piezas listas" | 8 de 16
+README.md:37,42-43,75 | src/main.py, .github/workflows/reporte-diario.yml, python -m src.main | el repo NO tiene .github/ y src/main.py no existe
+README.md:122 | "El workflow reporte-diario.yml se ejecuta automaticamente..." | pieza 15 pendiente; no hay workflow
+
+Escenario: una IA o una persona nueva arranca por AGENTS.md (que dice "este
+archivo es para ti") y concluye que el motor de calidad no existe y que no debe
+escribir en src/calidad/, que es exactamente la pieza 5 ya cerrada. Y si
+alguien construye el workflow desde el README (seccion Produccion), el
+resultado es un job que no existe.
+
+Correccion: regenerar la tabla "NO existe todavia" de AGENTS.md desde el arbol
+real (o desde docs/PENDIENTE.md), alinear el paragrafo 7 con HANDOVER, corregir
+las tres referencias de version de reglas y reescribir la seccion Produccion
+del README en modo futuro ("cuando exista").
+
+--------------------------------------------------------------------------------
+N-4 - ALTA - docs/PLAN.md, docs/ESTADO.md y .opencode/skills/carro-data-ve.md
+     El estado del proyecto esta en cinco sitios y ninguno manda
+--------------------------------------------------------------------------------
+- docs/PLAN.md:5 "Estado: En ejecucion - Fase 1 (Documentacion)" - el proyecto
+  esta en Fase 2, 8/16.
+- docs/PLAN.md:322-327 y :331: los cinco entregables de Fase 1 (incluido
+  PLAN.md) marcados pendientes y "PLAN.md en creacion"; docs/PLAN.md:339-343:
+  config.py, cliente_api.py, fuentes.py, reglas.py y evaluador.py marcados
+  pendientes (hechos).
+- docs/ESTADO.md:4 "7 de 16 piezas" frente a SU PROPIA tabla de las lineas 25-38,
+  que lista 9 modulos src/ (8 piezas + entorno.py), 5 ficheros de test y 2
+  scripts, y frente a HANDOVER-IA.md:10 "8 de 16".
+- .opencode/skills/carro-data-ve.md:38 "corre los CINCO chequeos", :193 y :207
+  "rules_v1", :205 "Estado: 4 de 16 piezas listas... La siguiente es
+  src/calidad/reglas.py".
+- docs/ESTADO.md:18 "11 trampas medidas por nosotros": TRAMPAS-DE-DATOS.md numera
+  12 trampas (secciones 1..12) mas la 13 "Lo que NO sabemos".
+
+Escenario: la skill es el documento que otra IA lee para trabajar en este repo;
+le dice que la siguiente pieza es reglas.py (cerrada desde el 04-dic) y que las
+reglas van en rules_v1 (el codigo va en rules_v2), con lo que una IA podria
+"migrar" el catalogo a rules_v1 o rehacer reglas.py.
+
+Correccion: una sola fuente de verdad del estado (propongo docs/PENDIENTE.md,
+que ya tiene la tabla pieza a pieza con su criterio de aceptacion) y que el
+resto de documentos la referencien en vez de repetir cifras; regenerar la skill
+con los mismos numeros o marcarla como "historica, desactualizada a proposito".
+
+--------------------------------------------------------------------------------
+N-5 - MEDIA - docs/HANDOVER-IA.md:10 y :48 - HEAD y cifras desfasadas
+--------------------------------------------------------------------------------
+- Linea 10: "HEAD: 1b2ee20". El HEAD real es d2d7484b; el propio mensaje del
+  commit d2d7484b dice "HANDOVER-IA al dia: 8 de 16 piezas, HEAD 1b2ee20" ->
+  la referencia quedo desfasada EN EL MISMO COMMIT que la actualizo.
+- Linea 48: "src/config.py - HECHO - 488 lineas: ~40 constantes". Medido: 580
+  lineas y 55 constantes de modulo (+92 lineas, +15 constantes: las de D-032
+  ConfigFechada y D-034 entorno.py).
+- La linea 49 (utilidades.py - 385 lineas) si es exacta.
+
+Escenario: la IA que arranque por el handover abre config.py buscando 488
+lineas, no encuentra donde esta el techo de R03 y da por hecho que falta
+config_con_fecha(); y si compara el commit 1b2ee20 con el arbol actual,
+concluye que le faltan cambios que en realidad son de d2d7484b.
+
+Correccion: quitar el numero de lineas y de constantes (son datos que envejecen
+solos; el repo ya tiene una regla de "medir antes de afirmar"), y que el HEAD
+se cite como "commit de este documento" o se elimine.
+
+--------------------------------------------------------------------------------
+N-6 - MEDIA - docs/ARQUITECTURA.md:139-144 y :576-580
+     4 ficheros de test que no existen y 4 reales sin nombrar
+--------------------------------------------------------------------------------
+El mapa de modulos (seccion 5) y la estrategia de pruebas (seccion 15) nombran
+tests/test_metricas.py, tests/test_publicacion.py, tests/test_idempotencia.py y
+tests/test_integracion.py. NINGUNO existe. Los que existen y no se nombran:
+test_evaluador.py, test_entorno.py, test_metricas_diarias.py y
+test_metricas_presencia.py.
+
+Escenario: el plan de pruebas del seccion 15 ("Idempotencia: dos corridas con
+la misma fecha producen exactamente el mismo resultado") parece cubierto por
+tests/test_idempotencia.py, que no existe -> la idempotencia (D-024, principio
+1 de ARQUITECTURA) no tiene ninguna prueba, y el lector del documento cree que si.
+
+Correccion: reescribir las secciones 5 y 15 con los 5 ficheros reales y con la
+lista explicita de los que faltan de verdad (idempotencia, contrato de los 3
+JSON, integracion), que son las tres cosas que la seccion 15 promete.
+
+--------------------------------------------------------------------------------
+N-7 - MEDIA - scripts/verificar_coherencia.py:566
+     El aviso de modulos pendientes solo detecta 2 de 5
+--------------------------------------------------------------------------------
+El grupo F extrae con re.findall(r"src/[a-z_/]+\.py", arquitectura). En
+ARQUITECTURA.md los modulos pendientes se escriben SIN prefijo src/ (lineas
+130 cambios_precio.py, 133 r2.py, 134 d1.py, 137 reporte.py) y r2.py lleva un
+digito, que el caracter [a-z_/]+ excluye.
+
+Medido: el aviso dice "aun no creados (Fase 2): src/main.py,
+src/publicacion/reporte.py" -> 2 de 5. NO ve src/metricas/cambios_precio.py,
+src/almacenamiento/r2.py ni src/almacenamiento/d1.py. Y
+docs/HANDOVER-IA.md:44-46 llama a ese unico aviso "el esperado", de modo que el
+gate da una falsa sensacion de completitud.
+
+Correccion: cambiar el patron a src/[A-Za-z0-9_/]+\.py y/o contrastar contra
+la lista de modulos esperados de docs/PENDIENTE.md (que es la lista buena) en
+vez de contra el texto del mapa.
+
+--------------------------------------------------------------------------------
+N-8 - MEDIA - src/extracto/cliente_api.py:558-561 y :529-548
+     La cache no es byte-transparente y pierde el estado de la API
+--------------------------------------------------------------------------------
+- _guardar_cache serializa el cuerpo con cuerpo.decode("utf-8", errors="replace")
+  y _leer_cache lo devuelve con cuerpo.encode("utf-8"). Medido: con un cuerpo
+  NO UTF-8 los bytes cacheados son 44 frente a 40 originales y el SHA-256 cambia
+  (e9d4174f... vs c20dd30b...); con UTF-8 valido el round trip es exacto
+  (38 -> 38 bytes). Es decir: hoy no rompe con la API real, pero rompe la
+  promesa de D-030 ("byte a byte") en cuanto la respuesta no sea UTF-8 valido o
+  se anada compresion.
+- Al servir de cache se devuelven cabeceras={} y se conserva el remaining viejo
+  (medido: 5). El estado de rate-limit de la respuesta cacheada se pierde, y la
+  pausa proporcional de la peticion siguiente (_pausar_por_rate_limit, lineas
+  470-479) se decide con un dato obsoleto.
+
+Escenario: una corrida con cache y otra sin cache producen SHA-256 DISTINTOS
+del mismo crudo -> el registro en corridas.sha256_catalogo deja de ser el ancla
+de integridad y el reprocesado deja de ser reproducible (justo la garantia de
+D-032/D-030).
+
+Correccion: guardar el cuerpo en base64 (bytes exactos) y persistir tambien
+x-ratelimit-remaining/limit en el registro de cache, restaurandolos al
+servirla.
+
+--------------------------------------------------------------------------------
+N-9 - MEDIA - docs/CONTRATO-DATOS.md:432
+     El contrato menciona un campo que la web no recibe
+--------------------------------------------------------------------------------
+El seccion 9 (casos limite) dice: "Ningun vehiculo cumple el rango de la
+mediana -> mediana_pedido_usd = null, base_mediana = 0". base_mediana existe
+como columna en D1 (docs/ARQUITECTURA.md:330) pero NO esta en ninguno de los 6
+bloques del contrato ni en el resumen maestro de 56 campos.
+
+El verificador no lo detecta porque el grupo D solo contrasta los campos DE
+LAS TABLAS del contrato contra el esquema D1; el texto libre del seccion 9
+queda fuera.
+
+Escenario: el implementador de la web (pieza 16) espera leer base_mediana de
+latest.json y no lo encuentra; o la pieza 12 escribe una columna que nadie
+publica.
+
+Correccion: decidir en el contrato: o base_mediana entra en el bloque mercado
+(v1 es aditivo, se permite), o se elimina del seccion 9.
+
+--------------------------------------------------------------------------------
+N-10 - MEDIA - Los cuatro "proximos pasos" de Fase 1 apuntan a trabajo ya hecho
+--------------------------------------------------------------------------------
+- docs/PLAN.md:704 -> "Proximo paso: Crear docs/DECISIONES.md..."
+- docs/DECISIONES.md:604 -> "Proximo paso: (diagrama detallado del pipeline...),
+  y en paralelo CONTRATO-DATOS.md y REGLAS-CALIDAD.md"
+- docs/CONTRATO-DATOS.md:441 -> "Proximo paso: crear REGLAS-CALIDAD.md..., y
+  despues .gitignore para cerrar la Fase 1"
+- docs/REGLAS-CALIDAD.md:428 -> "Proximo paso: crear .gitignore... para cerrar
+  la Fase 1, y con ello pasar a la Fase 2"
+
+Escenario: el "Fin del documento" es justo donde alguien que abre el repo por
+el final recibe la instruccion del dia 1; cuatro de cuatro apuntan a piezas
+cerradas hace 8 dias.
+
+Correccion: sustituir cada "Proximo paso" por el siguiente paso real (pieza 9)
+o eliminarlo y dejar que PENDIENTE.md sea el unico que diga que sigue.
+
+--------------------------------------------------------------------------------
+N-11 - MEDIA - docs/REGLAS-CALIDAD.md se contradice sobre su propia version
+--------------------------------------------------------------------------------
+- Lineas 1-3: "v2 (rules_v2) - Estado: Aprobado y congelado".
+- Linea 251: "Calibracion pendiente: los umbrales se revisaran con datos de
+  varias corridas ANTES DE CONGELAR UNA rules_v2" - el documento ya esta
+  congelado como rules_v2.
+- Linea 419: "reglas propias en rules_v2" - la siguiente version seria rules_v3.
+
+El verificador (grupo E) comprueba que la cadena rules_v2 aparezca en los 5
+documentos, pero no que las frases que hablan del FUTURO de la version sean
+coherentes.
+
+Correccion: reescribir 251 y 419 con rules_v3, y anadir al verificador un check
+de "ningun documento afirma que la version actual esta pendiente de congelar".
+
+--------------------------------------------------------------------------------
+N-12 - BAJA - src/calidad/reglas.py (R02)
+     La rama "slug duplicado con id distinto" no tiene ningun test
+--------------------------------------------------------------------------------
+r02_identidad_duplicada cuenta ID Y SLUG POR SEPARADO (dos defaultdict) y el
+detalle distingue "id duplicado xN" de "slug duplicado xN". Ningun test cubre el
+caso "mismo slug, ids distintos": LOTE_CON_DUPLICADO repite id Y slug, y
+LOTE_SIN_DUPLICADO (RAV4_A/RAV4_B) tiene slugs distintos.
+
+Escenario real: la misma ficha republicada con otro id (no es raro en un feed
+que republica) -> R02 NO se activa, el vehiculo cuenta dos veces en
+total_vehiculos y rompe la invariante total = sin_errores + con_errores frente
+a lo que el usuario ve en el portal.
+
+Correccion: un test con dos vehiculos de id distinto y slug identico que
+compruebe que R02 se activa y marca a ambos.
+
+--------------------------------------------------------------------------------
+N-13 - BAJA - Ramas de codigo que nunca se han ejecutado
+--------------------------------------------------------------------------------
+- cliente_api.py:446-454: Retry-After en FORMATO FECHA HTTP - el autoverificar
+  solo usa el numerico "7"; la rama parsedate_to_datetime nunca se ha ejecutado.
+- cliente_api.py:424-429: el tope RETRY_AFTER_MAX_S (cortar la corrida en vez de
+  dejar el cron colgado, P-002) - rama nunca ejecutada.
+- cliente_api.py:536 (expiracion de la cache) y :564-569 (except OSError al
+  escribirla) - sin ejecutar.
+- config.py:366-371: cache_habilitada() con GITHUB_ACTIONS=true y con
+  CACHE_HABILITADA=1|0 - 0 coincidencias en tests/; la rama que desactiva la
+  cache en CI (D-026) nunca se ha ejercitado.
+- src/metricas/diarias.py:125 round(x, 2) de mediana_publicable - sin cubrir; el
+  contrato seccion 2.3 exige "sin decimales innecesarios".
+- src/utilidades.py: a_numero con formato europeo ("1.500,50", "1.500") -
+  cubierto solo por el autoverificar del modulo, no por la suite.
+
+Correccion: un test por rama, empezando por el par GITHUB_ACTIONS /
+CACHE_HABILITADA (es la que garantiza que en CI no se archive un dato viejo).
+
+--------------------------------------------------------------------------------
+N-14 - BAJA - src/config.py, src/utilidades.py, scripts/verificar_coherencia.py
+     17 lineas con caracteres no ASCII, contra la regla del repo
+--------------------------------------------------------------------------------
+AGENTS.md seccion 5 regla 3 y HANDOVER-IA.md:120 dicen "El codigo Python se
+escribe en ASCII PURO (sin tilde ni enye)". Medido: config.py:159,334,341;
+utilidades.py:61,194,195,198,214,216 (+2); verificar_coherencia.py:143,236,271,
+272,274,575.
+
+Matiz honesto: en verificar_coherencia.py el no-ASCII ES FUNCIONAL (busca
+literalmente "INDICE DE DECISIONES", "RESUMEN DEL CATALOGO", "### R01 -"), y en
+utilidades.py:61 es un ejemplo de doctest (normalizar_texto("Jose")).
+
+Escenario: en una consola Windows con cp1252 esos ficheros pueden fallar al
+importarse, que es exactamente lo que la regla pretende evitar.
+
+Correccion: o se exime explicitamente el fichero de verificacion y los
+doctests, o el verificador busca los titulos con regex tolerante a acentos
+(p. ej. CAT[AÁ]LOGO).
+
+--------------------------------------------------------------------------------
+N-15 - BAJA - src/config.py - cuatro constantes declaradas y nunca consumidas
+--------------------------------------------------------------------------------
+Constante | Problema
+CARACTERES_HASHTAG (:236) | Documenta "Marcador de version sucia (regla R09, patron P1)", pero R09 comprueba el literal "#" directamente. Si alguien cambia la constante, R09 no cambia.
+HORAS_CACHE_FICHAS (:343) | TTL 24 h declarado; cliente_api.py:535 usa siempre HORAS_CACHE_LISTADOS y ningun endpoint consume fichas.
+URL_PLANTILLA_FICHA (:70) | "La web la usa para enlazar los slugs" - la web no esta en este repo y ningun codigo la usa.
+HORA_CORTE (:120) | La hora de corte vive en el workflow (pendiente); ningun codigo la lee.
+
+ARQUITECTURA.md:471 dice que "src/config.py es la fuente de verdad de estos
+valores", pero para cuatro de ellos el valor del codigo no es el que ejecuta
+nada.
+
+Correccion: o se consumen (R09 deberia leer config.CARACTERES_HASHTAG), o se
+borran y se documentan en ARQUITECTURA seccion 9 como constantes declarativas.
+
+--------------------------------------------------------------------------------
+N-16 - BAJA - src/calidad/evaluador.py:81-83 y src/calidad/reglas.py:80-82
+     _texto duplicado
+--------------------------------------------------------------------------------
+Misma implementacion (""" if valor is None else str(valor).strip()) con docstrings
+distintos, en dos modulos de la misma capa. src/utilidades.py es ya la capa de
+"funciones puras compartidas" y seria el sitio natural.
+
+Correccion: mover _texto a utilidades.py y que ambos la importen (o que
+reglas.py use la de evaluador.py, que ya es su capa superior).
+
+--------------------------------------------------------------------------------
+N-17 - BAJA - src/metricas/diarias.py:128-148
+     precio_de_pedido ignora la configuracion que recibe el resto de la pieza
+--------------------------------------------------------------------------------
+precio_de_pedido() filtra con config.PRECIO_MIN / config.PRECIO_MAX (modulo)
+mientras que calcular() (linea ~205) pasa cfg_efectivo al evaluador. Hoy no hay
+diferencia porque ConfigFechada reenvia al modulo, pero la pieza no es
+inyectable: cualquier umbral por snapshot exigiria tocar el modulo, y
+presencia.py reutiliza esta funcion para las medianas por modelo (D-035), asi
+que el acoplamiento se propaga.
+
+Correccion: que precio_de_pedido reciba el cfg (o el rango) como argumento.
+
+--------------------------------------------------------------------------------
+N-18 - BAJA - src/config.py:317
+     El CORS declarado no coincide con el registrado en la infra y no aplica a nada
+--------------------------------------------------------------------------------
+ORIGENES_CORS = ("https://maryendigital.com",) - un solo origen. La skill de
+infraestructura (.opencode/skills/skill-cloudflare.md, seccion 10 "Referencia de
+valores de esta cuenta concreta") documenta "Origenes CORS:
+https://maryendigital.com, https://www.maryendigital.com". Ademas ORIGENES_CORS
+no la consume ningun codigo: solo se comprueba en config.py:454 y se imprime en
+:520.
+
+Escenario: si la web se sirve en www.maryendigital.com y el CORS real se limito a
+un origen, el fetch() falla; y si alguien "corrige" la constante creyendo que
+gobierna el bucket, no cambia absolutamente nada.
+
+NO VERIFICADO: no tengo acceso al bucket, asi que NO puedo confirmar cual es el
+CORS realmente aplicado - solo que la constante de config.py y el registro de
+la skill no coinciden.
+
+Correccion: fijar el CORS real en el bucket, alinear ORIGENES_CORS con el
+(incluida la variante www) y, si el valor debe gobernar algo, consumirlo desde
+el paso que configure el bucket; y sacar de la skill los valores concretos de
+esta cuenta (Account ID y database_id de D1), como ya avisa su propio seccion 10.
+
+--------------------------------------------------------------------------------
+N-19 - BAJA - src/metricas/diarias.py y tests/test_metricas_diarias.py
+     Sin newline final
+--------------------------------------------------------------------------------
+Medido: son los dos unicos ficheros del repo sin salto de linea final. Todo lo
+demas termina en LF (.gitattributes fuerza eol=lf).
+
+Correccion: anadir el newline final; son las dos unicas piezas que producen ruido en diffs.
+
+--------------------------------------------------------------------------------
+N-20 - BAJA - src/calidad/reglas.py:449-497 y tests/test_reglas.py
+     Los mismos casos escritos dos veces
+--------------------------------------------------------------------------------
+casos_extra() (14 casos basicos + 21 extras) y tests/test_reglas.py repiten los
+mismos escenarios: R03 2029/2506/2024/1930/"sin dato", R04 -100 y "None", R06,
+R07, R08, R09 P2, R10 18500/600000, R11, R13, R14.
+
+Escenario: el gate corre el primero y la suite el segundo. Si divergen, el gate
+puede estar verde con la suite roja (o al reves) - exactamente el modo de fallo
+de N-1.
+
+Correccion: que tests/test_reglas.py itere sobre casos_prueba() y casos_extra()
+en lugar de reescribirlos, dejando en el test solo lo que la suite aporta
+(integracion y contrato de shapes).
+
+--------------------------------------------------------------------------------
+N-21 - BAJA - .opencode/skills/ no aparece en ningun documento del repo
+--------------------------------------------------------------------------------
+Medido: 0 coincidencias de ".opencode" o "skill" en README.md, AGENTS.md y los
+9 ficheros de docs/. Quien entra por AGENTS.md - que se presenta como "el manual
+de arranque para cualquier IA" - no descubrira la skill, ni la segunda skill
+(infraestructura Cloudflare) que documenta trampas reales de wrangler.
+
+Correccion: una linea en AGENTS.md seccion 1 (protocolo de arranque) que nombre
+.opencode/skills/carro-data-ve.md, y otra que diga que skill-cloudflare.md es
+generica (reutilizable) y no especifica de este proyecto.
+
+================================================================================
+3. HALLAZGOS DE LA AUDITORIA ANTERIOR (05-dic-2026, commit b527401)
+================================================================================
+
+ID   | Estado   | Comentario
+H-1  | VIGENTE  | El gate paso de 5 a 8 chequeos (anadidos entorno, metricas, presencia) pero SIGUE sin cubrir calidad/reglas.py, calidad/evaluador.py ni la suite de 113 tests, y ningun test importa src/extracto/*. Ver N-1.
+H-2  | VIGENTE  | AGENTS.md:56-57 siguen marcando pendiente a src/calidad/reglas.py y src/calidad/evaluador.py; :63 marca tests/ pendiente. Ver N-3.
+H-3  | CERRADO  | HANDOVER-IA.md:10 dice "8 de 16" y su tabla seccion 3 marca correctamente las 8 piezas (con D-032/D-033/D-035). Persisten otros datos viejos en ese fichero (HEAD, 488 lineas, ~40 constantes) -> N-5.
+H-4  | VIGENTE  | README.md:122 afirma que el workflow "se ejecuta automaticamente" y :42-43 lo presenta en el arbol; .github/ no existe en el repo (verificado en el arbol remoto). Ver N-3.
+M-1  | CERRADO  | D-032 implementado: config.ConfigFechada/config_con_fecha() (config.py:184-206) y rules_v2; hay tests que prueban que reprocesar con la fecha del snapshot da los mismos veredictos.
+M-2  | CERRADO  | Un vehiculo sin clave year cae en R03 ("ano no numerico" -> ERROR) y REGLAS-CALIDAD.md seccion 4 R03 dice "que el ano no sea numerico": la regla lo cubre. Queda solo un hueco de test (no hay caso con la clave ausente) -> N-13.
+M-3  | VIGENTE  | Los casos siguen duplicados entre reglas.casos_extra() y tests/test_reglas.py -> N-20; y la suite no ejecuta las autoverificaciones de calidad -> N-1.
+M-4  | VIGENTE  | Medido: la cache devuelve cabeceras={} y conserva el remaining viejo (cliente_api.py:540-548). Ver N-8.
+M-5  | VIGENTE (acotado) | Medido: para UTF-8 valido el round trip es exacto (38 -> 38 bytes); para cuerpo no UTF-8 corrompe (40 -> 44 bytes, SHA distinto). Ver N-8.
+M-6  | VIGENTE  | Cobertura y duplicacion: ver N-13 y N-20.
+M-7  | CERRADO  | D-033 quedo registrada (DECISIONES.md:99 y entrada completa) y el codigo cumple: r12_gemelos exige ids distintos y hay test explicito test_duplicado_no_activa_r12.
+L-1  | VIGENTE  | config.py:144-146: def hoy_utc() -> date con docstring "Fecha de hoy en hora VET" - el nombre sigue diciendo UTC.
+L-2  | CERRADO  | config.py:210-213 explica con claridad por que el piso es 1.000 y no 100 (los alquileres a ~$100).
+L-3  | CERRADO  | Con slug vacio anio_de_slug devuelve None y R11 no se activa; test_evaluador.py comprueba que los codigos son exactamente ("R01","R05","R07").
+L-4  | VIGENTE  | reglas.py:424-425 sigue usando price="N/D". Es inocuo (justifica el price=None en la clave), pero es un valor sintetico que no aparece en ninguna medicion de la fuente.
+L-5  | PARCIAL  | _clave_gemelo sigue sin country_id, PERO coincide con la especificacion congelada de R12 (REGLAS-CALIDAD.md seccion 4 R12: marca, modelo, ano, precio, ciudad). No es una contradiccion: es una decision de diseno -> pregunta al owner (P1), no hallazgo.
+L-6  | VIGENTE  | config.py:44 sigue con VERSION_PIPELINE = "1.0.0" y no ha habido ninguna corrida (no hay main.py). Ese "1.0.0" se publicara en health.json y meta.version_pipeline.
+L-7  | VIGENTE  | AGENTS.md:133 ("D-001 ... D-029") y ademas AGENTS.md:19 ("D-001...D-031"), frente a un indice con D-035.
+L-8  | VIGENTE  | HANDOVER-IA.md:48 dice "~40 constantes"; hay 55 constantes de modulo en config.py.
+L-9  | VIGENTE  | ARQUITECTURA.md seccion 4 sigue con "HTTP: urllib (stdlib) O requests" y "Dependencias de Python (minimas): boto3 y requests", mientras D-029 decidio urllib para el cliente HTTP y deja requests solo como opcion para el cliente de D1.
+L-10 | VIGENTE  | docs/PENDIENTE.md:76 ("se construye la pieza 8 de la lista") frente a :69 (pieza 8 hecha; la siguiente es la 9).
+L-11 | VIGENTE  | Medido: 0 referencias a .opencode/skill en README, AGENTS y docs/. Ver N-21.
+L-12 | CERRADO  | TRAMPAS-DE-DATOS.md seccion 12 es "En /sale-prices la primera lista NO es la de ventas", exactamente a lo que apunta src/extracto/fuentes.py:69. La numeracion es correcta.
+
+DETALLE DE LOS VIGENTES Y PARCIALES QUE CAMBIAN DE GRAVEDAD RESPECTO A LA
+AUDITORIA ANTERIOR: H-1 y M-3 pasan de "el gate no cubria" a "el gate cubre 8 de
+10 modulos posibles y 0 de los 113 tests" - el riesgo es el mismo pero ahora hay
+que nombrar los dos huecos exactos (calidad/* y tests/). N-4 (skill/PLAN/ESTADO)
+es nuevo en su forma: no es que un documento este congelado, es que CINCO
+documentos dan CINCO numeros distintos de piezas hechas.
+
+================================================================================
+4. PREGUNTAS PARA EL OWNER (5)
+================================================================================
+
+P1 - R12 y country_id.
+La clave de gemelo es (marca, modelo, ano, precio, ciudad), sin country_id, como
+fija el catalogo rules_v2. Se deja asi (y la decision se anota en
+DECISIONES.md para que no se reabra), o se incluye country_id en la clave?
+Incluirlo cambiaria la semantica de R12 y obligaria a rules_v3 + reprocesado
+del historico.
+
+P2 - base_mediana.
+Entra en el bloque mercado de latest.json (el contrato v1 es aditivo) o se
+retira del seccion 9 del contrato? Ahora mismo D1 tiene la columna y el JSON no
+la publica.
+
+P3 - El CORS real del bucket conduce-publico.
+config.py declara un solo origen (https://maryendigital.com) y la skill de infra
+registra dos (con www.). No tengo acceso al bucket para confirmarlo: cual es el
+CORS realmente aplicado? Y debe ORIGENES_CORS pasar a consumirse desde el
+codigo, o se declara explicitamente como constante de documentacion?
+
+P4 - Que entra en "un unico comando".
+El gate (scripts/verificar_todo.py) debe incluir calidad/reglas.py,
+calidad/evaluador.py y la suite de 113 tests (mi recomendacion: si, y que
+tests/ deje de ser una pieza abierta en PENDIENTE), o la disciplina es "un
+comando para los chequeos" y la suite se corre aparte?
+
+P5 - Fuente de verdad del estado.
+AGENTS, README, PLAN, ESTADO, HANDOVER y la skill dan seis versiones distintas
+del estado. cual manda -propongo docs/PENDIENTE.md, que ya tiene la tabla pieza
+a pieza con su criterio de aceptacion- y los demas se reducen a una referencia
+con una fecha, o prefieres regenerarlos a mano en cada cierre de sesion?
+
+================================================================================
+5. LO QUE NO PUDE AUDITAR, Y POR QUE
+================================================================================
+
+- Infraestructura de Cloudflare (buckets conduce-raw/conduce-publico, base D1,
+  dominio datosve.maryendigital.com, CORS real, los 5 secrets, permisos del
+  token): no hay acceso desde este entorno y el brief excluye auditarla. Todo lo
+  que digo sobre CORS viene del registro escrito en la skill, no de una
+  medicion.
+
+- La API de ConduceApp: no hice ni una peticion (prohibido por el brief y por la
+  politica del repo). Por tanto NO he verificado NINGUNA de las cifras medidas
+  del catalogo (3.963 vehiculos, ~1,2% con error, 27,5% con advertencia, 61
+  precios fuera de rango, 8 sin ciudad, 230 grupos de gemelos, 4.078/480 en la
+  medicion del 03-dic). Las trato como afirmaciones del repo, no como hechos
+  auditados. Tampoco he re-medido la deriva de la linea base.
+
+- git status / git log / git diff / git show: el repositorio se leyo por la API
+  de GitHub, no por clone, asi que no tengo un arbol de trabajo con .git.
+  Sustituí esa comprobacion por la verificacion de fidelidad mas fuerte posible
+  sin clonar: SHA-1 de blob git de los 37 ficheros, 37/37 identicos al arbol
+  remoto.
+
+- El estado local del owner (su data/, su .env, su .venv, sus snapshots): no los
+  toque y no estan en el repo.
+
+- Comportamiento en Windows: cwd, tzdata, zoneinfo, codificacion de consola
+  cp1252 y CRLF no son reproducibles aqui. Los hallazgos de ASCII (N-14) y de
+  newline final (N-19) estan medidos sobre los bytes del repo, pero su impacto
+  en el PC del owner no esta medido.
+
+- Backend python-dotenv: no esta instalado en mi entorno, asi que
+  test_backend_dotenv_si_esta_instalado quedo skipped y las ramas de
+  entorno.py:174-181, 216, 225 no se ejercitaron.
+
+- La web maryendigital.com y el consumo del contrato v1: no hay codigo de web en
+  este repo (pieza 16).
+
+- Reproducibilidad en mi sandbox vs. el PC del owner: los 113 tests y los 9
+  chequeos de modulo pasan aqui; el veredicto final lo da el comando en su
+  maquina, como reza la propia doctrina del repo.
+
+================================================================================
+6. VEREDICTO EN 5 LINEAS
+================================================================================
+
+1. El codigo esta sano y el repo es verde: 113 tests en verde, los 9 chequeos
+   de modulo en verde, 54/54 comprobaciones documentales en verde, y las
+   invariantes del contrato (total = sin_errores + con_errores; desaparecidos =
+   vendidos + retirados) se cumplen en el codigo medido.
+
+2. El riesgo principal no es el codigo, es que el gate unico no gatea lo que
+   dice gatear: no corre las autoverificaciones de calidad ni la suite de 113
+   tests, y ningun test toca la capa de extraccion - una regresion de reglas o de
+   red no para el commit (N-1).
+
+3. El segundo riesgo es documental: seis ficheros dan seis estados distintos
+   del proyecto y el verificador solo mira cinco documentos entre si (N-3, N-4,
+   N-5, N-6); la proxima IA que arranque por AGENTS.md creeria que el motor de
+   calidad no existe.
+
+4. Un solo comando mal documentado va a romper produccion: ARQUITECTURA.md:540
+   prescribe "python src/main.py", que el propio repo prohibe; el dia que se
+   escriba el workflow desde ese seccion 12, el job falla (N-2).
+
+5. La proxima pieza es la 9 (src/metricas/cambios_precio.py), pero antes de
+   escribirla conviene cerrar los cuatro documentos de estado (AGENTS, README,
+   PLAN, skill) y meter calidad + tests en el gate: son 4 ficheros de texto y
+   una entrada en el corredor, y es lo que separa "el repo dice la verdad" de
+   "el repo esta verde".
+
+================================================================================
+NOTA FINAL
+================================================================================
+
+No he arreglado nada. No he editado, creado, renombrado ni borrado ningun
+fichero del repo, ni he hecho commit, push, PR, tag, checkout, reset, stash,
+clean ni clone. Todo lo que hay en /workspace/carro/ es una copia de lectura y
+un par de ficheros de trabajo del propio espacio de auditoria, fuera del
+repositorio.
+
+================================================================================
+FIN DEL INFORME
+================================================================================

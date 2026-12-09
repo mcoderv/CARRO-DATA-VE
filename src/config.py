@@ -318,13 +318,15 @@ ORIGENES_CORS: Final[tuple[str, ...]] = (
     "https://maryendigital.com",
     "https://www.maryendigital.com",
 )
-"""Origenes que pueden leer los JSON publicos desde el navegador.
+"""Origenes CORS que puede usar la web para leer los JSON publicos.
 
-Es el REGISTRO de lo que esta aplicado en el bucket `conduce-publico`
-(metodos GET + HEAD, verificado con `r2 bucket cors list` el 2026-12-08).
-No lo consume el pipeline: lo consume el paso que configura el CORS del
-bucket, y la web, que necesita el origen exacto para su fetch().
-"""
+Refleja el CORS REALMENTE APLICADO en el bucket `conduce-publico`, medido
+el 2026-12-09 con `wrangler r2 bucket cors list`: esos dos origenes y solo
+GET y HEAD (D-039, cierra P-007).
+
+Es una constante DECLARATIVA: ningun codigo la consume, porque ningun paso
+del pipeline configura el bucket (eso se hace a mano con wrangler). Si el
+CORS del bucket cambia, hay que cambiarlo aqui en la misma pasada."""
 
 NOMBRE_ARCHIVO_LATEST: Final[str] = "latest.json"
 NOMBRE_ARCHIVO_HISTORY: Final[str] = "history.json"

@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha de aprobación:** 2026-12-01  
-**Estado:** En ejecución — Fase 2 (implementación). El estado vivo y las cifras están en `docs/ESTADO.md` (D-037); este documento es la visión y la metodología, no el tablero.  
+**Estado:** En ejecución - Fase 2 (código) · 8 de 16 piezas  
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 
@@ -16,7 +16,7 @@ CARRO_DATA_VE es un pipeline de ingeniería de datos que extrae, valida, transfo
 **Fuentes de datos:** `/api/v1/landing/catalog` (~3.650 vehículos) y `/api/v1/landing/sale-prices` (~470 ventas reales)  
 **Publicación:** `https://datosve.maryendigital.com/publico/` (latest.json, history.json, health.json)  
 **Contrato de datos:** v1 (evolución aditiva)  
-**Reglas de calidad:** v1 (R01-R14, dos niveles: ERROR y ADVERTENCIA)  
+**Reglas de calidad:** `rules_v2` (R01-R14, dos niveles: ERROR y ADVERTENCIA)  
 
 ---
 
@@ -297,7 +297,7 @@ Todos los diseños y implementaciones deben cumplir:
 | Artefacto | Versión Actual | Estrategia de Cambio | Reprocesamiento |
 |-----------|----------------|----------------------|-----------------|
 | **Contrato de Datos** | v1 | Aditivo: añadir campos sí, renombrar/eliminar no | N/A (no afecta histórico) |
-| **Reglas de Calidad** | v1 (R01-R14) | Nueva versión (v2) si cambian umbrales o lógica | ✅ Desde crudos en R2 |
+| **Reglas de Calidad** | `rules_v2` (R01-R14) | Nueva versión (`rules_v3`) si cambian umbrales o lógica | ✅ Desde crudos en R2 |
 | **Esquema D1** | v1 | Migraciones SQL versionadas | ✅ Desde crudos en R2 |
 | **Workflow Actions** | v1 | Cambios en YAML con prueba manual primero | N/A |
 
@@ -313,7 +313,7 @@ Todos los diseños y implementaciones deben cumplir:
 
 ## 7. ROADMAP DE FASES
 
-### FASE 1: Documentación y Estructura ✅ (En progreso)
+### FASE 1: Documentación y Estructura ✅ (Cerrada y verificada)
 **Objetivo:** Establecer la memoria técnica del proyecto y la estructura de carpetas.
 
 **Entregables:**
@@ -328,8 +328,7 @@ Todos los diseños y implementaciones deben cumplir:
 
 **Criterio de éxito:** Todos los documentos aprobados por el usuario y estructura de carpetas validada.
 
-**Estado actual:** ✅ Fase 1 cerrada y verificada (diciembre de 2026). El estado actual y las
-cifras están en `docs/ESTADO.md`.
+**Estado actual:** Cerrada y verificada por `scripts/verificar_coherencia.py` (54 comprobaciones).
 
 ---
 
@@ -337,20 +336,20 @@ cifras están en `docs/ESTADO.md`.
 **Objetivo:** Construir los módulos del pipeline según el diseño aprobado.
 
 **Entregables:**
-- ✅ src/config.py - Constantes: endpoints, umbrales, modelos vigilados, timezone
-- ✅ src/entorno.py - Carga del `.env` local al importar config.py (D-034)
+- ✅ src/config.py - Constantes: endpoints, umbrales, modelos vigilados, timezone (+ `src/entorno.py`, D-034)
+- ✅ src/utilidades.py - Funciones puras compartidas
 - ✅ src/extracto/cliente_api.py - Cliente HTTP con rate-limit y reintentos
 - ✅ src/extracto/fuentes.py - Funciones catalogo() y ventas()
 - ✅ src/calidad/reglas.py - R01-R14 como funciones puras
 - ✅ src/calidad/evaluador.py - Aplica reglas y genera veredicto por vehículo
-- ✅ src/metricas/diarias.py - Total, mediana, conteos binarios
+- ✅ src/metricas/diarias.py - Total, mediana, conteos binarios, base_mediana
 - ✅ src/metricas/presencia.py - Nuevos, desaparecidos, ventas confirmadas
-- ⏳ src/metricas/cambios_precio.py - Bajadas y subidas de precio
+- ⏳ src/metricas/cambios_precio.py - Bajadas y subidas de precio ← **la siguiente (pieza 9)**
 - ⏳ src/almacenamiento/r2.py - Upload de crudos y JSON públicos (S3 API)
 - ⏳ src/almacenamiento/d1.py - Lectura/escritura en D1 (REST API)
 - ⏳ src/publicacion/reporte.py - Generador de latest/history/health.json
 - ⏳ src/main.py - Orquestador idempotente
-- ⏳ tests/ - Pruebas unitarias y de integración (en curso: las unitarias están; la integración y la idempotencia llegan con la pieza 13)
+- 🚧 tests/ - 136 tests en 7 ficheros, sin red y sin credenciales, dentro del gate
 
 **Dependencias:**
 - Fase 1 completada (documentación aprobada)
@@ -476,7 +475,7 @@ cifras están en `docs/ESTADO.md`.
 | Fase | Criterio de Éxito | Validación |
 |------|-------------------|------------|
 | **1. Documentación** | Todos los docs aprobados y estructura validada | Usuario revisa y aprueba cada archivo |
-| **2. Pipeline** | Ejecuta localmente, genera JSON válidos, pruebas pasan | `python -m src.main` sin errores + `python -m unittest discover -s tests` |
+| **2. Pipeline** | Ejecuta localmente, genera JSON válidos, pruebas pasan | `python -m src.main` sin errores + `python scripts\verificar_todo.py` |
 | **3. Workflow** | Ejecuta en GitHub Actions, idempotencia confirmada | workflow_dispatch manual ×2 el mismo día |
 | **4. Web** | maryendigital.com muestra métricas del día | Navegador + inspección de consola |
 | **5. Estabilización** | 7 días sin intervención, tasa de éxito ≥98% | Logs de GitHub Actions + UptimeRobot |
@@ -703,4 +702,4 @@ Todas las decisiones técnicas se documentan en `docs/DECISIONES.md` con:
 ---
 
 **Fin del documento PLAN.md**  
-**Próximo paso:** Crear docs/DECISIONES.md con el log de decisiones técnicas tomadas hasta la fecha.
+**Próximo paso:** la pieza 9, `src/metricas/cambios_precio.py` (bajadas y subidas frente al último precio conocido). El estado completo, pieza a pieza, está en `docs/PENDIENTE.md` (fuente de verdad, D-037).
