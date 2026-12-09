@@ -58,3 +58,4 @@ chat-*.txt
 pasted-text.txt
 .wrangler/
 cors.json
+*.zip
