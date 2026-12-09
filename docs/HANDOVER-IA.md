@@ -212,7 +212,10 @@ que se procese primero en mi pc local y luego yo lo suba a github"*. Aplica a to
 2. **La entrega es por archivos**, no por commits: un archivo por entrega, con su **ruta exacta de
    destino** y su **sha256**. Si la tarjeta de descarga no llega al disco, la via que funciona es una
    URL temporal (`mcode-tools upload_temp_url`, expira en 1 hora, se baja con `curl -o`).
-   **Nunca un ZIP.**
+   **Regla de umbrales (2026-12-09, la dice el dueno):** hasta **tres** ficheros se entregan **por
+   separado**, como descargas sueltas con su ruta y su sha256. A partir de **cuatro**, se entrega un
+   **ZIP** con dentro un `MANIFIESTO-SHA256.txt` y un `APLICAR.txt` con los comandos exactos. El ZIP
+   no sustituye a la lista con ruta y hash.
 3. **El dueno hace el commit y el push**, y corre `python scripts\verificar_todo.py` en su PC.
    **El veredicto lo da el comando en su maquina, no el agente.**
 4. **Al comparar hashes, normalizar los fines de linea**: git en Windows convierte LF y CRLF al
@@ -221,6 +224,28 @@ que se procese primero en mi pc local y luego yo lo suba a github"*. Aplica a to
    el del adjunto original.
 5. **Comprobar que el archivo destino no se solapa con una version vieja**: una vez se quedo fuera
    un archivo editado y el verificador dio FALLO porque en el repositorio seguia la version anterior.
+6. **El ZIP se coloca con un comando de UN SOLO PASO**, no descomprimiendo a mano y despues copiando.
+   El dueno lo descomprimio tres veces tarde y los `copy` fallaron con "no se puede encontrar la
+   ruta"; el `del` si se aplico y el repo quedo a medias. El comando que funciona extrae el ZIP,
+   coloca cada fichero en su ruta y comprueba el sha256 de cada uno contra el manifiesto, todo en
+   una sola linea de Python (va en `APLICAR.txt` dentro del ZIP):
+
+   ```bat
+   python -c "import zipfile,hashlib,pathlib;z=zipfile.ZipFile('X.zip');pre='X/';man=z.read(pre+'MANIFIESTO-SHA256.txt').decode();ent=[l.split(None,1) for l in man.splitlines() if l.strip()];[pathlib.Path(n).parent.mkdir(parents=True,exist_ok=True) for h,n in ent];[pathlib.Path(n).write_bytes(z.read(pre+n)) for h,n in ent];[print(('OK    ' if hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest()==h else 'FALLA ')+n) for h,n in ent]"
+   ```
+
+7. **Antes de tocar un fichero que el dueno ya haya editado, releer `main` y comparar.** El
+   2026-12-09 una entrega se construyo sobre una copia vieja del repo y **piso trabajo ya
+   commiteado**: se perdio la decision D-036 (R12 sin `country_id`, que cerraba P-008) y los saltos
+   de linea finales de `src/metricas/diarias.py` y `tests/test_metricas_diarias.py`. Procedimiento:
+   `get_file_contents` del fichero en `main`, `git diff` contra esa version, y no dar por hecho
+   que la copia local esta al dia. **Un numero de decision publicado no cambia de significado**:
+   si hace falta una decision nueva, se numera al final (D-040, D-041...).
+8. **El dueno descarga siempre en la raiz del repo**, nunca en la carpeta `Downloads` del sistema.
+   Las instrucciones de colocacion se escriben desde la raiz del repo, y por eso la copia se ve
+   asi: `copy /Y "HANDOVER-IA.md" "docs\HANDOVER-IA.md"` (el fichero recien descargado esta en la
+   raiz y se mueve a su sitio). Si despues de colocarlo queda un fichero suelto en la raiz, se borra:
+   no debe colarse en un commit.
 
 ---
 

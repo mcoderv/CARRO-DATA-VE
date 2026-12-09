@@ -72,10 +72,17 @@ funcionará: los módulos se importan como from src import config, que exige la 
    hagas push, ni crees, borres o abras PRs. En GitHub solo lees. Él hace el commit y el push.
 
 6. **La entrega es por archivos, no por commits.** Un archivo por entrega, con su **ruta exacta de
-   destino** y su **sha256**. Nunca un ZIP ("no me des más zip, dame los archivos por separado").
-   Si la tarjeta de descarga no llega a su disco, el respaldo es una URL temporal
+   destino** y su **sha256**. Si la tarjeta de descarga no llega a su disco, el respaldo es una URL temporal
    (mcode-tools upload_temp_url, expira en 1 hora) — **y verifica la URL descargándola tú y
-   comparando el hash antes de entregarla**.
+   comparando el hash antes de entregarla**. **Regla de umbrales (la dice el dueño):** hasta **tres**
+   ficheros van **por separado**, como descargas sueltas con su ruta y su sha256; a partir de
+   **cuatro**, en un **ZIP** con dentro `MANIFIESTO-SHA256.txt` y `APLICAR.txt` y los comandos
+   exactos. **El ZIP se coloca con un comando de un solo paso** (extrae, coloca y verifica los
+   hashes a la vez), nunca descomprimiendo a mano y copiando después: se lo ha intentado tres veces
+   y los `copy` fallaron por no existir la carpeta. El comando va en `APLICAR.txt`.
+   **Y el dueño descarga siempre en la raíz del repo**, nunca en `Downloads`: las instrucciones de
+   colocación se escriben desde la raíz del repo (`copy /Y "HANDOVER-IA.md" "docs\HANDOVER-IA.md"`),
+   y el fichero suelto que queda en la raíz se borra para que no acabe en un commit.
 
 7. **Una pieza a la vez**, con su comando de validación. Y una cosa por mensaje.
 
@@ -166,6 +173,21 @@ aritmética sobre narrativas. Decirlo por escrito evitó que se creyera que "ver
 7. **Afirmar "verde" sin correr el comando en el camino real.** Y, más grave: dar por buena una
    entrega sin comprobar que el archivo llegó. Lección: la comprobación barata que sí funciona
    es comparar el hash o buscar la cadena clave en el archivo de destino.
+
+8. **Construir una entrega sobre una copia vieja del repo.** El 2026-12-09 preparé una entrega
+   desde un commit anterior al que el dueño había committeado y, al aplicarla, **pisé trabajo
+   suyo**: se perdió la decisión D-036 (R12 sin `country_id`, que cerraba P-008), la nota de R12
+   en `docs/REGLAS-CALIDAD.md` y los saltos de línea finales de `src/metricas/diarias.py` y
+   `tests/test_metricas_diarias.py`. Lección: **antes de tocar un fichero que el dueño ya editó,
+   releer `main` y comparar** (`get_file_contents` + `git diff`); no des por hecho que tu copia
+   local está al día. Y **un número de decisión publicado no cambia de significado**: si hace falta
+   una decisión nueva, se numera al final (D-040, D-041...), nunca se reutiliza uno viejo.
+
+9. **Entregar un `copy` sobre una carpeta que había que descomprimir primero.** El ZIP llegó al
+   disco del dueño, pero nadie lo descomprimió: los catorce `copy` fallaron con "no se puede
+   encontrar la ruta", mientras el `del` sí se aplicó y dejó el repo a medias. Lección: cuando la
+   entrega va en ZIP, **entrega el comando de un solo paso** (extrae, coloca y verifica hashes en la
+   misma línea de Python) y comprueba en tu sandbox que funciona; no des por hecho el paso intermedio.
 
 ---
 
