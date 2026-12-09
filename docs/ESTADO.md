@@ -11,7 +11,7 @@
 | Entregable | Estado | Validación |
 |---|---|---|
 | `docs/PLAN.md` | ✅ | 14 secciones, 704 líneas |
-| `docs/DECISIONES.md` | ✅ | 33 decisiones (D-001…D-033), versionado |
+| `docs/DECISIONES.md` | ✅ | 35 decisiones (D-001…D-035), versionado |
 | `docs/ARQUITECTURA.md` | ✅ | 18 secciones, esquema D1 campo por campo |
 | `docs/CONTRATO-DATOS.md` | ✅ | 56 campos del contrato v1 |
 | `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida, catálogo `rules_v2` |
@@ -23,17 +23,21 @@
 | `AGENTS.md` | ✅ | manual de arranque para cualquier IA |
 | `.gitignore` | ✅ | excluye `.venv`, `data/`, credenciales |
 | `src/config.py` | ✅ | `python src\config.py` → CONFIG OK |
+| `src/entorno.py` | ✅ | `python src\entorno.py` → ENTORNO OK |
 | `src/utilidades.py` | ✅ | `python src\utilidades.py` → UTILIDADES OK |
 | `src/extracto/cliente_api.py` | ✅ | `python src\extracto\cliente_api.py` → CLIENTE API OK |
 | `src/extracto/fuentes.py` | ✅ | `python src\extracto\fuentes.py` → FUENTES OK |
 | `src/calidad/reglas.py` | ✅ | `python src\calidad\reglas.py` → REGLAS OK: 14 reglas (8 ERROR, 6 ADVERTENCIA) |
 | `src/calidad/evaluador.py` | ✅ | `python src\calidad\evaluador.py` → EVALUADOR OK |
 | `src/metricas/diarias.py` | ✅ | `python src\metricas\diarias.py` → METRICAS DIARIAS OK |
+| `src/metricas/presencia.py` | ✅ | `python src\metricas\presencia.py` → PRESENCIA OK |
 | `tests/test_reglas.py` | ✅ | `python -m unittest discover -s tests -v` → 25 tests de reglas |
-| `tests/test_evaluador.py` | ✅ | `python -m unittest discover -s tests -v` → 44 tests del evaluador |
-| `tests/test_metricas_diarias.py` | ✅ | `python -m unittest discover -s tests -v` → 69 tests en total |
+| `tests/test_evaluador.py` | ✅ | `python -m unittest discover -s tests -v` → 19 tests del evaluador |
+| `tests/test_metricas_diarias.py` | ✅ | `python -m unittest discover -s tests -v` → 25 tests de metricas diarias |
+| `tests/test_entorno.py` | ✅ | `python -m unittest discover -s tests -v` → 23 tests del cargador de `.env` (113 en total) |
+| `tests/test_metricas_presencia.py` | ✅ | `python -m unittest discover -s tests -v` → 21 tests de presencia (113 en total) |
 | `scripts/verificar_coherencia.py` | ✅ | 54 comprobaciones, 0 fallos |
-| `scripts/verificar_todo.py` | ✅ | corre los 6 chequeos, un único código de salida |
+| `scripts/verificar_todo.py` | ✅ | corre los 8 chequeos, un único código de salida |
 
 **Fase 1 (documentación): CERRADA** y verificada automáticamente.
 

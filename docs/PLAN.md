@@ -342,7 +342,7 @@ Todos los diseños y implementaciones deben cumplir:
 - ⏳ src/calidad/reglas.py - R01-R14 como funciones puras
 - ⏳ src/calidad/evaluador.py - Aplica reglas y genera veredicto por vehículo
 - ✅ src/metricas/diarias.py - Total, mediana, conteos binarios
-- ⏳ src/metricas/presencia.py - Nuevos, desaparecidos, ventas confirmadas
+- ✅ src/metricas/presencia.py - Nuevos, desaparecidos, ventas confirmadas
 - ⏳ src/metricas/cambios_precio.py - Bajadas y subidas de precio
 - ⏳ src/almacenamiento/r2.py - Upload de crudos y JSON públicos (S3 API)
 - ⏳ src/almacenamiento/d1.py - Lectura/escritura en D1 (REST API)

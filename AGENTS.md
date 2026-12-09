@@ -39,12 +39,15 @@ Esta tabla es la que más errores ahorra.
 
 | Archivo | Qué hace | Cómo se valida |
 |---|---|---|
-| `src/config.py` | Las 40 constantes del pipeline + autoverificación | `python src\config.py` |
+| `src/config.py` | Las constantes del pipeline + autoverificación | `python src\config.py` |
+| `src/entorno.py` | Carga el `.env` local al importar `config.py` (D-034) | `python src\entorno.py` |
 | `src/utilidades.py` | Funciones puras compartidas (texto, número, mediana, coincidencia de modelo) | `python src\utilidades.py` |
 | `src/extracto/cliente_api.py` | Cliente HTTP: timeout, reintentos, `Retry-After`, rate-limit, caché local y verificación de esquema | `python src\extracto\cliente_api.py` |
 | `src/extracto/fuentes.py` | `catalogo()` y `ventas()`: las dos fuentes, **verbatim** | `python src\extracto\fuentes.py` |
+| `src/metricas/diarias.py` | Conteos binarios y las dos medianas | `python src\metricas\diarias.py` |
+| `src/metricas/presencia.py` | Nuevos, desaparecidos, vendidos vs retirados y desglose por modelo vigilado | `python src\metricas\presencia.py` |
 | `scripts/verificar_coherencia.py` | Comprueba que los 5 documentos de la Fase 1 en `docs/` sean coherentes entre sí | `python scripts\verificar_coherencia.py` |
-| `scripts/verificar_todo.py` | Corredor: corre los cinco chequeos y devuelve un único código de salida | `python scripts\verificar_todo.py` |
+| `scripts/verificar_todo.py` | Corredor: corre los ocho chequeos y devuelve un único código de salida | `python scripts\verificar_todo.py` |
 
 ### NO existe todavía (Fase 2)
 
@@ -52,8 +55,6 @@ Esta tabla es la que más errores ahorra.
 |---|---|---|
 | `src/calidad/reglas.py` | R01–R14 como funciones puras + registro `rules_v1` | ❌ pendiente |
 | `src/calidad/evaluador.py` | Veredicto por vehículo (ok / advertencia / error) | ❌ pendiente |
-| `src/metricas/diarias.py` | Total, mediana, binario sin/con errores | ❌ pendiente |
-| `src/metricas/presencia.py` | Nuevos, desaparecidos, cruce con ventas, modelos vigilados | ❌ pendiente |
 | `src/metricas/cambios_precio.py` | Bajadas y subidas de precio | ❌ pendiente |
 | `src/almacenamiento/r2.py` | Sube crudos inmutables y publica los JSON (API S3) | ❌ pendiente |
 | `src/almacenamiento/d1.py` | Lee/escribe D1 por REST, con lotes | ❌ pendiente |
@@ -84,16 +85,19 @@ en el `sys.path`.
 python scripts\verificar_todo.py
 ```
 
-Corre los cinco chequeos, imprime un resumen y devuelve código de salida `1` si alguno falla.
+Corre los ocho chequeos, imprime un resumen y devuelve código de salida `1` si alguno falla.
 Si algo falla, imprime la salida completa de ese chequeo. **Ejecútalo antes de cada commit.**
 
 Cada chequeo también se puede correr por separado (así se depura uno concreto):
 
 ```cmd
 python src\config.py
+python src\entorno.py
 python src\utilidades.py
 python src\extracto\cliente_api.py
 python src\extracto\fuentes.py
+python src\metricas\diarias.py
+python src\metricas\presencia.py
 python scripts\verificar_coherencia.py
 ```
 

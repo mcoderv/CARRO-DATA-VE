@@ -7,11 +7,13 @@ Un solo comando para comprobar el proyecto entero.
 Corre, en este orden:
 
     1. src/config.py                    la configuracion es coherente consigo misma
-    2. src/utilidades.py                las funciones puras se comportan
-    3. src/extracto/cliente_api.py      el cliente HTTP funciona sin red
-    4. src/extracto/fuentes.py          las fuentes devuelven la respuesta verbatim
-    5. src/metricas/diarias.py          las metricas diarias se calculan sin red
-    6. scripts/verificar_coherencia.py  los documentos y el codigo coinciden
+    2. src/entorno.py                   el cargador del .env local funciona sin tocar el entorno
+    3. src/utilidades.py                las funciones puras se comportan
+    4. src/extracto/cliente_api.py      el cliente HTTP funciona sin red
+    5. src/extracto/fuentes.py          las fuentes devuelven la respuesta verbatim
+    6. src/metricas/diarias.py          las metricas diarias se calculan sin red
+    7. src/metricas/presencia.py        la presencia se calcula sin red
+    8. scripts/verificar_coherencia.py  los documentos y el codigo coinciden
 
 Ninguno necesita red ni credenciales. El codigo de salida es 0 si todo esta
 bien y 1 si algun chequeo falla. Si algo falla, se imprime la salida completa
@@ -37,6 +39,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CHEQUEOS: Final[tuple[tuple[str, str, str], ...]] = (
     ("config", "src/config.py",
      "la configuracion es coherente consigo misma"),
+    ("entorno", "src/entorno.py",
+     "el cargador del .env local funciona sin tocar el entorno"),
     ("utilidades", "src/utilidades.py",
      "las funciones puras se comportan"),
     ("cliente_api", "src/extracto/cliente_api.py",
@@ -45,6 +49,8 @@ CHEQUEOS: Final[tuple[tuple[str, str, str], ...]] = (
      "las fuentes devuelven la respuesta verbatim"),
     ("metricas", "src/metricas/diarias.py",
      "las metricas diarias se calculan sin red"),
+    ("presencia", "src/metricas/presencia.py",
+     "la presencia se calcula sin red"),
     ("coherencia", "scripts/verificar_coherencia.py",
      "los documentos y el codigo coinciden"),
 )

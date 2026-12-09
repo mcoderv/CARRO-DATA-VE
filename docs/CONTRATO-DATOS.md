@@ -130,6 +130,8 @@ Es un **array**, siempre en el orden definido en `config.py`. Hoy: Toyota Coroll
 | `desaparecidos_retirados` | entero | Sí | `1` | Sin venta confirmada |
 | `mediana_pedido_usd` | número o `null` | Sí | `18500` | Mediana de precio pedido del modelo |
 
+**El primer día:** sin un catálogo de ayer con el que comparar, el bloque `movimiento` va en `null` (sección 3.3) y los cuatro campos de movimiento de cada fila de aquí van en `0`, porque el contrato los exige enteros. La web los ignora cuando `movimiento` es `null`.
+
 ### 3.6 Bloque `calidad` — desglose por regla
 
 Es un **array** con una entrada por cada regla que activó **al menos un vehículo**. Las reglas que no detectaron nada **no aparecen**. Se ordena por código de regla ascendente.

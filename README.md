@@ -27,6 +27,7 @@ CARRO_DATA_VE/
 ├── src/                      # Código fuente del pipeline modular
 │   ├── __init__.py
 │   ├── config.py             # Constantes: endpoints, umbrales, modelos vigilados
+│   ├── entorno.py            # Carga el .env local al importar config.py (D-034)
 │   ├── utilidades.py         # Funciones puras compartidas (texto, números, modelos)
 │   ├── extracto/             # Cliente API con rate-limit + fuentes (catalog, sale-prices)
 │   ├── calidad/              # Reglas R01-R14 como funciones puras + evaluador
@@ -68,23 +69,34 @@ La web consume tres archivos JSON desde `https://datosve.maryendigital.com/publi
 ## Cómo Usar (Desarrollo Local)
 1. Clona el repositorio.
 2. Activa el entorno virtual: `.venv\Scripts\activate`
-3. Instala dependencias: `pip install boto3 requests tzdata`
-   (`tzdata` es necesario en Windows para que `zoneinfo` resuelva `America/Caracas`; sin él el pipeline usa un offset fijo UTC-4, que también es correcto.)
-4. Ejecuta el pipeline: `python -m src.main`
-5. Los snapshots crudos de prueba se guardan en `data/`.
+3. Instala dependencias: `pip install boto3 requests tzdata python-dotenv`
+   (`tzdata` es necesario en Windows para que `zoneinfo` resuelva `America/Caracas`; sin él el pipeline usa un offset fijo UTC-4, que también es correcto. `python-dotenv` es opcional: el cargador de `.env` trae un parser propio de respaldo y funciona igual sin él.)
+4. Crea el archivo `.env` en la raíz del repositorio con las credenciales locales: `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y, para la CLI de `wrangler`, también `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`. Está fuera de git y `src/config.py` lo carga solo al importarse.
+5. Ejecuta el pipeline: `python -m src.main`
+6. Los snapshots crudos de prueba se guardan en `data/`.
 
 ### Comandos de verificación
 ```cmd
 python scripts\verificar_todo.py
 ```
-Corre los cinco chequeos del proyecto (configuración, utilidades, cliente HTTP, fuentes y coherencia de documentos), imprime un resumen y devuelve código de salida `1` si alguno falla, mostrando la salida del que falló. No requiere red ni credenciales.
+Corre los ocho chequeos del proyecto (configuración, entorno, utilidades, cliente HTTP, fuentes, métricas, presencia y coherencia de documentos), imprime un resumen y devuelve código de salida `1` si alguno falla, mostrando la salida del que falló. No requiere red ni credenciales.
 
 Cada chequeo por separado:
 
 ```cmd
 python src\config.py
 ```
-Imprime la configuración efectiva y la autoverifica (código de salida 1 si algo no cuadra).
+Imprime la configuración efectiva y la autoverifica (código de salida 1 si algo no cuadra). También dice de dónde salió cada variable de entorno: el archivo `.env` local o el entorno real.
+
+```cmd
+python src\entorno.py
+```
+Muestra el estado de la carga del `.env` local (ruta, si existe, backend de lectura) y autoverifica el parser y el cargador **sin tocar el entorno real**.
+
+```cmd
+python src\metricas\presencia.py
+```
+Autoverifica la pieza 8 sin red: nuevos, desaparecidos, vendidos frente a retirados y el desglose por modelo vigilado (Corolla y 4Runner).
 
 ```cmd
 python src\utilidades.py

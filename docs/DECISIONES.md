@@ -97,6 +97,8 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-031 | Un único comando de verificación (`scripts/verificar_todo.py`) | 2026-12-03 | AGENTS.md, README.md |
 | D-032 | El techo de R03 se ancla a la fecha del snapshot, no a la de ejecución | 2026-12-08 | REGLAS-CALIDAD.md v2 (`rules_v2`), `src/config.py` |
 | D-033 | R12 exige ids distintos: un duplicado de identidad no es un gemelo | 2026-12-08 | REGLAS-CALIDAD.md v2 (`rules_v2`), `src/calidad/reglas.py` |
+| D-034 | El `.env` local se carga al importar `config.py`; el entorno real siempre manda | 2026-12-08 | ARQUITECTURA.md v1.2, `src/entorno.py` |
+| D-035 | La identidad de presencia es el `id`; el cruce de ventas es por `slug` | 2026-12-08 | CONTRATO-DATOS.md v1, `src/metricas/presencia.py` |
 
 ---
 
@@ -537,6 +539,34 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 **Justificación:** El código estaba incumpliendo su propia especificación (P-006). La opción 3 no hace falta: R12 ya es ADVERTENCIA y su conteo no era un error, era una inflación. Con la corrección, el conteo de gemelos pasa a ser el número de fichas realmente repetidas, que es lo que la web necesita para no hacer pasar dos veces por el mismo auto al usuario.  
 **Consecuencias:** El cambio **no altera ninguna cifra actual** (R02 = 0 medido), así que la línea base sigue valiendo. La especificación de R12 no se toca, se corrige el código para cumplirla. El test que documentaba el comportamiento pendiente (`test_duplicado_con_misma_clave_activa_r12`) se sustituye por `test_duplicado_no_activa_r12`.  
 **Versión afectada:** REGLAS-CALIDAD.md v2 (`rules_v2`), `src/calidad/reglas.py`, `tests/test_evaluador.py`
+
+---
+
+### D-034: El `.env` local se carga al importar `config.py`; el entorno real siempre manda
+**Fecha:** 2026-12-08  
+**Contexto:** Las credenciales del pipeline son cinco variables de entorno: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CF_ACCOUNT_ID`, `CF_API_TOKEN` y `CF_D1_DATABASE_ID`. En GitHub Actions llegan como secrets, pero en el PC del dueño no llegaban de ninguna manera: el archivo `.env` local existía para `wrangler --env-file .env`, y **el código Python no lo leía**. `src/config.py` leía `os.environ` y nada cargaba el archivo, así que `python src\config.py` seguía diciendo "Secrets faltantes" con las cinco líneas presentes en el `.env`.  
+**Opciones:**  
+1. Exportar las variables a mano en cada terminal (`set ...`)  
+2. Un cargador de `.env` propio, solo con la librería estándar  
+3. Un cargador de `.env` con `python-dotenv`, más un parser propio de respaldo  
+**Decisión:** Opción 3. `src/entorno.py` carga el `.env` **al importar `config.py`**, de modo que en local basta con que el archivo exista en la raíz del repositorio. `python-dotenv` es el backend preferido; si no está instalado, actúa un parser propio con la librería estándar, para que el PC funcione sin instalar nada.  
+**Justificación:** El objetivo es que el PC quede usable de verdad para las piezas 10-16, y eso no se cumple con un `set` manual que hay que repetir en cada terminal. La dependencia externa queda como preferencia y no como requisito: `pip install python-dotenv` activa el parser de referencia y, sin él, el propio se comporta igual en el formato habitual (`CLAVE=valor`). Lo que hace que esto sea seguro es una regla fija: **el entorno real manda sobre el archivo**. Si una variable ya existe, el `.env` no la pisa. Así, en GitHub Actions el archivo —que no existe— no puede cambiar nada, y en local un `.env` viejo no puede pisar lo que exportó la consola.  
+**Consecuencias:** `src/config.py` gana `CARGA_ENTORNO` (un `ResultadoCarga`) y su sección "Entorno" dice de dónde salió cada variable. `src/entorno.py` es un módulo más: `python src\entorno.py` se autoverifica y entra en el corredor de `scripts/verificar_todo.py`, que pasa de 6 a 7 chequeos. Las pruebas suben de 69 a 92. En CI el archivo no existe y no pasa nada: es el caso normal. El `.env` sigue fuera de git (`.gitignore`) y el módulo nunca imprime su contenido: solo nombres de variables.  
+**Versión afectada:** ARQUITECTURA.md v1.2, `src/entorno.py`, `src/config.py`, `tests/test_entorno.py`, `scripts/verificar_todo.py`
+
+---
+
+### D-035: La identidad de presencia es el `id`; el cruce de ventas es por `slug`
+**Fecha:** 2026-12-08  
+**Contexto:** Para decir qué es nuevo y qué ha desaparecido hace falta una identidad estable de vehículo entre dos días. El catálogo trae `id`; el feed de ventas **no** (D-022) y su llave es el `slug` (D-018). La pieza 8 tiene que fijar las dos cosas, y además qué hacer con los vehículos que no tienen `id`: la regla R01 los marca como ERROR, pero el reporte igual tiene que contarlos en algún sitio.  
+**Opciones:**  
+1. Identidad por `slug` en todas partes  
+2. Identidad por `id` para la presencia y cruce de ventas por `slug`  
+3. Identidad por `id` y, para los vehículos sin `id`, cruzarlos por `slug`  
+**Decisión:** Opción 2. La presencia se sigue por `id` —la PK de `vehiculos_vistos` (D-019)— y el cruce con el feed de ventas es por `slug`, comparado en texto normalizado. Un vehículo sin `id` **no se puede seguir de un día a otro**: no cuenta como nuevo ni como desaparecido, porque no hay manera de saber si estaba ayer.  
+**Justificación:** El `id` es la única clave que el catálogo da de forma estable, y es la que ya usa el esquema de D1. El `slug` sirve para el cruce con las ventas precisely porque las ventas no traen `id`. La opción 3 duplicaría la identidad y dejaría dos reglas conviviendo (por `id` y por `slug`) para un caso que además es un error de datos: R01 ya avisa de esos vehículos.  
+**Consecuencias:** El primer día, sin catálogo de ayer, el bloque `movimiento` va en `null` y los cuatro campos de movimiento de cada modelo van en `0` (el contrato los exige enteros): la web los ignora cuando `movimiento` es `null`. La mediana de cada modelo reutiliza las reglas de la mediana general (R10 y rango) llamando a la función de la pieza 7, que por eso pasa a ser pública: las dos medianas no pueden divergir. `src/metricas/diarias.py` cambia lo mínimo (dos nombres públicos y una función nueva).  
+**Versión afectada:** CONTRATO-DATOS.md v1, ARQUITECTURA.md v1.2, `src/metricas/presencia.py`, `src/metricas/diarias.py`
 
 ---
 

@@ -111,8 +111,12 @@ class MetricasDiarias:
         return {"mercado": self.mercado(), "calidad": self.calidad()}
 
 
-def _mediana_publicable(valores: Sequence[float]) -> Optional[float]:
-    """Mediana sin decimales innecesarios (contrato v1, seccion 2.3)."""
+def mediana_publicable(valores: Sequence[float]) -> Optional[float]:
+    """Mediana sin decimales innecesarios (contrato v1, seccion 2.3).
+
+    Publica: la usa tambien src/metricas/presencia.py para la mediana de
+    cada modelo, con las MISMAS reglas que la mediana general (D-017).
+    """
     resultado = ut.mediana(valores)
     if resultado is None:
         return None
@@ -121,7 +125,31 @@ def _mediana_publicable(valores: Sequence[float]) -> Optional[float]:
     return round(float(resultado), 2)
 
 
-def _precios_de_pedido(
+def precio_de_pedido(
+    vehiculo: Dict[str, Any],
+    veredicto: Optional[ev.Veredicto],
+) -> Optional[float]:
+    """El precio que entra en la mediana de pedido de un vehiculo, o None.
+
+    Fuera los vehiculos marcados por R10 (D-017), los que no tienen precio
+    numerico y los que estan fuera del rango de la mediana.
+
+    Publica: la usa tambien src/metricas/presencia.py para la mediana de
+    cada modelo, para que las dos medianas no puedan divergir.
+    """
+    if veredicto is None or "R10" in veredicto.codigos:
+        return None
+    if not isinstance(vehiculo, dict):
+        return None
+    precio = ut.a_numero(vehiculo.get("price"))
+    if precio is None:
+        return None
+    if precio < config.PRECIO_MIN or precio > config.PRECIO_MAX:
+        return None
+    return float(precio)
+
+
+def precios_de_pedido(
     vehiculos: Sequence[Dict[str, Any]],
     veredictos: Dict[str, ev.Veredicto],
 ) -> List[float]:
@@ -135,16 +163,9 @@ def _precios_de_pedido(
         if not isinstance(vehiculo, dict):
             continue
         veredicto = veredictos.get(ev.clave_vehiculo(vehiculo, indice))
-        if veredicto is None:
-            continue
-        if "R10" in veredicto.codigos:
-            continue
-        precio = ut.a_numero(vehiculo.get("price"))
-        if precio is None:
-            continue
-        if precio < config.PRECIO_MIN or precio > config.PRECIO_MAX:
-            continue
-        precios.append(float(precio))
+        precio = precio_de_pedido(vehiculo, veredicto)
+        if precio is not None:
+            precios.append(precio)
     return precios
 
 
@@ -221,9 +242,9 @@ def calcular(
         con_errores=con_errores,
         con_advertencias=con_advertencias,
         ventas_reales_total=len(ventas),
-        mediana_pedido_usd=_mediana_publicable(
-            _precios_de_pedido(vehiculos, veredictos)),
-        mediana_cierre_usd=_mediana_publicable(_precios_de_cierre(ventas)),
+        mediana_pedido_usd=mediana_publicable(
+            precios_de_pedido(vehiculos, veredictos)),
+        mediana_cierre_usd=mediana_publicable(_precios_de_cierre(ventas)),
         rango_mediana={"min_usd": config.PRECIO_MIN,
                        "max_usd": config.PRECIO_MAX},
         reglas=_resumen_de_reglas(veredictos),

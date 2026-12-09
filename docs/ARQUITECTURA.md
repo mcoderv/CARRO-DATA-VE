@@ -112,6 +112,7 @@ CARRO_DATA_VE/
 ├── src/
 │   ├── __init__.py
 │   ├── config.py                  Constantes y parámetros del pipeline
+│   ├── entorno.py                 Carga el `.env` local (el entorno real manda)
 │   ├── utilidades.py              Funciones puras compartidas (texto, números, modelos)
 │   ├── main.py                    Orquestador idempotente
 │   ├── extracto/
@@ -158,13 +159,14 @@ CARRO_DATA_VE/
 | Módulo | Entrada | Salida | Responsabilidad | No debe hacer |
 |---|---|---|---|---|
 | `config.py` | — | Constantes | Endpoints, zona horaria, umbrales, modelos vigilados, versiones, nombres de bucket | Ninguna lógica de negocio |
+| `entorno.py` | Archivo `.env` | Variables en `os.environ` | Cargar el `.env` local; el entorno real manda sobre el archivo | No leer ni escribir secretos; no llama a la red |
 | `utilidades.py` | — | Texto normalizado, número, mediana, coincidencia de modelo, año del slug | Funciones puras compartidas por `calidad` y `metricas` | No sabe de reglas ni de mercado: solo compara |
 | `extracto/cliente_api.py` | URL | `Response` | GET con timeout, reintentos, backoff, lectura de `x-ratelimit-remaining`, caché en disco | Interpretar datos |
 | `extracto/fuentes.py` | — | `list[dict]` | `catalogo()` y `ventas()`; devolver **verbatim** lo que da la API | Limpiar ni transformar datos |
 | `calidad/reglas.py` | Vehículo | Lista de códigos | Cada regla es una **función pura**: `(vehiculo, config) -> bool o lista de hallazgos` | Escribir en disco o red |
 | `calidad/evaluador.py` | Vehículo | Veredicto | Aplica el registro de reglas y clasifica: ok / advertencia / error | Contar ni agregar |
 | `metricas/diarias.py` | Veredictos | Agregados | Total, `sin_errores`, `con_errores`, `con_advertencias`, medianas | Conocer el esquema de D1 |
-| `metricas/presencia.py` | Catálogo + D1 + ventas | Presencia | Nuevos, desaparecidos, vendidos/retirados, por modelo vigilado | Escribir directamente en D1 |
+| `metricas/presencia.py` | Catálogo de hoy + catálogo de ayer + ventas | Presencia | Nuevos, desaparecidos, vendidos/retirados, por modelo vigilado | Escribir en D1 o leer de D1 (eso es de la pieza 11) |
 | `metricas/cambios_precio.py` | Catálogo + D1 | Eventos | Cambios frente al último precio conocido | Decidir qué se publica |
 | `almacenamiento/r2.py` | Bytes / dicts | Confirmación | Subir crudo inmutable, publicar JSON, calcular SHA-256 | Transformar contenido |
 | `almacenamiento/d1.py` | Filas / SQL | Filas / confirmación | Lecturas y escrituras por lotes vía REST, con reintentos | Conocer reglas de negocio |
@@ -478,6 +480,8 @@ Un único archivo de constantes. Todo lo que alguien quiera cambiar sin tocar l�
 **Detección de CI:** `cache_habilitada()` devuelve `False` cuando detecta `GITHUB_ACTIONS=true`, y se puede forzar con `CACHE_HABILITADA=1|0`.
 
 **Nota:** los nombres de bucket y el dominio público **no son secretos**: viven aquí. Las credenciales sí, y solo como Secrets de GitHub.
+
+**Carga del `.env` local (D-034):** en el PC del dueño las credenciales se leen de un archivo `.env` en la raíz del repositorio, que está fuera de git (`.gitignore`). `src/entorno.py` lo carga **al importar `src/config.py`**, así que en local basta con que el archivo exista. El entorno real siempre manda: si una variable ya está definida, el archivo no la pisa (en GitHub Actions los secrets llegan como variables de entorno, y el archivo —que no existe— no puede cambiar nada). Se usa `python-dotenv` si está instalado; si no, un parser propio con la librería estándar. El módulo nunca imprime valores, solo nombres de variables. `python src\entorno.py` imprime el estado de la carga y se autoverifica.
 
 ---
 

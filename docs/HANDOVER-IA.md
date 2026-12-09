@@ -52,18 +52,18 @@ confiable para tendencias y contenido de mercado.
 | 5 | `src/calidad/reglas.py` | HECHO — R01...R14 como funciones puras + REGISTRY `rules_v2` (D-032, D-033) |
 | 6 | `src/calidad/evaluador.py` | HECHO — veredicto ok/advertencia/error; un vehiculo con 3 errores cuenta **una** vez |
 | 7 | `src/metricas/diarias.py` | HECHO — total, sin/con errores, con advertencias, dos medianas y desglose por regla |
-| 8 | `src/metricas/presencia.py` | PENDIENTE — nuevos, desaparecidos (vendidos vs retirados), desglose Corolla/4Runner |
+| 8 | `src/metricas/presencia.py` | HECHO — nuevos, desaparecidos (vendidos vs retirados), desglose Corolla/4Runner (D-035) |
 | 9 | `src/metricas/cambios_precio.py` | PENDIENTE — bajadas y subidas frente al ultimo precio |
 | 10 | `src/almacenamiento/r2.py` | PENDIENTE — crudo inmutable + SHA-256, publica los 3 JSON |
 | 11 | `src/almacenamiento/d1.py` | PENDIENTE — REST D1, lotes de 200, reintentos |
 | 12 | `src/publicacion/reporte.py` | PENDIENTE — 3 JSON con 56 campos e invariantes |
 | 13 | `src/main.py` | PENDIENTE — orquestador idempotente |
-| 14 | `tests/` | EN CURSO — 69 tests (reglas, evaluador, metricas), sin red y sin credenciales |
+| 14 | `tests/` | EN CURSO — 113 tests (reglas, evaluador, metricas, entorno, presencia), sin red y sin credenciales |
 | 15 | `.github/workflows/reporte-diario.yml` | PENDIENTE — cron `30 2 * * *` + `workflow_dispatch` |
 | 16 | Integracion en `maryendigital.com` | PENDIENTE — la web consume `latest.json` y avisa si tiene mas de 48 h |
 
 **Herramientas:** `scripts/verificar_coherencia.py` (54 comprobaciones en 8 grupos) y
-`scripts/verificar_todo.py` (corredor, D-031).
+`scripts/verificar_todo.py` (corredor de 8 chequeos, D-031).
 
 ---
 
@@ -74,19 +74,28 @@ confiable para tendencias y contenido de mercado.
     cd /d C:\Users\MD\Desktop\VSCODE\CARRO_DATA_VE
     python scripts\verificar_todo.py
 
-Salida esperada: "RESUMEN: 6 chequeos | 6 correctos | 0 fallos" y "RESULTADO: 54 correctos |
+Salida esperada: "RESUMEN: 8 chequeos | 8 correctos | 0 fallos" y "RESULTADO: 54 correctos |
 0 fallos | 1 avisos". El aviso es el esperado: los modulos de Fase 2 que faltan.
 
-Los cinco por separado, para depurar uno concreto:
+Los ocho por separado, para depurar uno concreto:
 
     python src\config.py
+    python src\entorno.py
     python src\utilidades.py
     python src\extracto\cliente_api.py
     python src\extracto\fuentes.py
+    python src\metricas\diarias.py
+    python src\metricas\presencia.py
     python scripts\verificar_coherencia.py
 
 **`python -m src.main` todavia NO existe** (`src/main.py` es la pieza 13). `python src\main.py`
 nunca va a funcionar: los modulos se importan como `from src import config`.
+
+**En local las credenciales se leen del `.env`** (D-034): el archivo va en la raiz del repositorio y esta fuera de git.
+`src/config.py` lo carga al importarse, asi que en el PC basta con que exista. El entorno real manda sobre
+el archivo: lo que exporte la consola no se pisa. Variables del pipeline: `R2_ACCESS_KEY_ID`,
+`R2_SECRET_ACCESS_KEY`, `CF_ACCOUNT_ID`, `CF_API_TOKEN` y `CF_D1_DATABASE_ID`. Para `wrangler` hacen
+falta ademas `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` (los dos nombres que lee la CLI).
 
 Sincronizacion con el remoto: `git pull`. Si el merge se aborta por cambios locales,
 `git reset --hard origin/main`.
