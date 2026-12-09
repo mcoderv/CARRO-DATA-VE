@@ -642,18 +642,26 @@ def main() -> int:
     # ------------------------------------------------------------------
     invasores = []
     movidos = []
-    for ruta in sorted(ROOT.rglob("*.py")):
-        rel = ruta.relative_to(ROOT).as_posix()
-        if "__pycache__" in rel:
+    # Solo el codigo del proyecto. Nada mas: .venv, site-packages y demas carpetas
+    # ajenas no son codigo nuestro y tienen tildeslegitimas (pip, rich, idna...).
+    for carpeta in ("src", "scripts", "tests"):
+        base = ROOT / carpeta
+        if not base.is_dir():
             continue
-        lineas, caracteres = acentos_no_ascii(ruta)
-        esperado = PY_CON_TILDES_ESPERADOS.get(rel)
-        if esperado is None:
-            if lineas:
-                invasores.append(f"{rel} ({lineas} lineas, {caracteres} caracteres)")
-        elif (lineas, caracteres) != esperado:
-            movidos.append(f"{rel}: {lineas} lineas y {caracteres} caracteres "
-                           f"(se esperaban {esperado[0]} y {esperado[1]})")
+        for ruta in sorted(base.rglob("*.py")):
+            rel = ruta.relative_to(ROOT).as_posix()
+            if "__pycache__" in rel:
+                continue
+            lineas, caracteres = acentos_no_ascii(ruta)
+            esperado = PY_CON_TILDES_ESPERADOS.get(rel)
+            if esperado is None:
+                if lineas:
+                    invasores.append(
+                        f"{rel} ({lineas} lineas, {caracteres} caracteres)")
+            elif (lineas, caracteres) != esperado:
+                movidos.append(
+                    f"{rel}: {lineas} lineas y {caracteres} caracteres "
+                    f"(se esperaban {esperado[0]} y {esperado[1]})")
     if invasores:
         fallo("I", "Las tildes del codigo Python solo estan donde estan declaradas",
               "sin declarar: " + "; ".join(invasores))

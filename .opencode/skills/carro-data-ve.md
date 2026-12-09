@@ -192,6 +192,12 @@ aritmética sobre narrativas. Decirlo por escrito evitó que se creyera que "ver
    entrega va en ZIP, **entrega el comando de un solo paso** (extrae, coloca y verifica hashes en la
    misma línea de Python) y comprueba en tu sandbox que funciona; no des por hecho el paso intermedio.
 
+10. **Probar un check en el sitio donde vive, no solo en tu sandbox.** El check de las tildes del
+    código (grupo I) daba verde aquí porque en el sandbox no hay `.venv`; en el PC del dueño recorrió
+    `pip`, `rich` e `idna` y dio FALLO con 5.000 líneas de culpa ajena. Lección: un check que
+    recorre el disco tiene que decidir **qué partes del disco son suyas** (aquí: `src/`, `scripts/`
+    y `tests/`), y probarse con las carpetas que el dueño tiene y tú no.
+
 ---
 
 ## 5 · Referencia técnica de CARRO_DATA_VE

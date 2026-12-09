@@ -723,8 +723,9 @@ tiene que ser una decisión y no un descuido.
 **Consecuencias:** La regla del repo se reescribe: el código es UTF-8 y puede llevar los caracteres
 que necesite para compararse con los `.md`; no se usan escapes `\uXXXX`. `scripts/verificar_coherencia.py`
 declara los 3 ficheros con su número de líneas y de caracteres (grupo I) y **falla** si aparece un
-cuarto fichero con tildes, o **avisa** si cambia el recuento de un fichero declarado. La regla queda
-escrita en `docs/HANDOVER-IA.md` y en la skill del repo.
+cuarto fichero con tildes, o **avisa** si cambia el recuento de un fichero declarado. Solo se mira
+el código del proyecto (`src/`, `scripts/`, `tests/`): el `.venv` y las carpetas ajenas no son código
+nuestro y tienen tildes legítimas. La regla queda escrita en `docs/HANDOVER-IA.md` y en la skill del repo.
 **Versión afectada:** `scripts/verificar_coherencia.py`, `.opencode/skills/carro-data-ve.md`, `docs/HANDOVER-IA.md`
 
 
