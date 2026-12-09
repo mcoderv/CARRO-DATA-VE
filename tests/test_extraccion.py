@@ -15,6 +15,8 @@ Corre desde la raiz del proyecto:
     python -m unittest discover -s tests -v
 """
 
+import base64
+import hashlib
 import json
 import sys
 import tempfile
@@ -286,3 +288,109 @@ class TestFuentes(unittest.TestCase):
         fu.ventas(cliente_ventas)
         self.assertEqual(cliente_catalogo.rutas[0], ("data",))
         self.assertEqual(cliente_ventas.rutas[0], ("data", "sales"))
+
+
+class TestCacheExacta(unittest.TestCase):
+    """La cache guarda el crudo tal cual y no pierde el limite de tasa.
+
+    Desde D-040 la suite completa corre dentro del gate: sin estas pruebas,
+    una regresion en la capa de red pasaba el control previo al commit.
+    """
+
+    def _cliente(self, guion, cache=False, directorio=None):
+        """Cliente con transporte guionado, sin red y sin dormir de verdad."""
+
+        def transporte(url, timeout, user_agent):
+            if not guion:
+                raise AssertionError("se pidio una respuesta que el guion no tiene")
+            return guion.pop(0)
+
+        return ca.ClienteAPI(
+            cache=cache,
+            directorio_cache=directorio,
+            transportador=transporte,
+            dormir=lambda segundos: None,
+            ahora=lambda: AHORA,
+        )
+
+    def test_la_cache_guarda_los_bytes_originales(self):
+        """El archivo de cache guarda los bytes EXACTOS del crudo.
+
+        Con la decodificacion con replaces, un cuerpo que no es UTF-8 valido
+        se guardaba con caracteres de sustitucion: los bytes cambiaban y su
+        SHA-256 ya no era el del original.
+        """
+        crudo = b'{"success":true,"data":[{"slug":"a\xff\xfe"}]}'
+        with tempfile.TemporaryDirectory() as carpeta:
+            cliente = self._cliente([], cache=True, directorio=carpeta)
+            url = "https://ejemplo.test/crudo"
+            cliente._guardar_cache(url, crudo, {})
+            registro = json.loads(
+                cliente._ruta_cache(url).read_text(encoding="utf-8"))
+            self.assertNotIn("cuerpo", registro)
+            guardado = base64.b64decode(registro["cuerpo_b64"])
+            self.assertEqual(guardado, crudo)
+            self.assertEqual(
+                hashlib.sha256(guardado).hexdigest(),
+                hashlib.sha256(crudo).hexdigest(),
+            )
+
+    def test_la_cache_sirve_los_mismos_bytes(self):
+        """La segunda peticion sale de la cache con los mismos bytes."""
+        cuerpo = _cuerpo()
+        with tempfile.TemporaryDirectory() as carpeta:
+            primero = self._cliente([ca.RespuestaCruda(200, {}, cuerpo)],
+                                    cache=True, directorio=carpeta)
+            primera = primero.obtener_json("https://ejemplo.test/catalogo")
+            segundo = self._cliente([], cache=True, directorio=carpeta)
+            segunda = segundo.obtener_json("https://ejemplo.test/catalogo")
+            self.assertFalse(primera.desde_cache)
+            self.assertTrue(segunda.desde_cache)
+            self.assertEqual(segunda.cuerpo, cuerpo)
+            self.assertEqual(
+                hashlib.sha256(segunda.cuerpo).hexdigest(),
+                hashlib.sha256(cuerpo).hexdigest(),
+            )
+
+    def test_la_cache_restaura_el_limite_de_tasa(self):
+        """Servir de la cache no deja el limite de tasa en un dato viejo."""
+        with tempfile.TemporaryDirectory() as carpeta:
+            primero = self._cliente([ca.RespuestaCruda(
+                200, {ca.CABECERA_REMAINING: "199", ca.CABECERA_LIMITE: "200"},
+                _cuerpo())], cache=True, directorio=carpeta)
+            primero.obtener_json("https://ejemplo.test/catalogo")
+            segundo = self._cliente([], cache=True, directorio=carpeta)
+            respuesta = segundo.obtener_json("https://ejemplo.test/catalogo")
+            self.assertTrue(respuesta.desde_cache)
+            self.assertEqual(respuesta.remaining, 199)
+            self.assertEqual(respuesta.limite, 200)
+
+    def test_una_cache_corrupta_no_tumba_la_corrida(self):
+        """Si el archivo de cache esta roto, se vuelve a pedir el dato."""
+        with tempfile.TemporaryDirectory() as carpeta:
+            cliente = self._cliente([ca.RespuestaCruda(200, {}, _cuerpo())],
+                                    cache=True, directorio=carpeta)
+            url = "https://ejemplo.test/catalogo"
+            ruta = cliente._ruta_cache(url)
+            ruta.parent.mkdir(parents=True, exist_ok=True)
+            ruta.write_text(
+                json.dumps({"url": url, "fecha_utc": AHORA.isoformat(),
+                            "cuerpo_b64": base64.b64encode(b"no soy json"
+                                                           ).decode("ascii")}),
+                encoding="utf-8")
+            respuesta = cliente.obtener_json(url)
+            self.assertFalse(respuesta.desde_cache)
+            self.assertEqual(respuesta.status, 200)
+
+    def test_las_urls_de_las_fuentes_salen_de_la_configuracion(self):
+        """Las fuentes se construyen con las constantes de config."""
+        self.assertEqual(fu.URL_CATALOGO,
+                         config.API_BASE_URL + config.ENDPOINT_CATALOG)
+        self.assertEqual(fu.URL_VENTAS,
+                         config.API_BASE_URL + config.ENDPOINT_SALE_PRICES)
+        self.assertEqual(fu.RUTA_CATALOGO, ("data",))
+        self.assertEqual(fu.RUTA_VENTAS, ("data", "sales"))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

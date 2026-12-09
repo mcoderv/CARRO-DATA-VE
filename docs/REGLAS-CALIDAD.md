@@ -277,6 +277,8 @@ id 10840 · slug dice 2019 · campo year dice 2017
 
 **Implementación (D-033):** la agrupación comprueba que el grupo tenga dos o más `id` **distintos**. Un `id` repetido con la misma clave es un duplicado de identidad, no un gemelo: de eso se ocupa R02, que ya lo marca como ERROR.
 
+**Sin `country_id` (D-036):** la clave **no** incluye el país. Se decidió a propósito: el catálogo es de una sola fuente y de un solo país, y las 8 filas medidas con `country_id` nulo ya están marcadas por R06 y R14. Meterlo cambiaría la semántica de la regla (obligaría a una `rules_v3` con reprocesado del histórico) sin ningún caso medido que lo justifique.
+
 **Ejemplo real:**
 ```text
 Toyota RAV4 Luxury 2026 · Caracas · $56.000

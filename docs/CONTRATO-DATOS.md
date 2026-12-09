@@ -62,7 +62,7 @@ Si este documento y el código no coinciden, el error está en el código. Si la
 | Serie histórica | `https://datosve.maryendigital.com/publico/history.json` |
 | Estado del pipeline | `https://datosve.maryendigital.com/publico/health.json` |
 
-**CORS:** permitido únicamente el origen `https://maryendigital.com`. La URL base `r2.dev` no se usa.
+**CORS:** permitidos únicamente los orígenes `https://maryendigital.com` y `https://www.maryendigital.com` (GET + HEAD). La URL base `r2.dev` no se usa.
 
 ---
 

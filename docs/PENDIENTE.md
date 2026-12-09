@@ -3,7 +3,7 @@
 > **Empieza por aquí si vienes a trabajar.** Dice qué falta, en qué orden y qué se acepta como
 > terminado.
 >
-> **Este archivo es la FUENTE DE VERDAD del estado del proyecto** (decisión D-037). Los demás
+> **Este archivo es la FUENTE DE VERDAD del estado del proyecto** (decisión D-041). Los demás
 > documentos —`README.md`, `AGENTS.md`, `docs/PLAN.md`, `docs/ESTADO.md`,
 > `docs/HANDOVER-IA.md` y `.opencode/skills/carro-data-ve.md` — **remiten aquí** en lugar de
 > repetir cifras. Si dos documentos dan dos números distintos, **gana esta tabla**.
@@ -31,7 +31,7 @@ El número de piezas no cambia: son 16, con el mismo orden de siempre. Cambia cu
 | 11 | `src/almacenamiento/d1.py` | 1 | Lee y escribe por REST, con lotes de 200 y reintentos | ⬜ PENDIENTE |
 | 12 | `src/publicacion/reporte.py` | 7, 8, 9 | Arma los 3 JSON cumpliendo el contrato v1 (57 campos) y sus invariantes | ⬜ PENDIENTE |
 | 13 | `src/main.py` | 3–12 | Orquestador idempotente: corre dos veces el mismo día y el resultado es el mismo | ⬜ PENDIENTE |
-| 14 | `tests/` | 3–13 | Todas las pruebas pasan **sin red y sin credenciales** | 🚧 EN CURSO — hoy hay 136 tests en 7 ficheros y la suite corre dentro del gate; cierra del todo cuando existan las piezas 10–13 |
+| 14 | `tests/` | 3–13 | Todas las pruebas pasan **sin red y sin credenciales** | 🚧 EN CURSO — hoy hay 147 tests en 7 ficheros y la suite corre dentro del gate; cierra del todo cuando existan las piezas 10–13 |
 | 15 | `.github/workflows/reporte-diario.yml` | 13 | Dispara el cron y acepta reejecución manual | ⬜ PENDIENTE |
 | 16 | Integración en `maryendigital.com` | 12 | La web consume `latest.json` y avisa si el reporte tiene más de 48 h | ⬜ PENDIENTE |
 
@@ -76,7 +76,7 @@ cliente HTTP, fuentes, reglas, evaluador, métricas diarias, presencia), **la su
 | P-004 | Qué hacer con los días fallidos al reprocesar | Hoy no hay reprocesado; el hueco queda visible |
 | P-005 | Validación efectiva de imágenes | Fichas con URL rota no se detectan |
 | P-007 | ~~El CORS realmente aplicado en `conduce-publico`~~ | **Resuelta el 2026-12-09 por D-039**: el bucket tiene `https://maryendigital.com` y `https://www.maryendigital.com`, solo `GET` y `HEAD`. `ORIGENES_CORS` ya lo refleja |
-| P-008 | ¿La clave de gemelo (R12) debe incluir `country_id`? Hoy no lo incluye, tal como fija el catálogo congelado | Incluirlo cambiaría la semántica de R12 y obligaría a `rules_v3` + reprocesado del histórico |
+| P-008 | ~~¿La clave de gemelo (R12) debe incluir `country_id`?~~ | **Resuelta el 2026-12-09 por D-036**: la clave NO incluye el país y `rules_v2` se queda congelado; incluirlo obligaría a `rules_v3` + reprocesado del histórico sin ningún caso medido que lo justifique |
 | P-006 | ~~R12 agrupa por la clave sin comprobar que el `id` sea distinto~~ | **Resuelta el 2026-12-08 por D-033**: R12 exige dos o más `id` distintos. Un duplicado de identidad activa R02, no R12. No cambia ninguna cifra actual (R02 = 0 medido) |
 
 ---

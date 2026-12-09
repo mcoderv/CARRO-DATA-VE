@@ -99,10 +99,12 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-033 | R12 exige ids distintos: un duplicado de identidad no es un gemelo | 2026-12-08 | REGLAS-CALIDAD.md v2 (`rules_v2`), `src/calidad/reglas.py` |
 | D-034 | El `.env` local se carga al importar `config.py`; el entorno real siempre manda | 2026-12-08 | ARQUITECTURA.md v1.2, `src/entorno.py` |
 | D-035 | La identidad de presencia es el `id`; el cruce de ventas es por `slug` | 2026-12-08 | CONTRATO-DATOS.md v1, `src/metricas/presencia.py` |
-| D-036 | El gate único incluye las reglas, el evaluador y la suite completa de tests | 2026-12-09 | `scripts/verificar_todo.py`, AGENTS.md, README.md |
-| D-037 | `docs/PENDIENTE.md` es la fuente de verdad del estado del proyecto | 2026-12-09 | `docs/PENDIENTE.md` y todos los documentos de estado |
-| D-038 | `base_mediana` entra en el bloque `mercado` del contrato v1 | 2026-12-09 | CONTRATO-DATOS.md v1, `src/metricas/diarias.py` |
+| D-036 | R12 se queda sin `country_id`: la clave es marca, modelo, año, precio y ciudad | 2026-12-09 | REGLAS-CALIDAD.md v2 (`rules_v2`), `src/calidad/reglas.py` |
+| D-037 | `docs/ESTADO.md` es la única fuente de verdad del estado (sustituida por D-041) | 2026-12-09 | AGENTS.md, README.md, docs/PLAN.md |
+| D-038 | `base_mediana` entra en el bloque `mercado` del contrato v1 (campo 57) | 2026-12-09 | CONTRATO-DATOS.md v1, `src/metricas/diarias.py` |
 | D-039 | `ORIGENES_CORS` refleja el CORS real del bucket `conduce-publico` | 2026-12-09 | `src/config.py`, `docs/PENDIENTE.md` |
+| D-040 | El gate único incluye las reglas, el evaluador y la suite completa de tests | 2026-12-09 | `scripts/verificar_todo.py`, AGENTS.md, README.md |
+| D-041 | `docs/PENDIENTE.md` es la fuente de verdad del estado del proyecto | 2026-12-09 | `docs/PENDIENTE.md` y todos los documentos de estado |
 
 ---
 
@@ -517,7 +519,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 **Consecuencias:** Un solo comando antes de cada commit, en Windows, Linux y CI por igual. El runner es un corredor, no un sustituto: cada chequeo sigue disponible por separado. Las autoverificaciones de los módulos (721 de las 2.708 líneas del proyecto, un 27 %) siguen siendo mini-suites; cuando se construya `tests/` (pieza 14) se 못하고 a pytest y cada módulo conservará solo un chequeo de humo.  
 **Versión afectada:** AGENTS.md, README.md, ESTADO.md, `scripts/verificar_todo.py`
 
-**Actualización (2026-12-09, D-036):** la suite `tests/` ya está en marcha y corre con `unittest` de la
+**Actualización (2026-12-09, D-040):** la suite `tests/` ya está en marcha y corre con `unittest` de la
 librería estándar, no con pytest (para no añadir dependencias), y el gate único ejecuta ahora las
 reglas, el evaluador y la suite completa.
 
@@ -577,55 +579,32 @@ reglas, el evaluador y la suite completa.
 **Consecuencias:** El primer día, sin catálogo de ayer, el bloque `movimiento` va en `null` y los cuatro campos de movimiento de cada modelo van en `0` (el contrato los exige enteros): la web los ignora cuando `movimiento` es `null`. La mediana de cada modelo reutiliza las reglas de la mediana general (R10 y rango) llamando a la función de la pieza 7, que por eso pasa a ser pública: las dos medianas no pueden divergir. `src/metricas/diarias.py` cambia lo mínimo (dos nombres públicos y una función nueva).  
 **Versión afectada:** CONTRATO-DATOS.md v1, ARQUITECTURA.md v1.2, `src/metricas/presencia.py`, `src/metricas/diarias.py`
 
-### D-036: El gate único incluye las reglas, el evaluador y la suite completa de tests
-**Fecha:** 2026-12-09
-**Contexto:** `scripts/verificar_todo.py` es el control que se corre antes de cada commit, y
-decía gatear el proyecto entero. Corría ocho chequeos: los módulos con autoverificación y la
-coherencia de los documentos. **No** corría `src/calidad/reglas.py`, **no** corría
-`src/calidad/evaluador.py` y **no** corría la suite de tests. Además, **ningún test importaba
-`src/extracto/*`**: la capa de red solo se ejercitaba porque el corredor lanzaba el módulo como
-script.
-**Opciones:**
-1. Dejar el gate como estaba y correr la suite aparte, como una disciplina distinta
-2. Meter las reglas, el evaluador y la suite en el gate
-**Decisión:** Opción 2.
-**Justificación:** Un control que no gatea lo que dice gatear es peor que no tener control: da una
-falsa sensación de seguridad. Con una regla de calidad mal escrita, `python src\calidad\reglas.py`
-fallaba pero el gate salía en verde, y la regresión llegaba a producción. Lo que sobraba no eran
-los módulos, sino los chequeos que los cubren.
-**Consecuencias:** El gate pasa de 8 a **11 chequeos**; la salida esperada es
-`RESUMEN: 11 chequeos | 11 correctos | 0 fallos`. La suite (136 tests) entra como un chequeo
-más. Se añaden `tests/test_config.py` (la rama que desactiva la caché en CI, D-026, que nunca se
-había ejercitado) y `tests/test_extracto.py` (la capa de extracción: caché byte a byte,
-`Retry-After` en formato fecha, tope de espera), de modo que la suite deja de ser ajena a la
-capa de red. La pieza 14 de `docs/PENDIENTE.md` deja de estar abierta como "tests pendientes".
-**Versión afectada:** `scripts/verificar_todo.py`, `AGENTS.md`, `README.md`,
-`docs/HANDOVER-IA.md`, `.opencode/skills/carro-data-ve.md`
 
-### D-037: `docs/PENDIENTE.md` es la fuente de verdad del estado del proyecto
-**Fecha:** 2026-12-09
-**Contexto:** El estado del proyecto estaba repetido en seis sitios —`AGENTS.md`, `README.md`,
-`docs/PLAN.md`, `docs/ESTADO.md`, `docs/HANDOVER-IA.md` y `.opencode/skills/carro-data-ve.md` —
-con seis cifras distintas, y ninguno mandaba. El manual que la siguiente IA lee primero decía que
-el motor de calidad no existía, y la skill decía que el catálogo de reglas iba en `rules_v1`
-cuando el código va en `rules_v2`. El documento que un dueño abre por el final recibía la
-instrucción del día 1.
-**Opciones:**
-1. Regenerar a mano todos los documentos en cada cierre de sesión
-2. Dejar una sola fuente de verdad y que los demás documentos remitan a ella con una fecha
-**Decisión:** Opción 2, con `docs/PENDIENTE.md` como fuente de verdad.
-**Justificación:** `PENDIENTE.md` ya tenía lo que hace falta: la lista pieza a pieza con su
-criterio de aceptación. El problema no era la información, era su duplicación: las cifras
-envejecen solas y un dato repetido en seis sitios está mal en cuanto uno de ellos se queda
-atrás. Repetir menos es lo que mantiene el repo diciendo la verdad.
-**Consecuencias:** Los seis documentos **remiten** a `docs/PENDIENTE.md` con la fecha de
-consulta en lugar de repetir cifras. Se eliminan de `HANDOVER-IA.md` los recuentos de líneas y
-constantes (envejecen solos y ya estaban desfasados) y la referencia al HEAD (que quedó
-desfasada en el mismo commit que lo actualizó). Las preguntas abiertas viven en `PENDIENTE.md`.
-**Versión afectada:** `docs/PENDIENTE.md`, `AGENTS.md`, `README.md`, `docs/PLAN.md`,
-`docs/ESTADO.md`, `docs/HANDOVER-IA.md`, `.opencode/skills/carro-data-ve.md`
 
-### D-038: `base_mediana` entra en el bloque `mercado` del contrato v1
+### D-036: R12 se queda sin `country_id`: la clave es marca, modelo, año, precio y ciudad
+**Fecha:** 2026-12-09  
+**Contexto:** La clave de gemelo de R12 es `(brand, model, year, price, city_name)`. La auditoría del 2026-12-09 preguntó si no debería incluir además `country_id`: dos vehículos con la misma ciudad homónima pero de países distintos se agruparían como gemelos. Es una pregunta legítima, pero cambia la semántica de una regla congelada.  
+**Opciones:**  
+1. Dejar la clave como está y dejarlo escrito  
+2. Incluir `country_id` en la clave de R12  
+**Decisión:** Opción 1. La clave no cambia.  
+**Justificación:** El catálogo viene de una sola fuente y es de un solo país: R14 ya marca lo que se escape (`country_id` distinto de Venezuela). Las 8 filas medidas con `country_id` nulo están **ya** marcadas por R06 y R14, así que el dato ausente no se cuela unnoticed. Añadir el país a la clave convertiría una coincidencia de ciudad homónima en un gemelo, y para eso no hay ningún caso medido. Además, cambiar la clave de una regla cambia su semántica: obligaría a publicar un catálogo `rules_v3` y a reprocesar el histórico, con lo que la serie histórica se movería.  
+**Consecuencias:** La especificación de `rules_v2` se queda congelada tal cual. Queda escrito aquí para que la pregunta no se reabra en cada auditoría. Si algún día la fuente trae vehículos de otro país, se revisa **con datos**, no por preventiva. **P-008 queda cerrada.**  
+**Versión afectada:** REGLAS-CALIDAD.md v2 (`rules_v2`), `src/calidad/reglas.py`
+
+### D-037: `docs/ESTADO.md` es la única fuente de verdad del estado
+**Fecha:** 2026-12-09  
+**Contexto:** Al cerrar la auditoría del 2026-12-09, el estado del proyecto estaba repetido en cinco sitios: `AGENTS.md`, `README.md`, `docs/PLAN.md`, `docs/HANDOVER-IA.md` y la skill del repo. Cada uno decía una cifra distinta (de "4 de 16" a "8 de 16") y ninguna se actualizaba al ritmo de las piezas. Ningún verificador puede atrapar eso: compara tokens compartidos, no afirmaciones.  
+**Opciones:**  
+1. Que cada documento mantenga su propia copia del estado  
+2. Que un solo documento sea la fuente de verdad y los demás la referencien  
+**Decisión:** Opción 2. `docs/ESTADO.md` es la fuente de verdad del estado y de las cifras.  
+**Justificación:** Mantener un dato replicado cuesta caro, porque se desincroniza sin que nada avise: el mismo repositorio llegó a decir "4 de 16", "6 de 16" y "8 de 16" en tres ficheros a la vez. Referenciar es más barato de mantener y deja una sola línea que corregir.  
+**Consecuencias:** `AGENTS.md`, `README.md`, `docs/PLAN.md`, `docs/HANDOVER-IA.md` y la skill del repo dejan de repetir cifras y pasan a apuntar a `docs/ESTADO.md`. Si un número aparece en dos sitios, es un defecto. La cifra de piezas del encabezado de este documento es la excepción consciente: se escribe aquí y no en los demás.  
+**Versión afectada:** AGENTS.md, README.md, docs/PLAN.md, docs/HANDOVER-IA.md, `.opencode/skills/carro-data-ve.md`
+**Estado:** sustituida por **D-041** (2026-12-09): el estado del proyecto vive ahora en `docs/PENDIENTE.md`. Se conserva porque su número ya estaba publicado y un número de decisión no cambia de significado.
+
+### D-038: `base_mediana` entra en el bloque `mercado` del contrato v1 (campo 57)
 **Fecha:** 2026-12-09
 **Contexto:** El contrato de datos v1 mencionaba `base_mediana` en los casos límite ("ningún
 vehículo cumple el rango de la mediana → `mediana_pedido_usd = null`, `base_mediana = 0`") y la
@@ -671,6 +650,56 @@ ningún paso del repo que configure el bucket (eso se hace a mano con `wrangler`
 bucket no se toca: ya es correcto.** P-007 queda cerrada.
 **Versión afectada:** `src/config.py`, `docs/PENDIENTE.md`, `docs/ARQUITECTURA.md`
 
+### D-040: El gate único incluye las reglas, el evaluador y la suite completa de tests
+**Fecha:** 2026-12-09
+**Contexto:** `scripts/verificar_todo.py` es el control que se corre antes de cada commit, y
+decía gatear el proyecto entero. Corría ocho chequeos: los módulos con autoverificación y la
+coherencia de los documentos. **No** corría `src/calidad/reglas.py`, **no** corría
+`src/calidad/evaluador.py` y **no** corría la suite de tests. Además, **ningún test importaba
+`src/extracto/*`**: la capa de red solo se ejercitaba porque el corredor lanzaba el módulo como
+script.
+**Opciones:**
+1. Dejar el gate como estaba y correr la suite aparte, como una disciplina distinta
+2. Meter las reglas, el evaluador y la suite en el gate
+**Decisión:** Opción 2.
+**Justificación:** Un control que no gatea lo que dice gatear es peor que no tener control: da una
+falsa sensación de seguridad. Con una regla de calidad mal escrita, `python src\calidad\reglas.py`
+fallaba pero el gate salía en verde, y la regresión llegaba a producción. Lo que sobraba no eran
+los módulos, sino los chequeos que los cubren.
+**Consecuencias:** El gate pasa de 8 a **11 chequeos**; la salida esperada es
+`RESUMEN: 11 chequeos | 11 correctos | 0 fallos`. La suite (147 tests) entra como un chequeo
+más. Se añaden `tests/test_config.py` (la rama que desactiva la caché en CI, D-026, que nunca se
+había ejercitado) y `tests/test_extraccion.py` (la capa de extracción: caché byte a byte,
+`Retry-After` en formato fecha, tope de espera), de modo que la suite deja de ser ajena a la
+capa de red. La pieza 14 de `docs/PENDIENTE.md` deja de estar abierta como "tests pendientes".
+**Nota de numeración (2026-12-09):** se publicó como D-036 y se renumera a **D-040** para que el número D-036 conserve el significado que ya tiene publicado (R12 sin `country_id`). El contenido no cambia.
+**Versión afectada:** `scripts/verificar_todo.py`, `AGENTS.md`, `README.md`,
+`docs/HANDOVER-IA.md`, `.opencode/skills/carro-data-ve.md`
+
+### D-041: `docs/PENDIENTE.md` es la fuente de verdad del estado del proyecto
+**Fecha:** 2026-12-09
+**Contexto:** El estado del proyecto estaba repetido en seis sitios —`AGENTS.md`, `README.md`,
+`docs/PLAN.md`, `docs/ESTADO.md`, `docs/HANDOVER-IA.md` y `.opencode/skills/carro-data-ve.md` —
+con seis cifras distintas, y ninguno mandaba. El manual que la siguiente IA lee primero decía que
+el motor de calidad no existía, y la skill decía que el catálogo de reglas iba en `rules_v1`
+cuando el código va en `rules_v2`. El documento que un dueño abre por el final recibía la
+instrucción del día 1.
+**Opciones:**
+1. Regenerar a mano todos los documentos en cada cierre de sesión
+2. Dejar una sola fuente de verdad y que los demás documentos remitan a ella con una fecha
+**Decisión:** Opción 2, con `docs/PENDIENTE.md` como fuente de verdad.
+**Justificación:** `PENDIENTE.md` ya tenía lo que hace falta: la lista pieza a pieza con su
+criterio de aceptación. El problema no era la información, era su duplicación: las cifras
+envejecen solas y un dato repetido en seis sitios está mal en cuanto uno de ellos se queda
+atrás. Repetir menos es lo que mantiene el repo diciendo la verdad.
+**Consecuencias:** Los seis documentos **remiten** a `docs/PENDIENTE.md` con la fecha de
+consulta en lugar de repetir cifras. Se eliminan de `HANDOVER-IA.md` los recuentos de líneas y
+constantes (envejecen solos y ya estaban desfasados) y la referencia al HEAD (que quedó
+desfasada en el mismo commit que lo actualizó). Las preguntas abiertas viven en `PENDIENTE.md`.
+**Nota de numeración (2026-12-09):** se renumera desde D-037 (que ya está publicado con otro significado) y **sustituye a D-037**, que señalaba `docs/ESTADO.md` como fuente de verdad del estado.
+**Versión afectada:** `docs/PENDIENTE.md`, `AGENTS.md`, `README.md`, `docs/PLAN.md`,
+`docs/ESTADO.md`, `docs/HANDOVER-IA.md`, `.opencode/skills/carro-data-ve.md`
+
 ---
 
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
@@ -686,9 +715,9 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | P-004 | ¿Qué ocurre con el backlog de días fallidos al reprocesar? | D-024 | Hoy no hay reprocesado; el hueco queda visible |
 | P-005 | ¿Se implementa validación efectiva de imágenes (descargar y verificar)? | D-016 | Afecta la detección de fichas publicables |
 | P-007 | ~~¿Cuál es el CORS realmente aplicado en el bucket `conduce-publico`?~~ | D-009, D-011 | **Resuelta el 2026-12-09 por D-039**: el bucket tiene `https://maryendigital.com` y `https://www.maryendigital.com`, solo `GET` y `HEAD`; `ORIGENES_CORS` ya lo refleja |
-| P-008 | ¿La clave de gemelo (R12) debe incluir `country_id`? Hoy no lo incluye | D-027 | Incluirlo cambiaría la semántica de R12 y obligaría a `rules_v3` + reprocesado del histórico |
+| P-008 | ~~¿La clave de gemelo (R12) debe incluir `country_id`?~~ | D-027, D-036 | **Resuelta el 2026-12-09 por D-036**: la clave NO incluye el país; `rules_v2` se queda congelado |
 
-> La lista completa de preguntas abiertas vive en `docs/PENDIENTE.md` (fuente de verdad, D-037).
+> La lista completa de preguntas abiertas vive en `docs/PENDIENTE.md` (fuente de verdad, D-041).
 
 ---
 
@@ -705,6 +734,7 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.6 | 2026-12-03 | Añadida D-031 (un único comando de verificación del proyecto) | MCode |
 | 1.7 | 2026-12-08 | Añadidas D-032 (el techo de R03 se ancla a la fecha del snapshot) y D-033 (R12 exige ids distintos). Pieza 7 de la Fase 2 | MCode |
 | 1.8 | 2026-12-09 | Añadidas D-036 (el gate incluye reglas, evaluador y suite), D-037 (`docs/PENDIENTE.md` como fuente de verdad del estado) y D-038 (`base_mediana` en el bloque `mercado`). Correcciones de la auditoría del repo | MCode |
+| 1.10 | 2026-12-09 | Corrección de numeración: la decisión del gate pasa a **D-040** y la de `docs/PENDIENTE.md` a **D-041**, para que ningún número ya publicado cambie de significado. Se restituyen **D-036** (R12 sin `country_id`, que cerraba P-008) y **D-037** (`docs/ESTADO.md` como fuente de verdad). Los ficheros de tests de extracción se consolidan en `tests/test_extraccion.py` | MCode |
 | 1.9 | 2026-12-09 | Añadida D-039 (`ORIGENES_CORS` refleja el CORS real del bucket, medida con `wrangler`). Cierra P-007 | MCode |
 
 ---

@@ -144,7 +144,7 @@ CARRO_DATA_VE/
 │   ├── test_metricas_presencia.py Nuevos, desaparecidos y desglose por modelo
 │   ├── test_entorno.py            Carga del .env local
 │   ├── test_config.py             Configuración, incluida la caché apagada en CI
-│   └── test_extracto.py           Cliente HTTP y fuentes, sin red
+│   └── test_extraccion.py           Cliente HTTP y fuentes, sin red
 ├── data/                          Snapshots crudos locales (pruebas, no se versiona)
 ├── scripts/                       Utilidades (verificación del proyecto)
 └── .github/workflows/             (PENDIENTE)
@@ -598,7 +598,7 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 | Unitarias | Nuevos, desaparecidos, vendidos vs retirados y desglose por modelo vigilado | `tests/test_metricas_presencia.py` |
 | Unitarias | Carga del `.env` local, respeto por el entorno real y ausencia de archivo | `tests/test_entorno.py` |
 | Unitarias | Configuración, incluida la rama que desactiva la caché en CI (D-026) | `tests/test_config.py` |
-| Unitarias | Cliente HTTP y fuentes: reintentos, `Retry-After`, rate limit, caché byte a byte | `tests/test_extracto.py` |
+| Unitarias | Cliente HTTP y fuentes: reintentos, `Retry-After`, rate limit, caché byte a byte | `tests/test_extraccion.py` |
 | **Pendiente** | Contrato de los 3 JSON y sus invariantes | `tests/test_publicacion.py` — se escribe con la pieza 12 |
 | **Pendiente** | Dos corridas con la misma fecha producen exactamente el mismo resultado | `tests/test_idempotencia.py` — se escribe con la pieza 13 |
 | **Pendiente** | Corrida completa sobre un fixture local en `data/` | `tests/test_integracion.py` — se escribe con la pieza 13 |
@@ -606,8 +606,8 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 
 **Regla:** ninguna prueba puede llamar a la API real. Los fixtures son crudos previamente descargados en `data/`. Las pruebas deben correr sin credenciales.
 
-**Estado (2026-12-09):** 136 tests en 7 ficheros, todos en verde y todos dentro del gate
-(`scripts/verificar_todo.py`, D-036). Las tres filas marcadas como *pendiente* dependen de
+**Estado (2026-12-09):** 147 tests en 7 ficheros, todos en verde y todos dentro del gate
+(`scripts/verificar_todo.py`, D-040). Las tres filas marcadas como *pendiente* dependen de
 piezas que aún no existen; hasta entonces, la idempotencia y el contrato de los 3 JSON **no
 tienen prueba**, aunque este documento las prometa.
 

@@ -2,7 +2,7 @@
 
 **Actualizado:** 2026-12-09  
 **Fase actual:** Fase 2 (implementación) — 8 de 16 piezas  
-**Estado vigente:** `docs/PENDIENTE.md` (2026-12-09) — este documento resume, no manda (D-037)  
+**Estado vigente:** `docs/PENDIENTE.md` (2026-12-09) — este documento resume, no manda (D-041)  
 **Fuente de las cifras:** mediciones propias sobre `https://conduceapp.com/api/v1/`
 
 ---
@@ -12,7 +12,7 @@
 | Entregable | Estado | Validación |
 |---|---|---|
 | `docs/PLAN.md` | ✅ | 14 secciones, 704 líneas |
-| `docs/DECISIONES.md` | ✅ | 38 decisiones (D-001…D-038), versionado |
+| `docs/DECISIONES.md` | ✅ | 41 decisiones (D-001…D-041), versionado |
 | `docs/ARQUITECTURA.md` | ✅ | 18 secciones, esquema D1 campo por campo |
 | `docs/CONTRATO-DATOS.md` | ✅ | 57 campos del contrato v1 |
 | `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida, catálogo `rules_v2` |
@@ -38,8 +38,8 @@
 | `tests/test_entorno.py` | ✅ | `python -m unittest discover -s tests -v` → 23 tests del cargador de `.env` |
 | `tests/test_metricas_presencia.py` | ✅ | `python -m unittest discover -s tests -v` → 21 tests de presencia |
 | `tests/test_config.py` | ✅ | 10 tests de configuración (incluida la rama que desactiva la caché en CI) |
-| `tests/test_extracto.py` | ✅ | 10 tests de la capa de extracción (cliente HTTP y fuentes, sin red) |
-| **Suite completa** | ✅ | **136 tests, sin red y sin credenciales** |
+| `tests/test_extraccion.py` | ✅ | 21 tests de la capa de extracción (cliente HTTP y fuentes, sin red) |
+| **Suite completa** | ✅ | **147 tests, sin red y sin credenciales** |
 | `scripts/verificar_coherencia.py` | ✅ | 54 comprobaciones, 0 fallos |
 | `scripts/verificar_todo.py` | ✅ | corre los **11 chequeos** (los nueve módulos, la suite de tests y la coherencia documental), un único código de salida |
 
@@ -162,10 +162,12 @@ Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
 | D-033 | R12 exige ids distintos | un duplicado de identidad activa R02, no R12 |
 | D-034 | El `.env` local se carga al importar `config.py` | `src/entorno.py`; el entorno real siempre manda sobre el archivo |
 | D-035 | La identidad de presencia es el `id`; el cruce de ventas es por `slug` | `src/metricas/presencia.py` |
-| D-036 | El gate único incluye las reglas, el evaluador y la suite completa | `scripts/verificar_todo.py` corre 11 chequeos |
-| D-037 | El estado del proyecto vive solo en `docs/PENDIENTE.md` | los demás documentos remiten con fecha |
+| D-036 | R12 se queda sin `country_id` | la clave de gemelo es marca, modelo, año, precio y ciudad; `rules_v2` congelado |
+| D-037 | `docs/ESTADO.md` era la fuente de verdad del estado | sustituida por D-041 |
 | D-038 | `base_mediana` entra en el bloque `mercado` del contrato v1 | `src/metricas/diarias.py`; el JSON declara el tamaño de la muestra |
 | D-039 | `ORIGENES_CORS` refleja el CORS real del bucket | medido el 2026-12-09: `maryendigital.com` y `www.maryendigital.com`, solo GET y HEAD |
+| D-040 | El gate único incluye las reglas, el evaluador y la suite completa | `scripts/verificar_todo.py` corre 11 chequeos |
+| D-041 | El estado del proyecto vive solo en `docs/PENDIENTE.md` | los demás documentos remiten con fecha |
 
 ---
 
@@ -218,11 +220,15 @@ Qué cambió:
 
 | Cambio | Dónde |
 |---|---|
-| El gate único corre ahora **11 chequeos**: los nueve módulos, **la suite completa** y la coherencia documental | `scripts/verificar_todo.py` (D-036) |
+| El gate único corre ahora **11 chequeos**: los nueve módulos, **la suite completa** y la coherencia documental | `scripts/verificar_todo.py` (D-040) |
 | La caché guarda el crudo **byte a byte** (base64) y **restaura el límite de tasa** al servirla | `src/extracto/cliente_api.py` |
 | `base_mediana` (el tamaño de la muestra de la mediana) entra en el bloque `mercado` | `src/metricas/diarias.py`, `docs/CONTRATO-DATOS.md` (D-038) |
-| El estado del proyecto vive **solo** en `docs/PENDIENTE.md`; los demás documentos remiten con fecha | todos los documentos de estado (D-037) |
+| El estado del proyecto vive **solo** en `docs/PENDIENTE.md`; los demás documentos remiten con fecha | todos los documentos de estado (D-041) |
 | El mapa de módulos y el plan de pruebas nombran los ficheros de test **reales** y los que faltan de verdad | `docs/ARQUITECTURA.md` |
 | El paso 4 del workflow dice `python -m src.main` (no `python src/main.py`, que nunca funcionó) | `docs/ARQUITECTURA.md` §12 |
-| La suite toca por fin la capa de extracción: **136 tests** en 7 ficheros | `tests/` |
+| La suite toca por fin la capa de extracción: **147 tests** en 7 ficheros | `tests/` |
 | El CORS real de `conduce-publico` quedó medido y `ORIGENES_CORS` lo refleja (P-007 cerrada) | `src/config.py` (D-039) |
+| La numeración de las decisiones se corrige: el gate pasa a **D-040** y `docs/PENDIENTE.md` a **D-041**, para que ningún número ya publicado cambie de significado | `docs/DECISIONES.md` (D-036 y D-037 restauradas) |
+| R12 se queda **sin `country_id`**: la clave de gemelo es marca, modelo, año, precio y ciudad | `docs/REGLAS-CALIDAD.md` (D-036); **cierra P-008** |
+| Los tests de extracción se consolidan en **un solo fichero** (`tests/test_extraccion.py`, 21 tests) y la suite queda en **147 tests** | `tests/` |
+| Recuperados los saltos de línea finales en `src/metricas/diarias.py` y `tests/test_metricas_diarias.py` | — |

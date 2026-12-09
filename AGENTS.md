@@ -16,7 +16,7 @@ deducen del código.
 | 2 | **`docs/HANDOVER-IA.md`** | **Estado del proyecto y manual de traspaso: qué está hecho, qué falta y cómo se trabaja aquí** | 3 min |
 | 3 | **`docs/PENDIENTE.md`** | **Qué falta y quién lo hace.** Empieza por aquí si viniste a trabajar | 2 min |
 | 4 | `docs/ESTADO.md` | Qué está hecho, con los números medidos | 2 min |
-| 5 | **`docs/DECISIONES.md`** | **Por qué** se tomó cada decisión (D-001…D-031). Es el documento que manda | 8 min |
+| 5 | **`docs/DECISIONES.md`** | **Por qué** se tomó cada decisión (D-001…D-041). Es el documento que manda | 8 min |
 | 6 | `docs/PLAN.md` | Visión, alcance, metodología, roadmap por fases | 6 min |
 | 7 | `docs/ARQUITECTURA.md` | Módulos, secuencia de corrida, esquema D1, diagramas | 8 min |
 | 8 | `docs/CONTRATO-DATOS.md` | Los 57 campos del contrato v1 que ve la web | 6 min |
@@ -31,7 +31,7 @@ proyecto en particular).
 **Precedencia cuando dos documentos se contradigan:**
 `DECISIONES.md` > `ARQUITECTURA.md` > `CONTRATO-DATOS.md` > `REGLAS-CALIDAD.md` > `PLAN.md` > `README.md`.
 
-**Para el ESTADO del proyecto (qué está hecho y qué falta) manda `docs/PENDIENTE.md`** (D-037):
+**Para el ESTADO del proyecto (qué está hecho y qué falta) manda `docs/PENDIENTE.md`** (D-041):
 los demás documentos remiten a él con una fecha, no repiten cifras. Si dos documentos dan dos
 números distintos de piezas hechas, gana `PENDIENTE.md`.
 
@@ -57,7 +57,7 @@ Esta tabla es la que más errores ahorra.
 | `src/metricas/presencia.py` | Nuevos, desaparecidos, vendidos vs retirados y desglose por modelo vigilado | `python src\metricas\presencia.py` |
 | `src/calidad/reglas.py` | R01–R14 como funciones puras + registro `rules_v2` | `python src\calidad\reglas.py` |
 | `src/calidad/evaluador.py` | Veredicto por vehículo (ok / advertencia / error) | `python src\calidad\evaluador.py` |
-| `tests/` | Suite completa (7 ficheros, 136 tests), sin red y sin credenciales | `python -m unittest discover -s tests -v` |
+| `tests/` | Suite completa (7 ficheros, 147 tests), sin red y sin credenciales | `python -m unittest discover -s tests -v` |
 | `scripts/verificar_coherencia.py` | Comprueba que los 5 documentos de la Fase 1 en `docs/` sean coherentes entre sí | `python scripts\verificar_coherencia.py` |
 | `scripts/verificar_todo.py` | Corredor: corre los once chequeos (los nueve módulos, la suite de tests y la coherencia documental) y devuelve un único código de salida | `python scripts\verificar_todo.py` |
 
@@ -103,7 +103,7 @@ Corre los **once chequeos** (los nueve módulos con autoverificación, **la suit
 `1` si alguno falla.
 Si algo falla, imprime la salida completa de ese chequeo. **Ejecútalo antes de cada commit.**
 
-Desde D-036 el gate incluye las reglas, el evaluador y la suite: antes una regresión en esas
+Desde D-040 el gate incluye las reglas, el evaluador y la suite: antes una regresión en esas
 piezas pasaba el control previo al commit y llegaba a producción.
 
 Cada chequeo también se puede correr por separado (así se depura uno concreto):
@@ -151,7 +151,7 @@ Este repo es **CARRO_DATA_VE**. Su vocabulario es propio:
 
 | Elemento | En CARRO_DATA_VE |
 |---|---|
-| Decisiones | `D-001` … `D-038` (tres dígitos) |
+| Decisiones | `D-001` … `D-041` (tres dígitos) |
 | Reglas de calidad | `R01` … `R14` |
 | Contrato de datos | `v1`, 57 campos |
 | Versión de reglas | `rules_v2` |
@@ -186,7 +186,7 @@ chequeo que falló y muestra su salida, así que no hay que ir a buscar qué se 
 
 **Fase 1 (documentación) cerrada y verificada** · **Fase 2 (código) en curso**: 8 de 16 piezas
 hechas. La lista pieza a pieza, con su criterio de aceptación, está en **`docs/PENDIENTE.md`**
-(fuente de verdad, D-037); la siguiente es la **pieza 9, `src/metricas/cambios_precio.py`**.
+(fuente de verdad, D-041); la siguiente es la **pieza 9, `src/metricas/cambios_precio.py`**.
 
 Lo último medido sobre la fuente real (catálogo de 3.963 vehículos, 30-nov-2026):
 ~1,2% de fichas con error, 27,5% con advertencia (dominada por versión vacía), 61 precios fuera

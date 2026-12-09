@@ -28,7 +28,7 @@ Lee en este orden, sin saltarte el primero:
 
 1. **AGENTS.md** (raíz del repo) — el manual de arranque: qué existe, qué no, y las reglas.
 2. **docs/HANDOVER-IA.md** — estado del proyecto, qué falta, cómo se entrega el trabajo.
-3. **docs/PENDIENTE.md** — la lista viva de piezas con su criterio de aceptación. Es la **fuente de verdad del estado** (D-037): los demás documentos remiten a él, no repiten cifras.
+3. **docs/PENDIENTE.md** — la lista viva de piezas con su criterio de aceptación. Es la **fuente de verdad del estado** (D-041): los demás documentos remiten a él, no repiten cifras.
 4. **docs/DECISIONES.md** — por qué se decidió cada cosa. Es el documento que manda.
 
 Antes de tocar nada, y antes de cada commit:
@@ -39,7 +39,7 @@ Ese es **el** comando: corre los once chequeos del proyecto (los nueve módulos 
 autoverificación, **la suite completa de tests** y la coherencia de documentos) y devuelve un
 único código de salida. Si da 0, se puede commitear. No requiere red ni credenciales.
 
-Antes de D-036 el corredor no gateaba las reglas, el evaluador ni la suite, y ningún test tocaba
+Antes de D-040 el corredor no gateaba las reglas, el evaluador ni la suite, y ningún test tocaba
 la capa de extracción: una regresión en esas piezas pasaba el control previo al commit y llegaba
 a producción. No vuelvas a esa situación.
 
@@ -209,7 +209,7 @@ de reporte en VET es la clave de idempotencia (D-024).
 
 **Estado:** 8 de 16 piezas listas (config, utilidades, cliente HTTP, fuentes, las 14 reglas, el
 evaluador, las métricas diarias y la presencia). El estado vivo está en **docs/PENDIENTE.md**
-(fuente de verdad, D-037). La siguiente es src/metricas/cambios_precio.py (pieza 9): bajadas y
+(fuente de verdad, D-041). La siguiente es src/metricas/cambios_precio.py (pieza 9): bajadas y
 subidas de precio frente a la última vista conocida (D-020).
 
 **Lo que depende del dueño:** nada bloquea la construcción. La infraestructura de Cloudflare está

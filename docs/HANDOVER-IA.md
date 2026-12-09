@@ -9,7 +9,7 @@
 
 Ultima actualizacion: **2026-12-09**. Piezas terminadas: **8 de 16**.
 
-> El estado completo, pieza a pieza, esta en `docs/PENDIENTE.md` (fuente de verdad, D-037).
+> El estado completo, pieza a pieza, esta en `docs/PENDIENTE.md` (fuente de verdad, D-041).
 > Este documento lo resume; no lo repita aqui, o las cifras envejecen solas.
 
 ---
@@ -23,7 +23,7 @@ confiable para tendencias y contenido de mercado.
 - **NO es un bot de trading.** No lo era el proyecto del dueno en otro repositorio.
 - **NO es el repositorio `toyota_pruebas` (DATA_VEH).** Ahi el vocabulario es otro: decisiones
   `D-01...D-23` (dos digitos), trampas `T-API-*`, `P-*`, `DP-*`, y un estandar de puntuacion
-  "oraculo" con DuckDB. **Mezclar ambos ya paso una vez.** Aqui las decisiones son `D-001...D-035`
+  "oraculo" con DuckDB. **Mezclar ambos ya paso una vez.** Aqui las decisiones son `D-001...D-041`
   (tres digitos), las reglas son `R01...R14` y el contrato v1 tiene 57 campos.
 - **Las trampas de `docs/TRAMPAS-DE-DATOS.md` estan medidas por nosotros sobre esta fuente.** Si
   no lo mediste con un comando sobre esta fuente, no lo afirmes.
@@ -61,13 +61,13 @@ confiable para tendencias y contenido de mercado.
 | 11 | `src/almacenamiento/d1.py` | PENDIENTE — REST D1, lotes de 200, reintentos |
 | 12 | `src/publicacion/reporte.py` | PENDIENTE — 3 JSON con 57 campos e invariantes |
 | 13 | `src/main.py` | PENDIENTE — orquestador idempotente |
-| 14 | `tests/` | EN CURSO — 136 tests en 7 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion y extraccion), sin red y sin credenciales; la suite corre dentro del gate |
+| 14 | `tests/` | EN CURSO — 147 tests en 7 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion y extraccion), sin red y sin credenciales; la suite corre dentro del gate |
 | 15 | `.github/workflows/reporte-diario.yml` | PENDIENTE — cron `30 2 * * *` + `workflow_dispatch` |
 | 16 | Integracion en `maryendigital.com` | PENDIENTE — la web consume `latest.json` y avisa si tiene mas de 48 h |
 
 **Herramientas:** `scripts/verificar_coherencia.py` (54 comprobaciones en 8 grupos) y
 `scripts/verificar_todo.py` (corredor de 11 chequeos: los nueve modulos, la suite completa de
-tests y la coherencia documental; D-031 y D-036).
+tests y la coherencia documental; D-031 y D-040).
 
 ---
 
@@ -191,9 +191,10 @@ D-028 el Corolla 2029 cuenta como ERROR (techo +1) · D-029 urllib de la libreri
 User-Agent propio · D-030 `fuentes.py` verbatim y respuesta completa con el cuerpo en bytes ·
 D-031 un unico comando de verificacion · D-034 el `.env` local se carga al importar
 `config.py` · D-035 la identidad de presencia es el `id` y el cruce de ventas es por `slug` ·
-D-036 el gate incluye las reglas, el evaluador y la suite completa de tests · D-037 el estado
-del proyecto vive solo en `docs/PENDIENTE.md` · D-038 `base_mediana` entra en el bloque `mercado`
-del contrato v1.
+D-036 R12 se queda sin `country_id` · D-038 `base_mediana` entra en el bloque `mercado`
+del contrato v1 · D-039 el CORS real del bucket · D-040 el gate incluye las reglas, el evaluador
+y la suite completa de tests · D-041 el estado del proyecto vive solo en
+`docs/PENDIENTE.md`.
 
 Pendientes: P-001 reglas propias del feed de ventas · P-002 mitigacion del cron caido en silencio ·
 P-004 que hacer con los dias fallidos al reprocesar · P-005 validacion efectiva de imagenes.

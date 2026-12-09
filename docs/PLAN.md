@@ -349,7 +349,7 @@ Todos los diseños y implementaciones deben cumplir:
 - ⏳ src/almacenamiento/d1.py - Lectura/escritura en D1 (REST API)
 - ⏳ src/publicacion/reporte.py - Generador de latest/history/health.json
 - ⏳ src/main.py - Orquestador idempotente
-- 🚧 tests/ - 136 tests en 7 ficheros, sin red y sin credenciales, dentro del gate
+- 🚧 tests/ - 147 tests en 7 ficheros, sin red y sin credenciales, dentro del gate
 
 **Dependencias:**
 - Fase 1 completada (documentación aprobada)
@@ -702,4 +702,4 @@ Todas las decisiones técnicas se documentan en `docs/DECISIONES.md` con:
 ---
 
 **Fin del documento PLAN.md**  
-**Próximo paso:** la pieza 9, `src/metricas/cambios_precio.py` (bajadas y subidas frente al último precio conocido). El estado completo, pieza a pieza, está en `docs/PENDIENTE.md` (fuente de verdad, D-037).
+**Próximo paso:** la pieza 9, `src/metricas/cambios_precio.py` (bajadas y subidas frente al último precio conocido). El estado completo, pieza a pieza, está en `docs/PENDIENTE.md` (fuente de verdad, D-041).

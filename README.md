@@ -35,7 +35,7 @@ CARRO_DATA_VE/
 │   ├── almacenamiento/       # (pendiente) Adapters para R2 (S3 API) y D1 (REST API)
 │   ├── publicacion/          # (pendiente) Generador de latest.json / history.json / health.json
 │   └── main.py               # (pendiente) Orquestador idempotente
-├── tests/                    # Suite completa: 7 ficheros, 136 tests, sin red ni credenciales
+├── tests/                    # Suite completa: 7 ficheros, 147 tests, sin red ni credenciales
 ├── data/                     # Snapshots crudos locales para desarrollo y pruebas
 ├── scripts/                  # Scripts auxiliares (uno por tarea, no código de producción)
 │   └── verificar_coherencia.py  # Comprueba que los documentos de docs/ sean coherentes
@@ -44,7 +44,7 @@ CARRO_DATA_VE/
 ```
 
 > Lo marcado como **(pendiente)** todavía NO existe en el repositorio. El estado real, pieza a
-> pieza, está en `docs/PENDIENTE.md` (fuente de verdad, D-037).
+> pieza, está en `docs/PENDIENTE.md` (fuente de verdad, D-041).
 
 ## Contrato de Datos (v1)
 La web consume tres archivos JSON desde `https://datosve.maryendigital.com/publico/`:
@@ -88,7 +88,7 @@ python scripts\verificar_todo.py
 ```
 Corre los **once chequeos** del proyecto (configuración, entorno, utilidades, cliente HTTP, fuentes, reglas, evaluador, métricas, presencia, **la suite completa de tests** y coherencia de documentos), imprime un resumen y devuelve código de salida `1` si alguno falla, mostrando la salida del que falló. No requiere red ni credenciales.
 
-Desde D-036 el gate incluye las reglas, el evaluador y la suite: antes, una regresión en esas piezas pasaba el control previo al commit y llegaba a producción.
+Desde D-040 el gate incluye las reglas, el evaluador y la suite: antes, una regresión en esas piezas pasaba el control previo al commit y llegaba a producción.
 
 Cada chequeo por separado:
 
@@ -140,7 +140,7 @@ Autoverifica los conteos binarios, las dos medianas, `base_mediana` y el desglos
 ```cmd
 python -m unittest discover -s tests -v
 ```
-Corre la suite completa (7 ficheros, 136 tests), sin red y sin credenciales.
+Corre la suite completa (7 ficheros, 147 tests), sin red y sin credenciales.
 
 ```cmd
 python scripts\verificar_coherencia.py
@@ -167,7 +167,7 @@ El diseño completo está en `docs/ARQUITECTURA.md` §12.
 https://github.com/mcoderv/CARRO-DATA-VE — privado, rama `main`.
 
 ## Estado del Proyecto
-El estado **vive en `docs/PENDIENTE.md`** (fuente de verdad, D-037): la lista pieza a pieza con
+El estado **vive en `docs/PENDIENTE.md`** (fuente de verdad, D-041): la lista pieza a pieza con
 su criterio de aceptación. Este README no lo repite para que no se quede viejo.
 
 - **8 de 16 piezas hechas** (consultado el 2026-12-09): configuración y entorno, utilidades, cliente HTTP, fuentes, las 14 reglas de calidad, el evaluador, las métricas diarias y la presencia.
@@ -176,7 +176,7 @@ su criterio de aceptación. Este README no lo repite para que no se quede viejo.
 - **Reglas de calidad:** `rules_v2` ✅ aprobadas
 - **Esquema D1:** ✅ diseñado (6 tablas + 1 opcional)
 - **Fase 1 (documentación):** ✅ cerrada y verificada
-- **Fase 2 (código):** 🚧 en curso — 136 tests en verde, gate con 11 chequeos
+- **Fase 2 (código):** 🚧 en curso — 147 tests en verde, gate con 11 chequeos
 
 ---
 *Proyecto desarrollado bajo principios de Ingeniería de Datos: Idempotencia, Trazabilidad, Evolución Aditiva y Separación Bronze/Silver/Gold.*
