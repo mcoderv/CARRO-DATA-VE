@@ -7,7 +7,7 @@
 > Se actualiza al cerrar cada sesion. Si el repositorio y este documento se contradicen, gana
 > `docs/DECISIONES.md`; si los tres se contradicen, pregunta antes de actuar.
 
-Ultima actualizacion: **2026-12-08**. HEAD: `b527401`. Piezas terminadas: **7 de 16**.
+Ultima actualizacion: **2026-12-08**. HEAD: `1b2ee20`. Piezas terminadas: **8 de 16**.
 
 ---
 
@@ -20,7 +20,7 @@ confiable para tendencias y contenido de mercado.
 - **NO es un bot de trading.** No lo era el proyecto del dueno en otro repositorio.
 - **NO es el repositorio `toyota_pruebas` (DATA_VEH).** Ahi el vocabulario es otro: decisiones
   `D-01...D-23` (dos digitos), trampas `T-API-*`, `P-*`, `DP-*`, y un estandar de puntuacion
-  "oraculo" con DuckDB. **Mezclar ambos ya paso una vez.** Aqui las decisiones son `D-001...D-031`
+  "oraculo" con DuckDB. **Mezclar ambos ya paso una vez.** Aqui las decisiones son `D-001...D-035`
   (tres digitos), las reglas son `R01...R14` y el contrato v1 tiene 56 campos.
 - **Las trampas de `docs/TRAMPAS-DE-DATOS.md` estan medidas por nosotros sobre esta fuente.** Si
   no lo mediste con un comando sobre esta fuente, no lo afirmes.
@@ -41,7 +41,7 @@ confiable para tendencias y contenido de mercado.
 
 ---
 
-## 3 · Estado: 7 de 16 piezas
+## 3 · Estado: 8 de 16 piezas
 
 | # | Pieza | Estado |
 |---|---|---|
@@ -214,11 +214,11 @@ que se procese primero en mi pc local y luego yo lo suba a github"*. Aplica a to
 
 ## 10 · Primeras tres acciones para quien siga
 
-1. **Pedir la orden "haz codigo"** para la pieza 8 (`src/metricas/presencia.py`). Diseno: compara
-   el catalogo de hoy con el de ayer para sacar nuevos, desaparecidos (vendidos frente a
-   retirados) y el desglose de los modelos vigilados (`Toyota Corolla` y `Toyota 4Runner`).
-   Ojo: `src/metricas/diarias.py` ya da los conteos y las dos medianas, y
-   `src/utilidades.py` ya tiene `coincide_modelo`: no duplicar.
+1. **Pedir la orden "haz codigo"** para la pieza 9 (`src/metricas/cambios_precio.py`): bajadas y
+   subidas de precio frente a la ultima vista conocida (D-020). Ojo: `src/metricas/diarias.py` ya da
+   los conteos y las dos medianas, y `src/metricas/presencia.py` ya da la presencia y el
+   desglose por modelo: no duplicar. Las piezas 7 (`diarias.py`) y 8 (`presencia.py`) ya estan
+   hechas y commiteadas.
 2. **Medir antes de afirmar.** La linea base de R01...R14 esta en `docs/REGLAS-CALIDAD.md` (medida
    el 30-nov-2026) y hay deriva medida (03-dic-2026). Si una cifra no sale de un comando, no se escribe.
 3. **Lo que depende del dueno: nada bloquea la construccion.** La infraestructura de Cloudflare
