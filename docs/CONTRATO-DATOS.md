@@ -15,7 +15,8 @@ Este documento define **exactamente** qué campos contiene cada archivo JSON pub
 
 Los tres JSON los arma `src/publicacion/reporte.py` (pieza 12) y los publica el orquestador
 `src/main.py` (pieza 13), que antes de publicar comprueba que la base, `reporte_diario` y el
-bloque `cambios_precio` digan lo mismo (D-049).
+bloque `cambios_precio` digan lo mismo (D-049). El workflow de GitHub Actions (pieza 15) lo
+dispara cada día a las 02:30 VET y también a mano (`workflow_dispatch`).
 
 Es el acuerdo entre dos partes que no se hablan entre sí:
 
@@ -447,4 +448,4 @@ Checklist para quien implemente el `fetch()`:
 ---
 
 **Fin del documento CONTRATO-DATOS.md**  
-**Próximo paso:** la pieza 13, `src/main.py` (el orquestador que escribe en D1 y publica estos JSON). El orden completo está en `docs/PENDIENTE.md`.
+**Próximo paso:** la pieza 15, `.github/workflows/reporte-diario.yml` (el cron que dispara la corrida). El orden completo está en `docs/PENDIENTE.md`.

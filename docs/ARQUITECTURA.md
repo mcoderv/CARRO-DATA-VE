@@ -49,7 +49,7 @@ Cuatro reglas gobiernan todo el diseño. Si una implementación las contradice, 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
 │  GITHUB ACTIONS  ·  reporte-diario.yml                                     │
-│  cron "30 2 * * *"  (America/Caracas = 06:30 UTC)  ·  timeout 15 min       │
+│  cron "30 6 * * *"  (06:30 UTC = 02:30 VET)  ·  timeout 15 min            │
 │  disparadores: schedule + workflow_dispatch (idempotente)                  │
 └────────────────────────────────────────────────────────────────────────────┘
                                       │                                       
@@ -544,7 +544,7 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 | Permisos | Solo lectura del repositorio |
 
 **Disparadores:**
-1. `schedule` con `cron: "30 2 * * *"` y zona `America/Caracas` → 06:30 UTC. El minuto `:30` evita el pico de carga de GitHub al inicio de hora.
+1. `schedule` con `cron: "30 6 * * *"`: el cron de GitHub Actions se evalúa en **UTC**, y 06:30 UTC son las **02:30 VET** (UTC−4, sin horario de verano). El minuto `:30` evita el pico de carga de GitHub al inicio de hora. Con `cron: "30 2 * * *"` la corrida saldría a las 22:30 VET del día anterior, con la fecha equivocada.
 2. `workflow_dispatch` → reejecución manual, segura porque el pipeline es idempotente por fecha.
 
 **Pasos del job:**
@@ -554,7 +554,10 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
    falta: D-045; `requests` tampoco: D-047).
 4. Ejecutar `python -m src.main` **desde la raíz del repositorio** (`working-directory`), con las
    credenciales de Secrets como variables de entorno. **Nunca `python src/main.py`**: los módulos se
-   importan como `from src import config`, que exige la raíz en el `sys.path`.
+   importan como `from src import config`, que exige la raíz en el `sys.path` —y `python src/main.py`
+   ejecutaría la autoverificación sin red, que siempre sale bien: el job quedaría verde sin publicar
+   nada. El paso **no** lleva `continue-on-error`: si el pipeline falla (código 1), el job queda rojo
+   y GitHub avisa por email.
 5. El pipeline escribe `health.json` (ok o fallo) y, si falló, termina con error → el job queda rojo → GitHub envía email de notificación.
 
 **Secrets requeridos:**
@@ -612,11 +615,12 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 | Unitarias | Contrato de los 3 JSON (57 campos), sus invariantes y los 9 casos límite | `tests/test_publicacion_reporte.py` |
 | Unitarias | Dos corridas con la misma fecha producen exactamente el mismo resultado, incluido el cambio de precio | `tests/test_idempotencia.py` |
 | Unitarias | Corrida completa sobre un fixture local: los 3 JSON del contrato v1 y las 6 tablas de D1 | `tests/test_integracion.py` |
-| Manual | Reejecución del mismo día vía `workflow_dispatch` y verificación de que no duplica filas | Procedimiento documentado |
+| Unitarias | El workflow dispara el pipeline de verdad, a la hora correcta y con las credenciales de secrets | `tests/test_workflow.py` |
+| Manual | Reejecución del mismo día vía `workflow_dispatch` y verificación de que no duplica filas | Procedimiento documentado; se ejecuta en la primera corrida real |
 
 **Regla:** ninguna prueba puede llamar a la API real. Los fixtures son crudos previamente descargados en `data/`. Las pruebas deben correr sin credenciales.
 
-**Estado (2026-12-10):** 277 tests en 13 ficheros, todos en verde y todos dentro del gate
+**Estado (2026-12-10):** 291 tests en 14 ficheros, todos en verde y todos dentro del gate
 (`scripts/verificar_todo.py`, D-040). La idempotencia y el contrato de los 3 JSON ya tienen
 prueba (`tests/test_idempotencia.py` y `tests/test_integracion.py`). Además, la corrida completa
 se probó contra un D1 emulado en SQLite —el cliente real `d1.py` con el DDL de las 7 tablas—,
@@ -660,19 +664,25 @@ la tabla no tiene.
 
 ## 18. ORDEN DE CONSTRUCCIÓN
 
-| Orden | Pieza | Depende de |
-|---|---|---|
-| 1 | `src/config.py` | — |
-| 2 | `src/extracto/cliente_api.py` + `fuentes.py` | 1 |
-| 3 | `src/calidad/reglas.py` + `evaluador.py` | 1 |
-| 4 | `src/metricas/diarias.py` | 3 |
-| 5 | `src/metricas/presencia.py` + `src/metricas/cambios_precio.py` | 4 |
-| 6 | `src/almacenamiento/r2.py` + `src/almacenamiento/d1.py` | 1 |
-| 7 | `src/publicacion/reporte.py` | 4, 5 |
-| 8 | `src/main.py` (orquestador) | 2–7 |
-| 9 | `tests/` | 2–8 |
-| 10 | `.github/workflows/reporte-diario.yml` | 8 |
-| 11 | Integración en `maryendigital.com` | 10 |
+| Orden | Pieza | Depende de | Nº en `docs/PENDIENTE.md` |
+|---|---|---|---|
+| 1 | `src/config.py` | — | 1 |
+| 2 | `src/extracto/cliente_api.py` + `fuentes.py` | 1 | 3 y 4 |
+| 3 | `src/calidad/reglas.py` + `evaluador.py` | 1 | 5 y 6 |
+| 4 | `src/metricas/diarias.py` | 3 | 7 |
+| 5 | `src/metricas/presencia.py` + `src/metricas/cambios_precio.py` | 4 | 8 y 9 |
+| 6 | `src/almacenamiento/r2.py` + `src/almacenamiento/d1.py` | 1 | 10 y 11 |
+| 7 | `src/publicacion/reporte.py` | 4, 5 | 12 |
+| 8 | `src/main.py` (orquestador) | 2–7 | 13 |
+| 9 | `tests/` | 2–8 | 14 |
+| 10 | `.github/workflows/reporte-diario.yml` | 8 | 15 |
+| 11 | Integración en `maryendigital.com` | 10 | 16 |
+
+**Los dos números no son lo mismo:** la columna *Orden* es el orden de construcción de este documento
+(el 1 es `config.py` y el 11 es la web), y la última columna es el número de pieza de
+`docs/PENDIENTE.md`, que es la **fuente de verdad** (D-041). El "14" de `PENDIENTE.md` es
+`tests/`; su criterio de aceptación es que todas las pruebas pasen sin red y sin credenciales, y
+se cumple desde la pieza 13.
 
 ---
 

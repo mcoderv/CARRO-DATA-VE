@@ -58,9 +58,11 @@ Esta tabla es la que más errores ahorra.
 | `src/calidad/reglas.py` | R01–R14 como funciones puras + registro `rules_v2` | `python src\calidad\reglas.py` |
 | `src/calidad/evaluador.py` | Veredicto por vehículo (ok / advertencia / error) | `python src\calidad\evaluador.py` |
 | `src/main.py` | Orquestador idempotente de 14 pasos: extrae, sube los crudos, escribe en D1 y publica los 3 JSON; `health.json` siempre | `python src\main.py` |
-| `tests/` | Suite completa (13 ficheros, 277 tests), sin red y sin credenciales | `python -m unittest discover -s tests -v` |
+| `tests/` | Suite completa (14 ficheros, 291 tests), sin red y sin credenciales | `python -m unittest discover -s tests -v` |
 | `scripts/verificar_coherencia.py` | Comprueba que los 5 documentos de la Fase 1 en `docs/` sean coherentes entre sí | `python scripts\verificar_coherencia.py` |
-| `scripts/verificar_todo.py` | Corredor: corre los dieciséis chequeos (los catorce módulos, la suite de tests y la coherencia documental) y devuelve un único código de salida | `python scripts\verificar_todo.py` |
+| `.github/workflows/reporte-diario.yml` | Cron diario a las 02:30 VET y reejecución manual: corre `python -m src.main` desde la raíz | `python scripts\verificar_workflow.py` |
+| `scripts/verificar_workflow.py` | Valida el workflow sin PyYAML ni red (cron, disparadores, comando real, secrets) | `python scripts\verificar_workflow.py` |
+| `scripts/verificar_todo.py` | Corredor: corre los diecisiete chequeos (los catorce módulos, el validador del workflow, la suite de tests y la coherencia documental) y devuelve un único código de salida | `python scripts\verificar_todo.py` |
 
 ### NO existe todavía (Fase 2)
 
@@ -180,7 +182,7 @@ Este repo es **CARRO_DATA_VE**. Su vocabulario es propio:
 python scripts\verificar_todo.py
 ```
 
-Debe salir con código `0` y con `RESUMEN: 16 chequeos | 16 correctos | 0 fallos`. Si algún
+Debe salir con código `0` y con `RESUMEN: 17 chequeos | 17 correctos | 0 fallos`. Si algún
 chequeo falla, **el commit no se hace**: significa que la documentación y el código se
 contradicen, o que una regla, el evaluador o la suite se han roto. El runner dice cuál fue el
 chequeo que falló y muestra su salida, así que no hay que ir a buscar qué se rompió.
@@ -189,9 +191,9 @@ chequeo que falló y muestra su salida, así que no hay que ir a buscar qué se 
 
 ## 7 · Estado actual
 
-**Fase 1 (documentación) cerrada y verificada** · **Fase 2 (código) en curso**: 13 de 16 piezas
+**Fase 1 (documentación) cerrada y verificada** · **Fase 2 (código) en curso**: 15 de 16 piezas
 hechas. La lista pieza a pieza, con su criterio de aceptación, está en **`docs/PENDIENTE.md`**
-(fuente de verdad, D-041); la siguiente es la **pieza 15, `.github/workflows/reporte-diario.yml`**.
+(fuente de verdad, D-041); la siguiente es la **pieza 16, la web en `maryendigital.com`**.
 
 Lo último medido sobre la fuente real (catálogo de 3.963 vehículos, 30-nov-2026):
 ~1,2% de fichas con error, 27,5% con advertencia (dominada por versión vacía), 61 precios fuera

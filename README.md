@@ -35,12 +35,12 @@ CARRO_DATA_VE/
 │   ├── almacenamiento/       # Adapters para R2 (S3 API) y D1 (REST API)
 │   ├── publicacion/          # Generador de latest.json / history.json / health.json
 │   └── main.py               # Orquestador idempotente (pieza 13)
-├── tests/                    # Suite completa: 13 ficheros, 277 tests, sin red y sin credenciales
+├── tests/                    # Suite completa: 14 ficheros, 291 tests, sin red y sin credenciales
 ├── data/                     # Snapshots crudos locales para desarrollo y pruebas
 ├── scripts/                  # Scripts auxiliares (uno por tarea, no código de producción)
 │   └── verificar_coherencia.py  # Comprueba que los documentos de docs/ sean coherentes
-└── .github/workflows/        # (pendiente)
-    └── reporte-diario.yml    # (pendiente) Workflow: schedule 02:30 VET + workflow_dispatch
+└── .github/workflows/        # Workflow de GitHub Actions
+    └── reporte-diario.yml    # Cron 02:30 VET + workflow_dispatch (pieza 15)
 ```
 
 > Lo marcado como **(pendiente)** todavía NO existe en el repositorio. El estado real, pieza a
@@ -78,8 +78,8 @@ El catálogo vigente es `rules_v2`: el techo de R03 se ancla a la fecha del snap
    (`tzdata` es necesario en Windows para que `zoneinfo` resuelva `America/Caracas`; sin él el pipeline usa un offset fijo UTC-4, que también es correcto. `python-dotenv` es opcional: el cargador de `.env` trae un parser propio de respaldo y funciona igual sin él.)
 4. Crea el archivo `.env` en la raíz del repositorio con las credenciales locales: `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y, para la CLI de `wrangler`, también `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`. Está fuera de git y `src/config.py` lo carga solo al importarse.
 5. Ejecuta las verificaciones: `python scripts\verificar_todo.py`
-   (el pipeline completo todavía no existe: es la pieza 13, `src/main.py`. Cuando exista, se
-   ejecutará como `python -m src.main` desde la raíz del repositorio).
+   (el pipeline completo ya existe: `src/main.py` es la pieza 13 y se ejecuta como
+   `python -m src.main` desde la raíz del repositorio; el workflow que lo dispara es la pieza 15).
 6. Los snapshots crudos de prueba se guardan en `data/`.
 
 ### Comandos de verificación
@@ -140,22 +140,25 @@ Autoverifica los conteos binarios, las dos medianas, `base_mediana` y el desglos
 ```cmd
 python -m unittest discover -s tests -v
 ```
-Corre la suite completa (13 ficheros, 277 tests), sin red y sin credenciales.
+Corre la suite completa (14 ficheros, 291 tests), sin red y sin credenciales.
 
 ```cmd
 python scripts\verificar_coherencia.py
 ```
 Comprueba que los 5 documentos de `docs/` sean coherentes entre sí: referencias cruzadas, IDs de decisión y de regla, versiones, constantes críticas y campos del contrato contra el esquema D1. Devuelve código de salida 1 si hay discrepancias.
 
-## Producción (GitHub Actions) — *todavía no existe*
-La automatización diaria **no está montada todavía**: el orquestador `src/main.py` ya existe
-(pieza 13) y lo que falta es el workflow `reporte-diario.yml` (pieza 15). Cuando exista:
+## Producción (GitHub Actions)
+La automatización diaria **ya está montada**: el workflow `.github/workflows/reporte-diario.yml`
+(pieza 15) dispara el orquestador `src/main.py` (pieza 13) todos los días y también a mano:
 
 - El job corre `python -m src.main` **desde la raíz del repositorio** (nunca `python src/main.py`: los módulos se importan como `from src import config`).
-- Cron `30 2 * * *` con zona `America/Caracas` (02:30 VET = 06:30 UTC), más `workflow_dispatch` para la reejecución manual.
+- Cron `30 6 * * *` en UTC (06:30 UTC = 02:30 VET; el cron de GitHub Actions se evalúa en UTC, D-007), más `workflow_dispatch` para la reejecución manual.
 - Requiere los 5 secrets ya cargados en GitHub: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID`.
+- El paso del pipeline **no** lleva `continue-on-error`: si la corrida falla, el job queda rojo y GitHub avisa por email (D-050).
+- El gate lo valida antes de cada commit: `python scripts\verificar_workflow.py` (sin PyYAML ni red).
 
-El diseño completo está en `docs/ARQUITECTURA.md` §12.
+El diseño completo está en `docs/ARQUITECTURA.md` §12. La **primera corrida real** (la que lance el
+dueño con `workflow_dispatch`) es la primera vez que el pipeline toca la API, R2 y D1 de verdad.
 
 ## Auditoría y Trazabilidad
 - Cada snapshot crudo en R2 es inmutable y tiene su SHA-256 registrado en la tabla `corridas` de D1.
@@ -170,13 +173,13 @@ https://github.com/mcoderv/CARRO-DATA-VE — privado, rama `main`.
 El estado **vive en `docs/PENDIENTE.md`** (fuente de verdad, D-041): la lista pieza a pieza con
 su criterio de aceptación. Este README no lo repite para que no se quede viejo.
 
-- **13 de 16 piezas hechas** (consultado el 2026-12-10): configuración y entorno, utilidades, cliente HTTP, fuentes, las 14 reglas de calidad, el evaluador, las métricas diarias, la presencia, los cambios de precio, el cliente de R2, el cliente de D1, el módulo de publicación y el orquestador.
-- **La siguiente es la pieza 15:** `.github/workflows/reporte-diario.yml` (el cron que dispara la corrida).
+- **15 de 16 piezas hechas** (consultado el 2026-12-10): configuración y entorno, utilidades, cliente HTTP, fuentes, las 14 reglas de calidad, el evaluador, las métricas diarias, la presencia, los cambios de precio, el cliente de R2, el cliente de D1, el módulo de publicación, el orquestador y el workflow de GitHub Actions.
+- **La siguiente es la pieza 16:** la integración en `maryendigital.com` (la web que consume `latest.json`).
 - **Contrato de datos:** v1 ✅ aprobado (57 campos)
 - **Reglas de calidad:** `rules_v2` ✅ aprobadas
 - **Esquema D1:** ✅ implementado (7 tablas; el DDL vive en `src/almacenamiento/d1.py`)
 - **Fase 1 (documentación):** ✅ cerrada y verificada
-- **Fase 2 (código):** 🚧 en curso — 277 tests en verde, gate con 16 chequeos
+- **Fase 2 (código):** 🚧 en curso — 291 tests en verde, gate con 17 chequeos
 
 ---
 *Proyecto desarrollado bajo principios de Ingeniería de Datos: Idempotencia, Trazabilidad, Evolución Aditiva y Separación Bronze/Silver/Gold.*

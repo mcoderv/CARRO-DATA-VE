@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha de creación:** 2026-12-01  
-**Estado:** En ejecución - Fase 2 (código) · 13 de 16 piezas  
+**Estado:** En ejecución - Fase 2 (código) · 15 de 16 piezas  
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 **Documentos relacionados:** `docs/PLAN.md`, `docs/ARQUITECTURA.md`, `docs/CONTRATO-DATOS.md`, `docs/REGLAS-CALIDAD.md`
@@ -113,6 +113,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-047 | D1 se habla con `urllib` de la librería estándar: sin `requests` ni dependencias | 2026-12-10 | `src/almacenamiento/d1.py` |
 | D-048 | La publicación se parte en dos: el módulo arma los dicts y el orquestador los publica | 2026-12-10 | `src/publicacion/reporte.py` |
 | D-049 | Cada tabla diaria se borra con su propia columna de fecha, y el precio de referencia de un cambio es el de antes de la corrida | 2026-12-10 | `src/main.py` |
+| D-050 | El cron del workflow va en UTC (`30 6 * * *`) y el paso del pipeline no lleva `continue-on-error` | 2026-12-10 | `.github/workflows/reporte-diario.yml` |
 
 ---
 
@@ -914,6 +915,31 @@ como el real, para que un fallo de este tipo se vea en la suite y no en producci
 **Versión afectada:** `src/main.py`, `tests/test_idempotencia.py`,
 `docs/ARQUITECTURA.md` §6, `docs/ESTADO.md`
 
+### D-050: El cron del workflow va en UTC y el paso del pipeline no lleva `continue-on-error`
+**Fecha:** 2026-12-10
+**Contexto:** El workflow que dispara el pipeline tiene que salir a las 02:30 VET (el corte del día
+en hora local) y, si la corrida falla, tiene que dejar el job en rojo para que GitHub avise por
+email. Dos trampas lo ameaçaban: el cron de GitHub Actions se evalúa en **UTC** (no en la zona del
+repositorio), y un `continue-on-error` en el paso del pipeline dejaría el job verde aunque el
+pipeline fallara.
+**Opciones:**
+1. `cron: "30 2 * * *"` con la clave `timezone: America/Caracas`
+2. `cron: "30 6 * * *"` en UTC (06:30 UTC = 02:30 VET), sin clave `timezone`
+3. `cron: "30 6 * * *"` en UTC y `continue-on-error: true` en el paso del pipeline
+**Decisión:** Opción 2, y sin `continue-on-error`.
+**Justificación:** Venezuela es UTC−4 todo el año (no tiene horario de verano desde 2016), así que
+un cron en UTC da siempre las 02:30 VET sin depender de la clave `timezone`, que no todos los
+runners admiten. D-007 ya había elegido la opción 2: los resúmenes de los documentos se habían
+desviado a `30 2 * * *`, que en GitHub Actions disparaba a las 22:30 VET del día anterior, con la
+fecha equivocada. Y el paso del pipeline **no** puede tragarse el error: `src/main.py` sale con
+código 1 cuando la corrida falla, y ese código tiene que llegar al job.
+**Consecuencias:** El workflow tiene dos disparadores (`schedule` y `workflow_dispatch`), sin
+`push` ni `pull_request`, y el gate lo valida con `scripts/verificar_workflow.py` (sin PyYAML:
+el proyecto no tiene dependencias) y `tests/test_workflow.py`. El primer disparo real es el que
+prueba la cadena entera contra la API, R2 y D1 reales.
+**Versión afectada:** `.github/workflows/reporte-diario.yml`, `scripts/verificar_workflow.py`,
+`tests/test_workflow.py`, `docs/ARQUITECTURA.md` §12
+
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
 
 Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sección 5 cuando se decidan.
@@ -952,10 +978,11 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.14 | 2026-12-10 | Añadida D-047 (D1 con `urllib` de la librería estándar, sin `requests`: el proyecto se queda sin dependencias externas). Pieza 11 cerrada: el gate pasa a 14 chequeos y la suite a 224 tests | MCode |
 | 1.15 | 2026-12-10 | Añadida D-048 (la publicación se parte en dos: `publicacion/reporte.py` arma los dicts y el orquestador los publica). Pieza 12 cerrada: el gate pasa a 15 chequeos y la suite a 262 tests | MCode |
 | 1.16 | 2026-12-10 | Añadida D-049 (cada tabla diaria se borra con su propia columna de fecha y el precio de referencia es el de antes de la corrida). Pieza 13 cerrada: el gate pasa a 16 chequeos y la suite a 277 tests | MCode |
+| 1.17 | 2026-12-10 | Añadida D-050 (el cron del workflow va en UTC y el paso del pipeline no lleva `continue-on-error`). Pieza 15 cerrada: el gate pasa a 17 chequeos y la suite a 291 tests | MCode |
 | 1.12 | 2026-12-10 | Añadidas D-043 (el bloque `cambios_precio` cuenta comparando precios) y D-044 (el precio anterior se busca por id en texto y por el id del catalogo). Pieza 9 cerrada: el gate pasa a 12 chequeos y la suite a 168 tests | MCode |
 | 1.9 | 2026-12-09 | Añadida D-039 (`ORIGENES_CORS` refleja el CORS real del bucket, medida con `wrangler`). Cierra P-007 | MCode |
 
 ---
 
 **Fin del documento DECISIONES.md**  
-**Próximo paso:** la pieza 15, `.github/workflows/reporte-diario.yml` (el cron que dispara la corrida). El estado completo está en `docs/PENDIENTE.md`.
+**Próximo paso:** la pieza 16, la integración en `maryendigital.com` (la web consume `latest.json` y avisa si el reporte tiene más de 48 h). El estado completo está en `docs/PENDIENTE.md`.

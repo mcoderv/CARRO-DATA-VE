@@ -43,8 +43,9 @@ Antes de D-040 el corredor no gateaba las reglas, el evaluador ni la suite, y ni
 la capa de extracción: una regresión en esas piezas pasaba el control previo al commit y llegaba
 a producción. No vuelvas a esa situación.
 
-Advertencia: **python -m src.main todavía no existe** (es la pieza 13). Y python src\main.py nunca
-funcionará: los módulos se importan como from src import config, que exige la raíz en sys.path.
+Advertencia: **python -m src.main es la corrida real** (pieza 13) y se ejecuta desde la raíz del
+repositorio. Y python src\main.py nunca funcionará: los módulos se importan como from src import
+config, que exige la raíz en sys.path.
 
 ---
 
@@ -238,11 +239,11 @@ coincidencia de modelo es por **igualdad normalizada** con alias explícitos, nu
 (D-027, una subcadena daría 403 Corolla en vez de 292); la caché es solo local (D-026); la fecha
 de reporte en VET es la clave de idempotencia (D-024).
 
-**Estado:** 13 de 16 piezas listas (config, utilidades, cliente HTTP, fuentes, las 14 reglas, el
-evaluador, las métricas diarias, la presencia, los cambios de precio, R2, D1, la publicación y el
-orquestador). El estado vivo está en
-**docs/PENDIENTE.md** (fuente de verdad, D-041). La siguiente es el workflow de GitHub Actions
-(pieza 15): el cron que dispara la corrida.
+**Estado:** 15 de 16 piezas listas (config, utilidades, cliente HTTP, fuentes, las 14 reglas, el
+evaluador, las métricas diarias, la presencia, los cambios de precio, R2, D1, la publicación, el
+orquestador y el workflow de GitHub Actions). El estado vivo está en
+**docs/PENDIENTE.md** (fuente de verdad, D-041). La siguiente es la pieza 16: la web en
+`maryendigital.com`, que consume `latest.json`.
 
 **Lo que depende del dueño:** nada bloquea la construcción. La infraestructura de Cloudflare está
 **creada y verificada** (2026-12-08): los buckets conduce-raw (privado) y conduce-publico

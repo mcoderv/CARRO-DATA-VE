@@ -78,6 +78,8 @@ CHEQUEOS: Final[tuple[tuple[str, tuple[str, ...], str], ...]] = (
      "los tres JSON del contrato v1 se arman sin red"),
     ("main", ("src/main.py",),
      "el orquestador corre una corrida idempotente sin red"),
+    ("workflow", ("scripts/verificar_workflow.py",),
+     "el workflow dispara el cron y la reejecucion manual"),
     ("tests", ("-m", "unittest", "discover", "-s", "tests"),
      "la suite completa pasa sin red ni credenciales"),
     ("coherencia", ("scripts/verificar_coherencia.py",),

@@ -1,7 +1,7 @@
 # ESTADO DEL PROYECTO — CARRO_DATA_VE
 
 **Actualizado:** 2026-12-10  
-**Fase actual:** Fase 2 (implementación) — 13 de 16 piezas  
+**Fase actual:** Fase 2 (implementación) — 15 de 16 piezas  
 **Estado vigente:** `docs/PENDIENTE.md` (2026-12-10) — este documento resume, no manda (D-041)  
 **Fuente de las cifras:** mediciones propias sobre `https://conduceapp.com/api/v1/`
 
@@ -12,7 +12,7 @@
 | Entregable | Estado | Validación |
 |---|---|---|
 | `docs/PLAN.md` | ✅ | 14 secciones, 704 líneas |
-| `docs/DECISIONES.md` | ✅ | 49 decisiones (D-001…D-049), versionado |
+| `docs/DECISIONES.md` | ✅ | 50 decisiones (D-001…D-050), versionado |
 | `docs/ARQUITECTURA.md` | ✅ | 18 secciones, esquema D1 campo por campo |
 | `docs/CONTRATO-DATOS.md` | ✅ | 57 campos del contrato v1 |
 | `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida, catálogo `rules_v2` |
@@ -37,7 +37,8 @@
 | `src/almacenamiento/d1.py` | ✅ | `python src\almacenamiento\d1.py` → D1 OK: URL, cabeceras, troceado, reintentos, errores y DDL de 7 tablas |
 | `src/publicacion/reporte.py` | ✅ | `python src\publicacion\reporte.py` → REPORTE OK: latest, history y health del contrato v1 (57 campos) sin red ni disco |
 | `src/main.py` | ✅ | `python src\main.py` → MAIN OK: corrida completa idempotente, 6 tablas, health ok y health fallo sin latest.json |
-| `src/main.py` | ✅ | `python src\main.py` → MAIN OK: corrida completa idempotente, 6 tablas, health ok y health fallo sin latest.json |
+| `.github/workflows/reporte-diario.yml` | ✅ | `python scripts\verificar_workflow.py` → WORKFLOW OK: cron `30 6 * * *` (02:30 VET), 5 secrets y pipeline real |
+| `scripts/verificar_workflow.py` | ✅ | valida el workflow sin PyYAML y sin red: cron, disparadores, comando real, secrets, timeout, permisos y concurrencia |
 | `tests/test_reglas.py` | ✅ | `python -m unittest discover -s tests -v` → 26 tests de reglas |
 | `tests/test_evaluador.py` | ✅ | `python -m unittest discover -s tests -v` → 19 tests del evaluador |
 | `tests/test_metricas_diarias.py` | ✅ | `python -m unittest discover -s tests -v` → 27 tests de metricas diarias |
@@ -49,9 +50,12 @@
 | `tests/test_almacenamiento_r2.py` | ✅ | 26 tests del cliente de R2 (sin red, sin credenciales) |
 | `tests/test_almacenamiento_d1.py` | ✅ | 30 tests del cliente de D1 (sin red, sin credenciales) |
 | `tests/test_publicacion_reporte.py` | ✅ | 38 tests de los 3 JSON del contrato v1 (sin red, sin credenciales) |
-| **Suite completa** | ✅ | **277 tests en 13 ficheros, sin red y sin credenciales** |
+| `tests/test_idempotencia.py` | ✅ | `python -m unittest discover -s tests -v` → 11 tests de idempotencia: dos corridas del mismo día, cambios de precio y borrado por fecha con el cliente D1 real |
+| `tests/test_integracion.py` | ✅ | `python -m unittest discover -s tests -v` → 4 tests de integración: los 3 JSON del contrato v1 y las 6 tablas de D1 |
+| `tests/test_workflow.py` | ✅ | `python -m unittest discover -s tests -v` → 14 tests del workflow (cron, disparadores, comando real, secrets, ASCII) |
+| **Suite completa** | ✅ | **291 tests en 14 ficheros, sin red y sin credenciales** |
 | `scripts/verificar_coherencia.py` | ✅ | 55 comprobaciones, 0 fallos |
-| `scripts/verificar_todo.py` | ✅ | corre los **16 chequeos** (los catorce módulos, la suite de tests y la coherencia documental), un único código de salida |
+| `scripts/verificar_todo.py` | ✅ | corre los **17 chequeos** (los catorce módulos, el validador del workflow, la suite de tests y la coherencia documental), un único código de salida |
 
 **Fase 1 (documentación): CERRADA** y verificada automáticamente.
 
@@ -159,7 +163,7 @@ Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
 |---|---|---|
 | D-001 | Dos buckets R2 | `conduce-raw` privado / `conduce-publico` público |
 | D-004 | Separar guardar de publicar | La web nunca se redespliega |
-| D-007 | Cron `30 2 * * *` `America/Caracas` | 02:30 VET = 06:30 UTC |
+| D-007 | Cron `30 6 * * *` (UTC) | 06:30 UTC = 02:30 VET |
 | D-012 | ERROR / ADVERTENCIA | El binario "con errores" no se altera |
 | D-015 | R10 en [$1.000 – $500.000] | `PRECIO_MIN` / `PRECIO_MAX` en config |
 | D-019 | Tabla de presencia | `vehiculos_vistos` en vez de detalle diario |
@@ -186,25 +190,28 @@ Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
 | D-047 | D1 se habla con `urllib` de la librería estándar: sin `requests` ni dependencias | la suite corre sin instalar nada y el DDL de las 7 tablas vive en `src/almacenamiento/d1.py` |
 | D-048 | La publicación se parte en dos: el módulo arma los dicts y el orquestador los sube | `src/publicacion/reporte.py` es puro: sin red, sin disco, sin R2 ni D1 |
 | D-049 | El orquestador borra cada tabla diaria con su propia columna de fecha, y el precio de referencia es el de antes de la corrida | la idempotencia se sostiene también en la reejecución del mismo día |
+| D-050 | El cron del workflow va en UTC (`30 6 * * *`) y el paso del pipeline no lleva `continue-on-error` | la corrida sale a las 02:30 VET y el job queda rojo si el pipeline falla |
 
 ---
 
 ## 5 · Lo que NO está hecho
 
-La Fase 2 lleva 13 piezas de 16; la siguiente es la 15 (`.github/workflows/reporte-diario.yml`, el cron que dispara la corrida). La pieza 14 (`tests/`) ya está satisfecha: 277 tests sin red ni credenciales. Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el desglose con el orden exacto
+La Fase 2 lleva 15 piezas de 16; la siguiente es la 16 (la integración en `maryendigital.com`). Las piezas 14 (`tests/`) y 15 (el workflow) ya están hechas: 291 tests sin red ni credenciales y un workflow que dispara la corrida cada día. Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el desglose con el orden exacto
 de construcción y el criterio de aceptación de cada pieza.
 
-**El pipeline todavía no corre de extremo a extremo en producción.** Ya existe el orquestador
-(`src/main.py`): arma la corrida completa, sube los crudos verbatim a R2 con su SHA-256, escribe
-en D1 y publica los 3 JSON, con la idempotencia por fecha garantizada. Lo que **no** hay todavía
-es el workflow de GitHub Actions que lo dispare (pieza 15), y la corrida **nunca se ha ejecutado
-contra la API real, R2 real y D1 real**: todo lo verificado hoy corre con clientes falsos o con
-un D1 emulado en SQLite. Nada de esto está desplegado ni lo está.
+**El pipeline todavía no corre de extremo a extremo en producción.** Ya existen el orquestador
+(`src/main.py`) y el workflow que lo dispara (`.github/workflows/reporte-diario.yml`): el
+orquestador arma la corrida completa, sube los crudos verbatim a R2 con su SHA-256, escribe en
+D1 y publica los 3 JSON, con la idempotencia por fecha garantizada; el workflow lo hace cada día
+a las 02:30 VET y también a mano. Lo que **no** ha pasado todavía es la **primera corrida contra
+la API real, R2 real y D1 real**: todo lo verificado hoy corre con clientes falsos, con un D1
+emulado en SQLite o contra el workflow.yml leído como texto. El primer disparo real es el que
+puede enseñar lo que ningún test ve.
 
-El gate de `scripts/verificar_todo.py` corre 16 chequeos (los catorce módulos con
-autoverificación, la suite completa de tests y la coherencia de los documentos) y sale en
-verde: eso dice que el código está sano, **no** que el pipeline corra contra la fuente real.
-La pieza 15 (el workflow) es la que lo dispara.
+El gate de `scripts/verificar_todo.py` corre 17 chequeos (los catorce módulos con
+autoverificación, el validador del workflow, la suite completa de tests y la coherencia de los
+documentos) y sale en verde: eso dice que el código está sano, **no** que el pipeline corra
+contra la fuente real. La pieza 16 (la web) es la que consumirá los JSON en producción.
 
 ---
 
@@ -282,8 +289,20 @@ Qué cambió:
 | Cambio | Dónde |
 |---|---|
 | **Pieza 13 cerrada**: `src/main.py` orquesta la corrida completa (14 pasos): sube los crudos verbatim a R2 con su SHA-256, borra y reescribe las 4 tablas del día en D1, actualiza las 2 acumulativas y publica los 3 JSON del contrato v1. `health.json` se escribe siempre, también en las corridas fallidas | `src/main.py` (D-049) |
-| La revisión del código detectó tres fallos y el dev los corrigió: el borrado por fecha pedía `fecha_reporte` en `cambios_precio` (que usa `fecha`), lo que hacía fallar la corrida real en el paso 5 antes de publicar nada; la idempotencia de los cambios de precio se rompía en la segunda corrida del mismo día; y la base y el JSON publicado se contradi-ban | `src/main.py` |
+| La revisión del código detectó tres fallos y el dev los corrigió: el borrado por fecha pedía `fecha_reporte` en `cambios_precio` (que usa `fecha`), lo que hacía fallar la corrida real en el paso 5 antes de publicar nada; la idempotencia de los cambios de precio se rompía en la segunda corrida del mismo día; y la base y el JSON publicado se contradecían | `src/main.py` |
 | Antes de publicar, el orquestador relee `cambios_precio` y comprueba que el bloque del JSON, las dos columnas de `reporte_diario` y las filas de D1 digan lo mismo: si no, la corrida falla | `src/main.py` |
 | El D1 falso de las pruebas ahora valida las columnas como el real, para que ese tipo de fallo se vea en la suite y no en producción | `src/main.py` |
 | El gate pasa a **16 chequeos** y la suite a **277 tests en 13 ficheros** | `scripts/verificar_todo.py`, `tests/` |
+---
+
+## 11 · Cambios del 2026-12-10 (pieza 15)
+
+| Cambio | Dónde |
+|---|---|
+| **Pieza 15 cerrada**: `.github/workflows/reporte-diario.yml` dispara el pipeline cada día a las 02:30 VET (`cron: "30 6 * * *"`, que son las 06:30 UTC) y acepta la reejecución manual (`workflow_dispatch`). El paso corre `python -m src.main` desde la raíz, con las 5 credenciales desde secrets y **sin** `continue-on-error`: si el pipeline falla, el job queda rojo y GitHub avisa por email | `.github/workflows/reporte-diario.yml` (D-050) |
+| El gate valida el workflow con `scripts/verificar_workflow.py` (sin PyYAML y sin red) y la suite lo cubre con `tests/test_workflow.py` (14 tests) | `scripts/verificar_workflow.py`, `tests/test_workflow.py` |
+| Se corrigió el cron en los documentos: `ARQUITECTURA.md` §12 y los resúmenes de `README.md`, `ESTADO.md` y `HANDOVER-IA.md` decían `30 2 * * *`, que en GitHub Actions (cron en UTC) disparaba a las 22:30 VET del día anterior. D-007 ya decía `30 6 * * *` | `docs/` |
+| `ARQUITECTURA.md` §18 (orden de construcción) tenía su propia numeración, que no coincidía con la de `PENDIENTE.md`: ahora lleva una columna con el número de pieza de `PENDIENTE.md` | `docs/ARQUITECTURA.md` |
+| El gate pasa a **17 chequeos** y la suite a **291 tests en 14 ficheros** | `scripts/verificar_todo.py`, `tests/` |
+
 

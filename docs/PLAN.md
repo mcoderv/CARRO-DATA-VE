@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha de aprobación:** 2026-12-01  
-**Estado:** En ejecución - Fase 2 (código) · 13 de 16 piezas  
+**Estado:** En ejecución - Fase 2 (código) · 15 de 16 piezas  
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 
@@ -349,7 +349,8 @@ Todos los diseños y implementaciones deben cumplir:
 - ✅ src/almacenamiento/d1.py - Lectura/escritura en D1 (REST API con urllib, sin requests) — pieza 11
 - ✅ src/publicacion/reporte.py - Arma los 3 JSON del contrato v1 (puro, sin red) — pieza 12
 - ✅ src/main.py - Orquestador idempotente: 14 pasos, idempotente por fecha, publica los 3 JSON y escribe health.json siempre — pieza 13
-- 🚧 tests/ - 277 tests en 13 ficheros, sin red y sin credenciales, dentro del gate
+- ✅ .github/workflows/reporte-diario.yml - Cron diario a las 02:30 VET + reejecucion manual (D-050) — pieza 15
+- 🚧 tests/ - 291 tests en 14 ficheros, sin red y sin credenciales, dentro del gate
 
 **Dependencias:**
 - Fase 1 completada (documentación aprobada)
