@@ -35,7 +35,7 @@ Antes de tocar nada, y antes de cada commit:
 
     python scripts\verificar_todo.py
 
-Ese es **el** comando: corre los once chequeos del proyecto (los nueve módulos con
+Ese es **el** comando: corre los catorce chequeos del proyecto (los doce módulos con
 autoverificación, **la suite completa de tests** y la coherencia de documentos) y devuelve un
 único código de salida. Si da 0, se puede commitear. No requiere red ni credenciales.
 
@@ -238,10 +238,10 @@ coincidencia de modelo es por **igualdad normalizada** con alias explícitos, nu
 (D-027, una subcadena daría 403 Corolla en vez de 292); la caché es solo local (D-026); la fecha
 de reporte en VET es la clave de idempotencia (D-024).
 
-**Estado:** 10 de 16 piezas listas (config, utilidades, cliente HTTP, fuentes, las 14 reglas, el
-evaluador, las métricas diarias, la presencia y los cambios de precio). El estado vivo está en
-**docs/PENDIENTE.md** (fuente de verdad, D-041). La siguiente es src/almacenamiento/r2.py (pieza 10):
-sube el crudo inmutable y publica los tres JSON.
+**Estado:** 11 de 16 piezas listas (config, utilidades, cliente HTTP, fuentes, las 14 reglas, el
+evaluador, las métricas diarias, la presencia, los cambios de precio, R2 y D1). El estado vivo está en
+**docs/PENDIENTE.md** (fuente de verdad, D-041). La siguiente es src/publicacion/reporte.py (pieza 12):
+arma los tres JSON del contrato v1.
 
 **Lo que depende del dueño:** nada bloquea la construcción. La infraestructura de Cloudflare está
 **creada y verificada** (2026-12-08): los buckets conduce-raw (privado) y conduce-publico

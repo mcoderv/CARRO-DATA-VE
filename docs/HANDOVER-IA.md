@@ -7,7 +7,7 @@
 > Se actualiza al cerrar cada sesion. Si el repositorio y este documento se contradicen, gana
 > `docs/DECISIONES.md`; si los tres se contradicen, pregunta antes de actuar.
 
-Ultima actualizacion: **2026-12-10**. Piezas terminadas: **10 de 16**.
+Ultima actualizacion: **2026-12-10**. Piezas terminadas: **11 de 16**.
 
 > El estado completo, pieza a pieza, esta en `docs/PENDIENTE.md` (fuente de verdad, D-041).
 > Este documento lo resume; no lo repita aqui, o las cifras envejecen solas.
@@ -23,7 +23,7 @@ confiable para tendencias y contenido de mercado.
 - **NO es un bot de trading.** No lo era el proyecto del dueno en otro repositorio.
 - **NO es el repositorio `toyota_pruebas` (DATA_VEH).** Ahi el vocabulario es otro: decisiones
   `D-01...D-23` (dos digitos), trampas `T-API-*`, `P-*`, `DP-*`, y un estandar de puntuacion
-  "oraculo" con DuckDB. **Mezclar ambos ya paso una vez.** Aqui las decisiones son `D-001...D-041`
+  "oraculo" con DuckDB. **Mezclar ambos ya paso una vez.** Aqui las decisiones son `D-001...D-047`
   (tres digitos), las reglas son `R01...R14` y el contrato v1 tiene 57 campos.
 - **Las trampas de `docs/TRAMPAS-DE-DATOS.md` estan medidas por nosotros sobre esta fuente.** Si
   no lo mediste con un comando sobre esta fuente, no lo afirmes.
@@ -44,7 +44,7 @@ confiable para tendencias y contenido de mercado.
 
 ---
 
-## 3 · Estado: 10 de 16 piezas
+## 3 · Estado: 11 de 16 piezas
 
 | # | Pieza | Estado |
 |---|---|---|
@@ -57,16 +57,16 @@ confiable para tendencias y contenido de mercado.
 | 7 | `src/metricas/diarias.py` | HECHO — total, sin/con errores, con advertencias, dos medianas y desglose por regla |
 | 8 | `src/metricas/presencia.py` | HECHO — nuevos, desaparecidos (vendidos vs retirados), desglose Corolla/4Runner (D-035) |
 | 9 | `src/metricas/cambios_precio.py` | HECHO — bajadas y subidas frente al ultimo precio (D-020) |
-| 10 | `src/almacenamiento/r2.py` | PENDIENTE — crudo inmutable + SHA-256, publica los 3 JSON |
-| 11 | `src/almacenamiento/d1.py` | PENDIENTE — REST D1, lotes de 200, reintentos |
-| 12 | `src/publicacion/reporte.py` | PENDIENTE — 3 JSON con 57 campos e invariantes |
+| 10 | `src/almacenamiento/r2.py` | HECHO — crudo inmutable + SHA-256, publica los 3 JSON (D-045, D-046) |
+| 11 | `src/almacenamiento/d1.py` | HECHO — REST D1, lotes de 200, reintentos; el DDL de las 7 tablas vive aqui (D-047) |
+| 12 | `src/publicacion/reporte.py` | PENDIENTE — 3 JSON con 57 campos e invariantes | **es la siguiente** |
 | 13 | `src/main.py` | PENDIENTE — orquestador idempotente |
-| 14 | `tests/` | EN CURSO — 194 tests en 9 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion, cambios de precio y R2), sin red y sin credenciales; la suite corre dentro del gate |
+| 14 | `tests/` | EN CURSO — 224 tests en 10 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion, cambios de precio, R2 y D1), sin red y sin credenciales; la suite corre dentro del gate |
 | 15 | `.github/workflows/reporte-diario.yml` | PENDIENTE — cron `30 2 * * *` + `workflow_dispatch` |
 | 16 | Integracion en `maryendigital.com` | PENDIENTE — la web consume `latest.json` y avisa si tiene mas de 48 h |
 
 **Herramientas:** `scripts/verificar_coherencia.py` (55 comprobaciones en 9 grupos) y
-`scripts/verificar_todo.py` (corredor de 13 chequeos: los once modulos, la suite completa de
+`scripts/verificar_todo.py` (corredor de 14 chequeos: los doce modulos, la suite completa de
 tests y la coherencia documental; D-031 y D-040).
 
 ---
@@ -78,7 +78,7 @@ tests y la coherencia documental; D-031 y D-040).
     cd /d C:\Users\MD\Desktop\VSCODE\CARRO_DATA_VE
     python scripts\verificar_todo.py
 
-Salida esperada: "RESUMEN: 13 chequeos | 13 correctos | 0 fallos" y "RESULTADO: 55 correctos |
+Salida esperada: "RESUMEN: 14 chequeos | 14 correctos | 0 fallos" y "RESULTADO: 55 correctos |
 0 fallos | 1 avisos". El aviso es el esperado: los modulos de Fase 2 que faltan.
 
 Cada chequeo por separado, para depurar uno concreto:
@@ -92,6 +92,9 @@ Cada chequeo por separado, para depurar uno concreto:
     python src\calidad\evaluador.py
     python src\metricas\diarias.py
     python src\metricas\presencia.py
+    python src\metricas\cambios_precio.py
+    python src\almacenamiento\r2.py
+    python src\almacenamiento\d1.py
     python -m unittest discover -s tests -v
     python scripts\verificar_coherencia.py
 

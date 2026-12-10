@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha de creación:** 2026-12-01  
-**Estado:** En ejecución - Fase 2 (código) · 10 de 16 piezas  
+**Estado:** En ejecución - Fase 2 (código) · 11 de 16 piezas  
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 **Documentos relacionados:** `docs/PLAN.md`, `docs/ARQUITECTURA.md`, `docs/CONTRATO-DATOS.md`, `docs/REGLAS-CALIDAD.md`
@@ -110,6 +110,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-044 | El precio anterior se busca por el id en texto y, si falla, por el id del catálogo | 2026-12-10 | `src/metricas/cambios_precio.py` |
 | D-045 | R2 se habla con `urllib` y firma AWS v4 propia: sin `boto3` ni dependencias | 2026-12-10 | `src/almacenamiento/r2.py`, ARQUITECTURA.md v1.3 |
 | D-046 | El bucket se deduce del prefijo de la clave y el público solo admite los 3 JSON | 2026-12-10 | `src/almacenamiento/r2.py` |
+| D-047 | D1 se habla con `urllib` de la librería estándar: sin `requests` ni dependencias | 2026-12-10 | `src/almacenamiento/d1.py` |
 
 ---
 
@@ -825,6 +826,32 @@ contra `config.NOMBRE_ARCHIVOS`. La clave inválida lanza `ErrorClave`, que here
 
 ---
 
+### D-047: D1 se habla con `urllib` de la librería estándar, sin `requests`
+**Fecha:** 2026-12-10
+**Contexto:** `docs/ARQUITECTURA.md` §4 dejaba `requests` como opción para el cliente de D1, y
+`README.md` pedía `pip install requests`. Pero la regla del proyecto (D-029, y después D-045
+para R2) es que **la suite corra sin red, sin credenciales y sin instalar nada**. `requests` es una
+dependencia que hay que instalar en cada `.venv` y en el runner de GitHub Actions, y para lo que
+hace el cliente —un POST con cabeceras y cuerpo JSON, con reintentos y backoff— `urllib` de la
+librería estándar ya está.
+**Opciones:**
+1. `requests`: más cómodo de escribir, con reintentos incluidos, pero dependencia externa obligatoria
+2. `urllib` de la librería estándar: sin dependencias, totalmente testeable, y el mismo
+   patrón que el cliente HTTP (D-029) y el de R2 (D-045)
+**Decisión:** Opción 2. `requests` queda **fuera** del proyecto.
+**Justificación:** El proyecto ya tiene dos clientes HTTP sobre `urllib` (el de la API de
+ConduceApp y el de R2) y los tres se prueban sin red. Añadir `requests` solo para D1 daría
+tres caminos distintos para lo mismo y volvería a meter una dependencia en el `.venv` y en el
+CI. Y D1 no necesita nada que `urllib` no dé: la cabecera `Authorization: Bearer`, el cuerpo JSON y
+el `timeout` ya están resueltos.
+**Consecuencias:** `src/almacenamiento/d1.py` no importa nada fuera de la librería estándar
+(`urllib`, `json`, `random`, `time`). `README.md` y `ARQUITECTURA.md` §4 ya no piden instalar
+`requests` ni `boto3`: **el proyecto no tiene dependencias externas**. El cliente reutiliza
+`RespuestaR2` de `src/almacenamiento/r2.py` como forma de transporte, así los tres clientes
+comparten la misma idea de respuesta cruda y el mismo transporte inyectable en las pruebas.
+**Versión afectada:** `src/almacenamiento/d1.py`, `tests/test_almacenamiento_d1.py`,
+`docs/ARQUITECTURA.md` §4, `README.md`
+
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
 
 Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sección 5 cuando se decidan.
@@ -860,10 +887,11 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.10 | 2026-12-09 | Corrección de numeración: la decisión del gate pasa a **D-040** y la de `docs/PENDIENTE.md` a **D-041**, para que ningún número ya publicado cambie de significado. Se restituyen **D-036** (R12 sin `country_id`, que cerraba P-008) y **D-037** (`docs/ESTADO.md` como fuente de verdad). Los ficheros de tests de extracción se consolidan en `tests/test_extraccion.py` | MCode |
 | 1.11 | 2026-12-09 | Añadida D-042 (las tildes del código Python solo donde están declaradas, con un check que las vigila). Cierra el lote "ASCII puro" de la auditoría | MCode |
 | 1.13 | 2026-12-10 | Añadidas D-045 (R2 con `urllib` y firma AWS v4 propia, sin `boto3`) y D-046 (el bucket se deduce del prefijo de la clave y el público solo admite los 3 JSON). Pieza 10 cerrada: el gate pasa a 13 chequeos y la suite a 194 tests | MCode |
+| 1.14 | 2026-12-10 | Añadida D-047 (D1 con `urllib` de la librería estándar, sin `requests`: el proyecto se queda sin dependencias externas). Pieza 11 cerrada: el gate pasa a 14 chequeos y la suite a 224 tests | MCode |
 | 1.12 | 2026-12-10 | Añadidas D-043 (el bloque `cambios_precio` cuenta comparando precios) y D-044 (el precio anterior se busca por id en texto y por el id del catalogo). Pieza 9 cerrada: el gate pasa a 12 chequeos y la suite a 168 tests | MCode |
 | 1.9 | 2026-12-09 | Añadida D-039 (`ORIGENES_CORS` refleja el CORS real del bucket, medida con `wrangler`). Cierra P-007 | MCode |
 
 ---
 
 **Fin del documento DECISIONES.md**  
-**Próximo paso:** la pieza 11, `src/almacenamiento/d1.py` (lee y escribe en D1 por REST, con lotes de 200 y reintentos). El estado completo está en `docs/PENDIENTE.md`.
+**Próximo paso:** la pieza 12, `src/publicacion/reporte.py` (arma `latest.json`, `history.json` y `health.json` con el contrato v1 de 57 campos). El estado completo está en `docs/PENDIENTE.md`.

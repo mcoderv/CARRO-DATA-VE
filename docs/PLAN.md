@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha de aprobación:** 2026-12-01  
-**Estado:** En ejecución - Fase 2 (código) · 10 de 16 piezas  
+**Estado:** En ejecución - Fase 2 (código) · 11 de 16 piezas  
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 
@@ -346,10 +346,10 @@ Todos los diseños y implementaciones deben cumplir:
 - ✅ src/metricas/presencia.py - Nuevos, desaparecidos, ventas confirmadas
 - ✅ src/metricas/cambios_precio.py - Bajadas y subidas de precio (hecho el 2026-12-10, D-020)
 - ✅ src/almacenamiento/r2.py - Upload de crudos y JSON públicos (S3 API, sin boto3) — pieza 10
-- ⏳ src/almacenamiento/d1.py - Lectura/escritura en D1 (REST API)
+- ✅ src/almacenamiento/d1.py - Lectura/escritura en D1 (REST API con urllib, sin requests) — pieza 11
 - ⏳ src/publicacion/reporte.py - Generador de latest/history/health.json
 - ⏳ src/main.py - Orquestador idempotente
-- 🚧 tests/ - 194 tests en 9 ficheros, sin red y sin credenciales, dentro del gate
+- 🚧 tests/ - 224 tests en 10 ficheros, sin red y sin credenciales, dentro del gate
 
 **Dependencias:**
 - Fase 1 completada (documentación aprobada)
@@ -493,7 +493,7 @@ Todos los diseños y implementaciones deben cumplir:
 | 2 | **Rate limit de la API es más restrictivo de lo esperado** | Baja | Medio | - Cliente HTTP con rate-limit y reintentos<br>- Solo 2 peticiones/día (margen amplio)<br>- Backoff exponencial ante 429 |
 | 3 | **Límites gratuitos de Cloudflare se exceden** | Muy baja | Medio | - Uso estimado muy por debajo del límite<br>- Monitoreo mensual de consumo<br>- Plan de migración a pago si es necesario |
 | 4 | **GitHub Actions cron no se dispara (silencioso)** | Media | Alto | - UptimeRobot detecta health.json viejo<br>- Workflow manual (workflow_dispatch) como respaldo<br>- Futuro: heartbeat externo (dead man's switch) |
-| 5 | **D1 no tiene driver nativo de Python** | N/A (hecho) | Bajo | - Usar API REST de D1 con requests<br>- Escrituras por lotes para eficiencia<br>- Documentar el approach en ARQUITECTURA.md |
+| 5 | **D1 no tiene driver nativo de Python** | N/A (hecho) | Bajo | - Usar API REST de D1 con `urllib` (D-047)<br>- Escrituras por lotes para eficiencia<br>- Documentar el approach en ARQUITECTURA.md |
 | 6 | **R2 público expone todos los objetos del bucket** | N/A (hecho) | Medio | - Dos buckets separados: conduce-raw (privado) y conduce-publico (público)<br>- Solo latest/history/health.json en el público |
 | 7 | **Credenciales se filtran en el código o el chat** | Baja | Crítico | - Secrets solo en GitHub, nunca en el repo<br>- Usuario gestiona credenciales directamente<br>- Qwen3.8 nunca pide secrets en el chat |
 

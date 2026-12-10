@@ -1,7 +1,7 @@
 # ESTADO DEL PROYECTO — CARRO_DATA_VE
 
-**Actualizado:** 2026-12-09  
-**Fase actual:** Fase 2 (implementación) — 10 de 16 piezas  
+**Actualizado:** 2026-12-10  
+**Fase actual:** Fase 2 (implementación) — 11 de 16 piezas  
 **Estado vigente:** `docs/PENDIENTE.md` (2026-12-10) — este documento resume, no manda (D-041)  
 **Fuente de las cifras:** mediciones propias sobre `https://conduceapp.com/api/v1/`
 
@@ -12,7 +12,7 @@
 | Entregable | Estado | Validación |
 |---|---|---|
 | `docs/PLAN.md` | ✅ | 14 secciones, 704 líneas |
-| `docs/DECISIONES.md` | ✅ | 44 decisiones (D-001…D-044), versionado |
+| `docs/DECISIONES.md` | ✅ | 47 decisiones (D-001…D-047), versionado |
 | `docs/ARQUITECTURA.md` | ✅ | 18 secciones, esquema D1 campo por campo |
 | `docs/CONTRATO-DATOS.md` | ✅ | 57 campos del contrato v1 |
 | `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida, catálogo `rules_v2` |
@@ -33,6 +33,8 @@
 | `src/metricas/diarias.py` | ✅ | `python src\metricas\diarias.py` → METRICAS DIARIAS OK |
 | `src/metricas/presencia.py` | ✅ | `python src\metricas\presencia.py` → PRESENCIA OK |
 | `src/metricas/cambios_precio.py` | ✅ | `python src\metricas\cambios_precio.py` → CAMBIOS PRECIO OK |
+| `src/almacenamiento/r2.py` | ✅ | `python src\almacenamiento\r2.py` → R2 OK: claves, SHA-256, serializacion, firma V4 y PUT sin red |
+| `src/almacenamiento/d1.py` | ✅ | `python src\almacenamiento\d1.py` → D1 OK: URL, cabeceras, troceado, reintentos, errores y DDL de 7 tablas |
 | `tests/test_reglas.py` | ✅ | `python -m unittest discover -s tests -v` → 26 tests de reglas |
 | `tests/test_evaluador.py` | ✅ | `python -m unittest discover -s tests -v` → 19 tests del evaluador |
 | `tests/test_metricas_diarias.py` | ✅ | `python -m unittest discover -s tests -v` → 27 tests de metricas diarias |
@@ -41,9 +43,11 @@
 | `tests/test_config.py` | ✅ | 10 tests de configuración (incluida la rama que desactiva la caché en CI) |
 | `tests/test_extraccion.py` | ✅ | 21 tests de la capa de extracción (cliente HTTP y fuentes, sin red) |
 | `tests/test_cambios_precio.py` | ✅ | 21 tests de los cambios de precio (sin red) |
-| **Suite completa** | ✅ | **194 tests, sin red y sin credenciales** |
+| `tests/test_almacenamiento_r2.py` | ✅ | 26 tests del cliente de R2 (sin red, sin credenciales) |
+| `tests/test_almacenamiento_d1.py` | ✅ | 30 tests del cliente de D1 (sin red, sin credenciales) |
+| **Suite completa** | ✅ | **224 tests en 10 ficheros, sin red y sin credenciales** |
 | `scripts/verificar_coherencia.py` | ✅ | 55 comprobaciones, 0 fallos |
-| `scripts/verificar_todo.py` | ✅ | corre los **13 chequeos** (los once módulos, la suite de tests y la coherencia documental), un único código de salida |
+| `scripts/verificar_todo.py` | ✅ | corre los **14 chequeos** (los doce módulos, la suite de tests y la coherencia documental), un único código de salida |
 
 **Fase 1 (documentación): CERRADA** y verificada automáticamente.
 
@@ -168,19 +172,20 @@ Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
 | D-037 | `docs/ESTADO.md` era la fuente de verdad del estado | sustituida por D-041 |
 | D-038 | `base_mediana` entra en el bloque `mercado` del contrato v1 | `src/metricas/diarias.py`; el JSON declara el tamaño de la muestra |
 | D-039 | `ORIGENES_CORS` refleja el CORS real del bucket | medido el 2026-12-09: `maryendigital.com` y `www.maryendigital.com`, solo GET y HEAD |
-| D-040 | El gate único incluye las reglas, el evaluador y la suite completa | `scripts/verificar_todo.py` corre 13 chequeos |
+| D-040 | El gate único incluye las reglas, el evaluador y la suite completa | `scripts/verificar_todo.py` corre 14 chequeos (doce módulos, suite y coherencia) |
 | D-041 | El estado del proyecto vive solo en `docs/PENDIENTE.md` | los demás documentos remiten con fecha |
 | D-042 | Las tildes del código Python solo donde están declaradas | 3 ficheros declarados y un check que falla si entra un cuarto |
 | D-043 | El bloque `cambios_precio` cuenta comparando precios | `total` = `bajadas` + `subidas` por construcción |
 | D-044 | El precio anterior se busca por id en texto y por el id del catálogo | un mapa indexado por id numérico no devuelve cero eventos en silencio |
 | D-045 | R2 se habla con `urllib` y firma AWS v4 propia, sin `boto3` | la suite corre sin instalar nada y la firma se prueba contra el vector oficial de AWS |
 | D-046 | El bucket se deduce del prefijo de la clave y el público solo admite los 3 JSON | el crudo no puede acabar en el bucket público por un despiste |
+| D-047 | D1 se habla con `urllib` de la librería estándar: sin `requests` ni dependencias | la suite corre sin instalar nada y el DDL de las 7 tablas vive en `src/almacenamiento/d1.py` |
 
 ---
 
 ## 5 · Lo que NO está hecho
 
-La Fase 2 lleva 10 piezas de 16; la siguiente es la 11 (`src/almacenamiento/d1.py`). Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el desglose con el orden exacto
+La Fase 2 lleva 11 piezas de 16; la siguiente es la 12 (`src/publicacion/reporte.py`). Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el desglose con el orden exacto
 de construcción y el criterio de aceptación de cada pieza.
 
 **El pipeline todavía no corre de extremo a extremo.** Ya existen el cliente HTTP y las dos
@@ -189,7 +194,7 @@ veredicto por vehículo y las metricas diarias (conteos, las dos medianas y el d
 regla). Pero **no hay `src/main.py`**: nadie orquesta la corrida, no se escribe
 en R2 ni en D1, y no se publica ningún JSON. Nada de esto está desplegado ni lo está.
 
-El gate de `scripts/verificar_todo.py` corre 13 chequeos (los once módulos con
+El gate de `scripts/verificar_todo.py` corre 14 chequeos (los doce módulos con
 autoverificación, la suite completa de tests y la coherencia de los documentos) y sale en
 verde: eso dice que el código está sano, **no** que el pipeline corra. La pieza 13
 (`src/main.py`) es la que orquesta la corrida, y esa todavía no existe.
@@ -227,7 +232,7 @@ Qué cambió:
 
 | Cambio | Dónde |
 |---|---|
-| El gate único corre ahora **13 chequeos**: los once módulos, **la suite completa** y la coherencia documental | `scripts/verificar_todo.py` (D-040) |
+| El gate único pasó a **13 chequeos**: los once módulos, **la suite completa** y la coherencia documental | `scripts/verificar_todo.py` (D-040) |
 | La caché guarda el crudo **byte a byte** (base64) y **restaura el límite de tasa** al servirla | `src/extracto/cliente_api.py` |
 | `base_mediana` (el tamaño de la muestra de la mediana) entra en el bloque `mercado` | `src/metricas/diarias.py`, `docs/CONTRATO-DATOS.md` (D-038) |
 | El estado del proyecto vive **solo** en `docs/PENDIENTE.md`; los demás documentos remiten con fecha | todos los documentos de estado (D-041) |
@@ -242,3 +247,14 @@ Qué cambió:
 | Los tests de extracción se consolidan en **un solo fichero** (`tests/test_extraccion.py`, 21 tests) y la suite queda en **168 tests** | `tests/` |
 | Recuperados los saltos de línea finales en `src/metricas/diarias.py` y `tests/test_metricas_diarias.py` | — |
 | **Pieza 9 cerrada**: `src/metricas/cambios_precio.py` calcula las bajadas y subidas frente al último precio conocido y publica el bloque `cambios_precio` del contrato | `src/metricas/cambios_precio.py`, `tests/test_cambios_precio.py` (D-020, D-043, D-044) |
+
+---
+
+## 8 · Cambios del 2026-12-10 (piezas 10 y 11)
+
+| Cambio | Dónde |
+|---|---|
+| **Pieza 10 cerrada**: cliente de R2 con «urllib» y firma AWS v4 propia, sin «boto3»; el bucket se deduce del prefijo de la clave | «src/almacenamiento/r2.py» (D-045, D-046) |
+| **Pieza 11 cerrada**: cliente de D1 por REST con «urllib», sin «requests»; el DDL de las 7 tablas vive en el módulo y se creó con «CREATE TABLE IF NOT EXISTS» | «src/almacenamiento/d1.py» (D-047) |
+| La revisión del código detectó dos fallos reales y el dev los corrigió: «escribir_filas» sin clave primaria generaba un INSERT plano (rompía la idempotencia) y un elemento del batch con «success=false» se ignoraba en silencio | «src/almacenamiento/d1.py» |
+| El gate pasa a **14 chequeos** y la suite a **224 tests en 10 ficheros** | «scripts/verificar_todo.py», «tests/» |

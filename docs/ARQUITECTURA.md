@@ -103,7 +103,8 @@ Cuatro reglas gobiernan todo el diseño. Si una implementación las contradice, 
 
 **Dependencias de Python (ninguna):** el proyecto usa **solo la librería estándar**. El cliente
 HTTP usa `urllib` (D-029); el cliente de R2 firma AWS Signature V4 con `hmac` + `hashlib`, sin
-`boto3` (D-045). `requests` queda como opción para el cliente de D1 (pieza 11).
+`boto3` (D-045). `requests` tampoco hace falta para el cliente de D1 (D-047): los tres
+clientes hablan con la API por REST usando `urllib`.
 
 ---
 
@@ -133,7 +134,7 @@ CARRO_DATA_VE/
 │   ├── almacenamiento/
 │   │   ├── __init__.py
 │   │   ├── r2.py                  (HECHO) Sube crudos, publica JSON (API S3, sin boto3)
-│   │   └── d1.py                  (PENDIENTE) Lee/escribe D1 por REST, con lotes
+│   │   └── d1.py                  (HECHO) Lee/escribe D1 por REST, con lotes (sin requests)
 │   └── publicacion/               (PENDIENTE)
 │       ├── __init__.py
 │       └── reporte.py             (PENDIENTE) Arma latest.json / history.json / health.json
@@ -144,7 +145,10 @@ CARRO_DATA_VE/
 │   ├── test_metricas_presencia.py Nuevos, desaparecidos y desglose por modelo
 │   ├── test_entorno.py            Carga del .env local
 │   ├── test_config.py             Configuración, incluida la caché apagada en CI
-│   └── test_extraccion.py           Cliente HTTP y fuentes, sin red
+│   ├── test_extraccion.py           Cliente HTTP y fuentes, sin red
+│   ├── test_cambios_precio.py     Bajadas y subidas frente a la última vista
+│   ├── test_almacenamiento_r2.py  Cliente de R2: claves, SHA-256, firma V4 y PUT, sin red
+│   └── test_almacenamiento_d1.py  Cliente de D1: lotes, reintentos y DDL, sin red
 ├── data/                          Snapshots crudos locales (pruebas, no se versiona)
 ├── scripts/                       Utilidades (verificación del proyecto)
 └── .github/workflows/             (PENDIENTE)
@@ -171,7 +175,7 @@ CARRO_DATA_VE/
 | `calidad/reglas.py` | Vehículo | Lista de códigos | Cada regla es una **función pura**: `(vehiculo, config) -> bool o lista de hallazgos` | Escribir en disco o red |
 | `calidad/evaluador.py` | Vehículo | Veredicto | Aplica el registro de reglas y clasifica: ok / advertencia / error | Contar ni agregar |
 | `metricas/diarias.py` | Veredictos | Agregados | Total, `sin_errores`, `con_errores`, `con_advertencias`, medianas | Conocer el esquema de D1 |
-| `metricas/presencia.py` | Catálogo de hoy + catálogo de ayer + ventas | Presencia | Nuevos, desaparecidos, vendidos/retirados, por modelo vigilado | Escribir en D1 o leer de D1 (eso es de la pieza 11) |
+| `metricas/presencia.py` | Catálogo de hoy + catálogo de ayer + ventas | Presencia | Nuevos, desaparecidos, vendidos/retirados, por modelo vigilado | Escribir en D1 o leer de D1 (`src/almacenamiento/d1.py`) |
 | `metricas/cambios_precio.py` | Catálogo + D1 | Eventos | Cambios frente al último precio conocido | — |
 | `almacenamiento/r2.py` | Bytes / dicts | Confirmación | Subir crudo inmutable, publicar JSON, calcular SHA-256 | Transformar contenido, decidir el bucket |
 | `almacenamiento/d1.py` | Filas / SQL | Filas / confirmación | Lecturas y escrituras por lotes vía REST, con reintentos | Conocer reglas de negocio |
@@ -428,6 +432,10 @@ PK compuesta: (`id_vehiculo`, `fecha`)
 
 Solo escribe cuando hay cambio real. Permite el contenido "bajadas de precio de la semana".
 
+**El DDL de estas 7 tablas vive en `src/almacenamiento/d1.py`** (pieza 11): es el único sitio
+del repo donde está definido, con `CREATE TABLE IF NOT EXISTS`. Se comprobó campo por campo
+contra esta sección (columnas, orden, tipos y claves primarias) y coinciden.
+
 ### 8.4 Resumen de volúmenes
 
 | Tabla | Filas por día | Acumulado en 1 año | Tamaño estimado |
@@ -541,7 +549,8 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 **Pasos del job:**
 1. Checkout del repositorio privado.
 2. Instalar Python 3.12.
-3. Instalar dependencias (`requests`; `boto3` ya no hace falta: D-045).
+3. No hay nada que instalar: el proyecto no tiene dependencias externas (`boto3` no hace
+   falta: D-045; `requests` tampoco: D-047).
 4. Ejecutar `python -m src.main` **desde la raíz del repositorio** (`working-directory`), con las
    credenciales de Secrets como variables de entorno. **Nunca `python src/main.py`**: los módulos se
    importan como `from src import config`, que exige la raíz en el `sys.path`.
@@ -606,7 +615,7 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 
 **Regla:** ninguna prueba puede llamar a la API real. Los fixtures son crudos previamente descargados en `data/`. Las pruebas deben correr sin credenciales.
 
-**Estado (2026-12-10):** 194 tests en 9 ficheros, todos en verde y todos dentro del gate
+**Estado (2026-12-10):** 224 tests en 10 ficheros, todos en verde y todos dentro del gate
 (`scripts/verificar_todo.py`, D-040). Las tres filas marcadas como *pendiente* dependen de
 piezas que aún no existen; hasta entonces, la idempotencia y el contrato de los 3 JSON **no
 tienen prueba**, aunque este documento las prometa.
@@ -665,5 +674,6 @@ tienen prueba**, aunque este documento las prometa.
 ---
 
 **Fin del documento ARQUITECTURA.md**  
-**Próximo paso:** la pieza 11, `src/almacenamiento/d1.py` (lee y escribe en D1 por REST, con lotes de 200 y reintentos). El orden completo, con el criterio de aceptación de cada pieza, está en
+**Próximo paso:** la pieza 12, `src/publicacion/reporte.py` (arma `latest.json`, `history.json`
+y `health.json` con el contrato v1 de 57 campos). El orden completo, con el criterio de aceptación de cada pieza, está en
 `docs/PENDIENTE.md`.

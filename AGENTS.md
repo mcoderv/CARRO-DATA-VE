@@ -57,9 +57,9 @@ Esta tabla es la que más errores ahorra.
 | `src/metricas/presencia.py` | Nuevos, desaparecidos, vendidos vs retirados y desglose por modelo vigilado | `python src\metricas\presencia.py` |
 | `src/calidad/reglas.py` | R01–R14 como funciones puras + registro `rules_v2` | `python src\calidad\reglas.py` |
 | `src/calidad/evaluador.py` | Veredicto por vehículo (ok / advertencia / error) | `python src\calidad\evaluador.py` |
-| `tests/` | Suite completa (9 ficheros, 194 tests), sin red y sin credenciales | `python -m unittest discover -s tests -v` |
+| `tests/` | Suite completa (10 ficheros, 224 tests), sin red y sin credenciales | `python -m unittest discover -s tests -v` |
 | `scripts/verificar_coherencia.py` | Comprueba que los 5 documentos de la Fase 1 en `docs/` sean coherentes entre sí | `python scripts\verificar_coherencia.py` |
-| `scripts/verificar_todo.py` | Corredor: corre los once chequeos (los nueve módulos, la suite de tests y la coherencia documental) y devuelve un único código de salida | `python scripts\verificar_todo.py` |
+| `scripts/verificar_todo.py` | Corredor: corre los catorce chequeos (los doce módulos, la suite de tests y la coherencia documental) y devuelve un único código de salida | `python scripts\verificar_todo.py` |
 
 ### NO existe todavía (Fase 2)
 
@@ -70,7 +70,7 @@ El estado completo, con el criterio de aceptación de cada pieza, está en
 |---|---|---|
 | `src/metricas/cambios_precio.py` | Bajadas y subidas de precio | ✅ hecho (D-020) |
 | `src/almacenamiento/r2.py` | Sube crudos inmutables y publica los JSON (API S3, sin boto3) | ✅ hecho |
-| `src/almacenamiento/d1.py` | Lee/escribe D1 por REST, con lotes | ❌ pendiente |
+| `src/almacenamiento/d1.py` | Lee/escribe D1 por REST, con lotes (sin `requests`) | ✅ hecho |
 | `src/publicacion/reporte.py` | Arma `latest.json` / `history.json` / `health.json` | ❌ pendiente |
 | `src/main.py` | Orquestador idempotente | ❌ pendiente |
 | `.github/workflows/reporte-diario.yml` | Cron diario + reejecución manual | ❌ pendiente |
@@ -98,7 +98,7 @@ en el `sys.path`.
 python scripts\verificar_todo.py
 ```
 
-Corre los **once chequeos** (los nueve módulos con autoverificación, **la suite completa de
+Corre los **catorce chequeos** (los doce módulos con autoverificación, **la suite completa de
 `tests/`** y la coherencia de los documentos), imprime un resumen y devuelve código de salida
 `1` si alguno falla.
 Si algo falla, imprime la salida completa de ese chequeo. **Ejecútalo antes de cada commit.**
@@ -118,6 +118,9 @@ python src\calidad\reglas.py
 python src\calidad\evaluador.py
 python src\metricas\diarias.py
 python src\metricas\presencia.py
+python src\metricas\cambios_precio.py
+python src\almacenamiento\r2.py
+python src\almacenamiento\d1.py
 python -m unittest discover -s tests -v
 python scripts\verificar_coherencia.py
 ```
@@ -175,7 +178,7 @@ Este repo es **CARRO_DATA_VE**. Su vocabulario es propio:
 python scripts\verificar_todo.py
 ```
 
-Debe salir con código `0` y con `RESUMEN: 13 chequeos | 13 correctos | 0 fallos`. Si algún
+Debe salir con código `0` y con `RESUMEN: 14 chequeos | 14 correctos | 0 fallos`. Si algún
 chequeo falla, **el commit no se hace**: significa que la documentación y el código se
 contradicen, o que una regla, el evaluador o la suite se han roto. El runner dice cuál fue el
 chequeo que falló y muestra su salida, así que no hay que ir a buscar qué se rompió.
@@ -184,9 +187,9 @@ chequeo que falló y muestra su salida, así que no hay que ir a buscar qué se 
 
 ## 7 · Estado actual
 
-**Fase 1 (documentación) cerrada y verificada** · **Fase 2 (código) en curso**: 10 de 16 piezas
+**Fase 1 (documentación) cerrada y verificada** · **Fase 2 (código) en curso**: 11 de 16 piezas
 hechas. La lista pieza a pieza, con su criterio de aceptación, está en **`docs/PENDIENTE.md`**
-(fuente de verdad, D-041); la siguiente es la **pieza 11, `src/almacenamiento/d1.py`**.
+(fuente de verdad, D-041); la siguiente es la **pieza 12, `src/publicacion/reporte.py`**.
 
 Lo último medido sobre la fuente real (catálogo de 3.963 vehículos, 30-nov-2026):
 ~1,2% de fichas con error, 27,5% con advertencia (dominada por versión vacía), 61 precios fuera
