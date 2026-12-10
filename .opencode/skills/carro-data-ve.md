@@ -238,7 +238,7 @@ coincidencia de modelo es por **igualdad normalizada** con alias explícitos, nu
 (D-027, una subcadena daría 403 Corolla en vez de 292); la caché es solo local (D-026); la fecha
 de reporte en VET es la clave de idempotencia (D-024).
 
-**Estado:** 9 de 16 piezas listas (config, utilidades, cliente HTTP, fuentes, las 14 reglas, el
+**Estado:** 10 de 16 piezas listas (config, utilidades, cliente HTTP, fuentes, las 14 reglas, el
 evaluador, las métricas diarias, la presencia y los cambios de precio). El estado vivo está en
 **docs/PENDIENTE.md** (fuente de verdad, D-041). La siguiente es src/almacenamiento/r2.py (pieza 10):
 sube el crudo inmutable y publica los tres JSON.

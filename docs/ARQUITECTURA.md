@@ -101,9 +101,9 @@ Cuatro reglas gobiernan todo el diseño. Si una implementación las contradice, 
 | Monitoreo | UptimeRobot | Alertas de fallo | 50 monitores, 5 min | 1 monitor |
 | Dominios | Cloudflare DNS | `datosve.maryendigital.com` | Gratuito | N/A |
 
-**Dependencias de Python (mínimas):** `boto3` (API S3 de R2). El cliente HTTP usa `urllib` de la
-librería estándar (D-029); `requests` queda como opción para el cliente de D1 (pieza 11). Todo lo
-demás usa la librería estándar.
+**Dependencias de Python (ninguna):** el proyecto usa **solo la librería estándar**. El cliente
+HTTP usa `urllib` (D-029); el cliente de R2 firma AWS Signature V4 con `hmac` + `hashlib`, sin
+`boto3` (D-045). `requests` queda como opción para el cliente de D1 (pieza 11).
 
 ---
 
@@ -130,9 +130,9 @@ CARRO_DATA_VE/
 │   │   ├── diarias.py             Total, mediana, binario sin/con errores, base_mediana
 │   │   ├── presencia.py            Nuevos, desaparecidos, cruce con ventas
 │   │   └── cambios_precio.py       Bajadas y subidas frente a la última vista
-│   ├── almacenamiento/            (PENDIENTE)
+│   ├── almacenamiento/
 │   │   ├── __init__.py
-│   │   ├── r2.py                  (PENDIENTE) Sube crudos, publica JSON (API S3)
+│   │   ├── r2.py                  (HECHO) Sube crudos, publica JSON (API S3, sin boto3)
 │   │   └── d1.py                  (PENDIENTE) Lee/escribe D1 por REST, con lotes
 │   └── publicacion/               (PENDIENTE)
 │       ├── __init__.py
@@ -173,7 +173,7 @@ CARRO_DATA_VE/
 | `metricas/diarias.py` | Veredictos | Agregados | Total, `sin_errores`, `con_errores`, `con_advertencias`, medianas | Conocer el esquema de D1 |
 | `metricas/presencia.py` | Catálogo de hoy + catálogo de ayer + ventas | Presencia | Nuevos, desaparecidos, vendidos/retirados, por modelo vigilado | Escribir en D1 o leer de D1 (eso es de la pieza 11) |
 | `metricas/cambios_precio.py` | Catálogo + D1 | Eventos | Cambios frente al último precio conocido | — |
-| `almacenamiento/r2.py` | Bytes / dicts | Confirmación | Subir crudo inmutable, publicar JSON, calcular SHA-256 | Transformar contenido |
+| `almacenamiento/r2.py` | Bytes / dicts | Confirmación | Subir crudo inmutable, publicar JSON, calcular SHA-256 | Transformar contenido, decidir el bucket |
 | `almacenamiento/d1.py` | Filas / SQL | Filas / confirmación | Lecturas y escrituras por lotes vía REST, con reintentos | Conocer reglas de negocio |
 | `publicacion/reporte.py` | Métricas + config | 3 dicts | Armar `latest.json`, `history.json`, `health.json` respetando el contrato v1 | Escribir en D1 ni en R2 |
 | `main.py` | Config | Ejecución | Orquestar, garantizar idempotencia, cerrar la corrida | Implementar reglas de negocio |
@@ -541,7 +541,7 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 **Pasos del job:**
 1. Checkout del repositorio privado.
 2. Instalar Python 3.12.
-3. Instalar dependencias (`boto3`, `requests`).
+3. Instalar dependencias (`requests`; `boto3` ya no hace falta: D-045).
 4. Ejecutar `python -m src.main` **desde la raíz del repositorio** (`working-directory`), con las
    credenciales de Secrets como variables de entorno. **Nunca `python src/main.py`**: los módulos se
    importan como `from src import config`, que exige la raíz en el `sys.path`.
@@ -606,7 +606,7 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 
 **Regla:** ninguna prueba puede llamar a la API real. Los fixtures son crudos previamente descargados en `data/`. Las pruebas deben correr sin credenciales.
 
-**Estado (2026-12-10):** 168 tests en 8 ficheros, todos en verde y todos dentro del gate
+**Estado (2026-12-10):** 194 tests en 9 ficheros, todos en verde y todos dentro del gate
 (`scripts/verificar_todo.py`, D-040). Las tres filas marcadas como *pendiente* dependen de
 piezas que aún no existen; hasta entonces, la idempotencia y el contrato de los 3 JSON **no
 tienen prueba**, aunque este documento las prometa.
@@ -665,5 +665,5 @@ tienen prueba**, aunque este documento las prometa.
 ---
 
 **Fin del documento ARQUITECTURA.md**  
-**Próximo paso:** la pieza 10, `src/almacenamiento/r2.py` (sube el crudo inmutable y publica los tres JSON). El orden completo, con el criterio de aceptación de cada pieza, está en
+**Próximo paso:** la pieza 11, `src/almacenamiento/d1.py` (lee y escribe en D1 por REST, con lotes de 200 y reintentos). El orden completo, con el criterio de aceptación de cada pieza, está en
 `docs/PENDIENTE.md`.

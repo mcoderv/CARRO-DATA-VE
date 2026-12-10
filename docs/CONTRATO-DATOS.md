@@ -443,4 +443,4 @@ Checklist para quien implemente el `fetch()`:
 ---
 
 **Fin del documento CONTRATO-DATOS.md**  
-**Próximo paso:** la pieza 10, `src/almacenamiento/r2.py` (sube el crudo inmutable y publica los tres JSON). El orden completo está en `docs/PENDIENTE.md`.
+**Próximo paso:** la pieza 11, `src/almacenamiento/d1.py` (lee y escribe en D1 por REST). El orden completo está en `docs/PENDIENTE.md`.

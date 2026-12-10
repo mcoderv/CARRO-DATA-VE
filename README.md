@@ -35,7 +35,7 @@ CARRO_DATA_VE/
 │   ├── almacenamiento/       # (pendiente) Adapters para R2 (S3 API) y D1 (REST API)
 │   ├── publicacion/          # (pendiente) Generador de latest.json / history.json / health.json
 │   └── main.py               # (pendiente) Orquestador idempotente
-├── tests/                    # Suite completa: 8 ficheros, 168 tests, sin red ni credenciales
+├── tests/                    # Suite completa: 9 ficheros, 194 tests, sin red y sin credenciales
 ├── data/                     # Snapshots crudos locales para desarrollo y pruebas
 ├── scripts/                  # Scripts auxiliares (uno por tarea, no código de producción)
 │   └── verificar_coherencia.py  # Comprueba que los documentos de docs/ sean coherentes
@@ -74,7 +74,7 @@ El catálogo vigente es `rules_v2`: el techo de R03 se ancla a la fecha del snap
 ## Cómo Usar (Desarrollo Local)
 1. Clona el repositorio.
 2. Activa el entorno virtual: `.venv\Scripts\activate`
-3. Instala dependencias: `pip install boto3 requests tzdata python-dotenv`
+3. Instala dependencias: `pip install requests tzdata python-dotenv` (R2 no necesita `boto3`: D-045)
    (`tzdata` es necesario en Windows para que `zoneinfo` resuelva `America/Caracas`; sin él el pipeline usa un offset fijo UTC-4, que también es correcto. `python-dotenv` es opcional: el cargador de `.env` trae un parser propio de respaldo y funciona igual sin él.)
 4. Crea el archivo `.env` en la raíz del repositorio con las credenciales locales: `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y, para la CLI de `wrangler`, también `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`. Está fuera de git y `src/config.py` lo carga solo al importarse.
 5. Ejecuta las verificaciones: `python scripts\verificar_todo.py`
@@ -140,7 +140,7 @@ Autoverifica los conteos binarios, las dos medianas, `base_mediana` y el desglos
 ```cmd
 python -m unittest discover -s tests -v
 ```
-Corre la suite completa (8 ficheros, 168 tests), sin red y sin credenciales.
+Corre la suite completa (9 ficheros, 194 tests), sin red y sin credenciales.
 
 ```cmd
 python scripts\verificar_coherencia.py
@@ -170,13 +170,13 @@ https://github.com/mcoderv/CARRO-DATA-VE — privado, rama `main`.
 El estado **vive en `docs/PENDIENTE.md`** (fuente de verdad, D-041): la lista pieza a pieza con
 su criterio de aceptación. Este README no lo repite para que no se quede viejo.
 
-- **9 de 16 piezas hechas** (consultado el 2026-12-10): configuración y entorno, utilidades, cliente HTTP, fuentes, las 14 reglas de calidad, el evaluador, las métricas diarias, la presencia y los cambios de precio.
-- **La siguiente es la pieza 10:** `src/almacenamiento/r2.py`.
+- **10 de 16 piezas hechas** (consultado el 2026-12-10): configuración y entorno, utilidades, cliente HTTP, fuentes, las 14 reglas de calidad, el evaluador, las métricas diarias, la presencia, los cambios de precio y el cliente de R2.
+- **La siguiente es la pieza 11:** `src/almacenamiento/d1.py`.
 - **Contrato de datos:** v1 ✅ aprobado (57 campos)
 - **Reglas de calidad:** `rules_v2` ✅ aprobadas
 - **Esquema D1:** ✅ diseñado (6 tablas + 1 opcional)
 - **Fase 1 (documentación):** ✅ cerrada y verificada
-- **Fase 2 (código):** 🚧 en curso — 168 tests en verde, gate con 12 chequeos
+- **Fase 2 (código):** 🚧 en curso — 194 tests en verde, gate con 13 chequeos
 
 ---
 *Proyecto desarrollado bajo principios de Ingeniería de Datos: Idempotencia, Trazabilidad, Evolución Aditiva y Separación Bronze/Silver/Gold.*

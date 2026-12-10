@@ -7,7 +7,7 @@
 > Se actualiza al cerrar cada sesion. Si el repositorio y este documento se contradicen, gana
 > `docs/DECISIONES.md`; si los tres se contradicen, pregunta antes de actuar.
 
-Ultima actualizacion: **2026-12-10**. Piezas terminadas: **9 de 16**.
+Ultima actualizacion: **2026-12-10**. Piezas terminadas: **10 de 16**.
 
 > El estado completo, pieza a pieza, esta en `docs/PENDIENTE.md` (fuente de verdad, D-041).
 > Este documento lo resume; no lo repita aqui, o las cifras envejecen solas.
@@ -44,7 +44,7 @@ confiable para tendencias y contenido de mercado.
 
 ---
 
-## 3 · Estado: 9 de 16 piezas
+## 3 · Estado: 10 de 16 piezas
 
 | # | Pieza | Estado |
 |---|---|---|
@@ -61,12 +61,12 @@ confiable para tendencias y contenido de mercado.
 | 11 | `src/almacenamiento/d1.py` | PENDIENTE — REST D1, lotes de 200, reintentos |
 | 12 | `src/publicacion/reporte.py` | PENDIENTE — 3 JSON con 57 campos e invariantes |
 | 13 | `src/main.py` | PENDIENTE — orquestador idempotente |
-| 14 | `tests/` | EN CURSO — 168 tests en 8 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion y cambios de precio), sin red y sin credenciales; la suite corre dentro del gate |
+| 14 | `tests/` | EN CURSO — 194 tests en 9 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion, cambios de precio y R2), sin red y sin credenciales; la suite corre dentro del gate |
 | 15 | `.github/workflows/reporte-diario.yml` | PENDIENTE — cron `30 2 * * *` + `workflow_dispatch` |
 | 16 | Integracion en `maryendigital.com` | PENDIENTE — la web consume `latest.json` y avisa si tiene mas de 48 h |
 
 **Herramientas:** `scripts/verificar_coherencia.py` (55 comprobaciones en 9 grupos) y
-`scripts/verificar_todo.py` (corredor de 12 chequeos: los diez modulos, la suite completa de
+`scripts/verificar_todo.py` (corredor de 13 chequeos: los once modulos, la suite completa de
 tests y la coherencia documental; D-031 y D-040).
 
 ---
@@ -78,7 +78,7 @@ tests y la coherencia documental; D-031 y D-040).
     cd /d C:\Users\MD\Desktop\VSCODE\CARRO_DATA_VE
     python scripts\verificar_todo.py
 
-Salida esperada: "RESUMEN: 12 chequeos | 12 correctos | 0 fallos" y "RESULTADO: 55 correctos |
+Salida esperada: "RESUMEN: 13 chequeos | 13 correctos | 0 fallos" y "RESULTADO: 55 correctos |
 0 fallos | 1 avisos". El aviso es el esperado: los modulos de Fase 2 que faltan.
 
 Cada chequeo por separado, para depurar uno concreto:

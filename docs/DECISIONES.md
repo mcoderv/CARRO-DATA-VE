@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha de creación:** 2026-12-01  
-**Estado:** En ejecución - Fase 2 (código) · 9 de 16 piezas  
+**Estado:** En ejecución - Fase 2 (código) · 10 de 16 piezas  
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 **Documentos relacionados:** `docs/PLAN.md`, `docs/ARQUITECTURA.md`, `docs/CONTRATO-DATOS.md`, `docs/REGLAS-CALIDAD.md`
@@ -108,6 +108,8 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-042 | Las tildes del código Python solo donde están declaradas | 2026-12-09 | `scripts/verificar_coherencia.py`, `docs/HANDOVER-IA.md` |
 | D-043 | El bloque `cambios_precio` cuenta comparando precios, no por el porcentaje redondeado | 2026-12-10 | `src/metricas/cambios_precio.py`, `docs/CONTRATO-DATOS.md` |
 | D-044 | El precio anterior se busca por el id en texto y, si falla, por el id del catálogo | 2026-12-10 | `src/metricas/cambios_precio.py` |
+| D-045 | R2 se habla con `urllib` y firma AWS v4 propia: sin `boto3` ni dependencias | 2026-12-10 | `src/almacenamiento/r2.py`, ARQUITECTURA.md v1.3 |
+| D-046 | El bucket se deduce del prefijo de la clave y el público solo admite los 3 JSON | 2026-12-10 | `src/almacenamiento/r2.py` |
 
 ---
 
@@ -775,6 +777,52 @@ que el coste sea una línea. El id es la identidad, no su representacion: un `id
 del catalogo. Hay un test con el mapa indexado por id numerico.
 **Versión afectada:** `src/metricas/cambios_precio.py`, `tests/test_cambios_precio.py`
 
+### D-045: R2 se habla con `urllib` y firma AWS v4 propia, sin `boto3`
+**Fecha:** 2026-12-10
+**Contexto:** `docs/ARQUITECTURA.md` §4 preveía `boto3` para la API S3 de R2. Pero la regla del
+proyecto es que la suite corra **sin red, sin credenciales y sin instalar nada** (D-029: el
+cliente HTTP usa `urllib` de la librería estándar), y `boto3` es una dependencia que hay que
+instalar en cada `.venv` y en el runner de GitHub Actions. La firma AWS Signature V4 son unas
+60 líneas de `hmac` + `hashlib`, y se puede **probar sin red** con los vectores públicos de AWS
+(el `get-vanilla`, cuya firma es `5fa00fa3…`) y con un vector propio de PUT sobre R2.
+**Opciones:**
+1. `boto3`: menos código, pero dependencia externa obligatoria y tests atados a su API
+2. `urllib` + firma AWS v4 escrita en el repo: sin dependencias, totalmente testeable
+**Decisión:** Opción 2.
+**Justificación:** La ventaja de `boto3` no está en evitar escribir la firma, sino en su
+fiabilidad; esa fiabilidad se recupera **probando la firma contra el vector oficial de AWS**,
+que es pública y reproducible. Con eso, la firma no es "código que creo que funciona" sino un
+resultado verificable byte a byte. Además el módulo no necesita nada de `boto3` más allá de
+firmar y hacer un PUT: el resto es urllib.
+**Consecuencias:** `src/almacenamiento/r2.py` no importa nada fuera de la librería estándar. El
+`README.md` y `ARQUITECTURA.md` §4 ya no piden instalar `boto3`. La firma tiene dos vectores de
+prueba en el propio módulo (`_autoverificar`) y dos tests (`test_vector_a`, `test_vector_b`): si
+alguien cambia el algoritmo, el gate falla.
+**Versión afectada:** `src/almacenamiento/r2.py`, `tests/test_almacenamiento_r2.py`,
+`docs/ARQUITECTURA.md` §4, `README.md`
+
+### D-046: El bucket se deduce del prefijo de la clave y el público solo admite los 3 JSON
+**Fecha:** 2026-12-10
+**Contexto:** `conduce-publico` está conectado a un dominio público: **todo** lo que hay en él es
+público (D-001). `ARQUITECTURA.md` §8.2 dice que ese bucket "solo contiene estos tres archivos" y
+que "si aparece algo más, es un error de configuración". La pieza 10 tiene que subir el crudo a
+`conduce-raw` y los tres JSON a `conduce-publico`; si el módulo recibiera el bucket como un
+parámetro libre, un despiste pondría el crudo en el bucket público.
+**Opciones:**
+1. El bucket es un parámetro de cada llamada
+2. El bucket se deduce del prefijo de la clave (`raw/` → `conduce-raw`, `publico/` → `conduce-publico`)
+**Decisión:** Opción 2, y el bucket público **rechaza** cualquier clave que no sea una de las tres
+del contrato.
+**Justificación:** La clave y el bucket no son dos decisiones independientes: la clave dice dónde
+va el fichero. Que el módulo deduzca el bucket de la clave hace imposible mezclar los dos, sin
+importar quién llama. Y como el bucket público está expuesto en Internet, la restricción se
+comprueba en el módulo y no solo en el documento: `subir_bytes("publico/otro.json", …)` falla
+antes de hacer nada.
+**Consecuencias:** `ClienteR2._bucket_de_clave` decide el bucket y `clave_publica` valida el nombre
+contra `config.NOMBRE_ARCHIVOS`. La clave inválida lanza `ErrorClave`, que hereda de `ErrorR2`
+(todo fallo de R2 se captura igual) y de `ValueError` (el dato que falla es un valor).
+**Versión afectada:** `src/almacenamiento/r2.py`, `tests/test_almacenamiento_r2.py`
+
 ---
 
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
@@ -811,10 +859,11 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.8 | 2026-12-09 | Añadidas D-036 (el gate incluye reglas, evaluador y suite), D-037 (`docs/PENDIENTE.md` como fuente de verdad del estado) y D-038 (`base_mediana` en el bloque `mercado`). Correcciones de la auditoría del repo | MCode |
 | 1.10 | 2026-12-09 | Corrección de numeración: la decisión del gate pasa a **D-040** y la de `docs/PENDIENTE.md` a **D-041**, para que ningún número ya publicado cambie de significado. Se restituyen **D-036** (R12 sin `country_id`, que cerraba P-008) y **D-037** (`docs/ESTADO.md` como fuente de verdad). Los ficheros de tests de extracción se consolidan en `tests/test_extraccion.py` | MCode |
 | 1.11 | 2026-12-09 | Añadida D-042 (las tildes del código Python solo donde están declaradas, con un check que las vigila). Cierra el lote "ASCII puro" de la auditoría | MCode |
+| 1.13 | 2026-12-10 | Añadidas D-045 (R2 con `urllib` y firma AWS v4 propia, sin `boto3`) y D-046 (el bucket se deduce del prefijo de la clave y el público solo admite los 3 JSON). Pieza 10 cerrada: el gate pasa a 13 chequeos y la suite a 194 tests | MCode |
 | 1.12 | 2026-12-10 | Añadidas D-043 (el bloque `cambios_precio` cuenta comparando precios) y D-044 (el precio anterior se busca por id en texto y por el id del catalogo). Pieza 9 cerrada: el gate pasa a 12 chequeos y la suite a 168 tests | MCode |
 | 1.9 | 2026-12-09 | Añadida D-039 (`ORIGENES_CORS` refleja el CORS real del bucket, medida con `wrangler`). Cierra P-007 | MCode |
 
 ---
 
 **Fin del documento DECISIONES.md**  
-**Próximo paso:** la pieza 10, `src/almacenamiento/r2.py` (sube el crudo inmutable y publica los tres JSON). El estado completo está en `docs/PENDIENTE.md`.
+**Próximo paso:** la pieza 11, `src/almacenamiento/d1.py` (lee y escribe en D1 por REST, con lotes de 200 y reintentos). El estado completo está en `docs/PENDIENTE.md`.

@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha de aprobación:** 2026-12-01  
-**Estado:** En ejecución - Fase 2 (código) · 9 de 16 piezas  
+**Estado:** En ejecución - Fase 2 (código) · 10 de 16 piezas  
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 
@@ -345,11 +345,11 @@ Todos los diseños y implementaciones deben cumplir:
 - ✅ src/metricas/diarias.py - Total, mediana, conteos binarios, base_mediana
 - ✅ src/metricas/presencia.py - Nuevos, desaparecidos, ventas confirmadas
 - ✅ src/metricas/cambios_precio.py - Bajadas y subidas de precio (hecho el 2026-12-10, D-020)
-- ⏳ src/almacenamiento/r2.py - Upload de crudos y JSON públicos (S3 API) ← **la siguiente (pieza 10)**
+- ✅ src/almacenamiento/r2.py - Upload de crudos y JSON públicos (S3 API, sin boto3) — pieza 10
 - ⏳ src/almacenamiento/d1.py - Lectura/escritura en D1 (REST API)
 - ⏳ src/publicacion/reporte.py - Generador de latest/history/health.json
 - ⏳ src/main.py - Orquestador idempotente
-- 🚧 tests/ - 168 tests en 8 ficheros, sin red y sin credenciales, dentro del gate
+- 🚧 tests/ - 194 tests en 9 ficheros, sin red y sin credenciales, dentro del gate
 
 **Dependencias:**
 - Fase 1 completada (documentación aprobada)
