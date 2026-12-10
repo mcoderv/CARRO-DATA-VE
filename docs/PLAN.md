@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha de aprobación:** 2026-12-01  
-**Estado:** En ejecución - Fase 2 (código) · 12 de 16 piezas  
+**Estado:** En ejecución - Fase 2 (código) · 13 de 16 piezas  
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 
@@ -348,8 +348,8 @@ Todos los diseños y implementaciones deben cumplir:
 - ✅ src/almacenamiento/r2.py - Upload de crudos y JSON públicos (S3 API, sin boto3) — pieza 10
 - ✅ src/almacenamiento/d1.py - Lectura/escritura en D1 (REST API con urllib, sin requests) — pieza 11
 - ✅ src/publicacion/reporte.py - Arma los 3 JSON del contrato v1 (puro, sin red) — pieza 12
-- ⏳ src/main.py - Orquestador idempotente — pieza 13, la siguiente
-- 🚧 tests/ - 262 tests en 11 ficheros, sin red y sin credenciales, dentro del gate
+- ✅ src/main.py - Orquestador idempotente: 14 pasos, idempotente por fecha, publica los 3 JSON y escribe health.json siempre — pieza 13
+- 🚧 tests/ - 277 tests en 13 ficheros, sin red y sin credenciales, dentro del gate
 
 **Dependencias:**
 - Fase 1 completada (documentación aprobada)

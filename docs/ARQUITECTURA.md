@@ -610,16 +610,18 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 | Unitarias | Configuración, incluida la rama que desactiva la caché en CI (D-026) | `tests/test_config.py` |
 | Unitarias | Cliente HTTP y fuentes: reintentos, `Retry-After`, rate limit, caché byte a byte | `tests/test_extraccion.py` |
 | Unitarias | Contrato de los 3 JSON (57 campos), sus invariantes y los 9 casos límite | `tests/test_publicacion_reporte.py` |
-| **Pendiente** | Dos corridas con la misma fecha producen exactamente el mismo resultado | `tests/test_idempotencia.py` — se escribe con la pieza 13 |
-| **Pendiente** | Corrida completa sobre un fixture local en `data/` | `tests/test_integracion.py` — se escribe con la pieza 13 |
+| Unitarias | Dos corridas con la misma fecha producen exactamente el mismo resultado, incluido el cambio de precio | `tests/test_idempotencia.py` |
+| Unitarias | Corrida completa sobre un fixture local: los 3 JSON del contrato v1 y las 6 tablas de D1 | `tests/test_integracion.py` |
 | Manual | Reejecución del mismo día vía `workflow_dispatch` y verificación de que no duplica filas | Procedimiento documentado |
 
 **Regla:** ninguna prueba puede llamar a la API real. Los fixtures son crudos previamente descargados en `data/`. Las pruebas deben correr sin credenciales.
 
-**Estado (2026-12-10):** 262 tests en 11 ficheros, todos en verde y todos dentro del gate
-(`scripts/verificar_todo.py`, D-040). Las tres filas marcadas como *pendiente* dependen de
-piezas que aún no existen; hasta entonces, la idempotencia y el contrato de los 3 JSON **no
-tienen prueba**, aunque este documento las prometa.
+**Estado (2026-12-10):** 277 tests en 13 ficheros, todos en verde y todos dentro del gate
+(`scripts/verificar_todo.py`, D-040). La idempotencia y el contrato de los 3 JSON ya tienen
+prueba (`tests/test_idempotencia.py` y `tests/test_integracion.py`). Además, la corrida completa
+se probó contra un D1 emulado en SQLite —el cliente real `d1.py` con el DDL de las 7 tablas—,
+sin red: así se detectan los fallos que solo aparecen en producción, como pedir una columna que
+la tabla no tiene.
 
 ---
 
@@ -675,6 +677,6 @@ tienen prueba**, aunque este documento las prometa.
 ---
 
 **Fin del documento ARQUITECTURA.md**  
-**Próximo paso:** la pieza 13, `src/main.py` (el orquestador idempotente: escribe en D1 y publica
-los 3 JSON). El orden completo, con el criterio de aceptación de cada pieza, está en
+**Próximo paso:** la pieza 15, `.github/workflows/reporte-diario.yml` (el cron que dispara la
+corrida). El orden completo, con el criterio de aceptación de cada pieza, está en
 `docs/PENDIENTE.md`.

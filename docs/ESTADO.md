@@ -1,7 +1,7 @@
 # ESTADO DEL PROYECTO — CARRO_DATA_VE
 
 **Actualizado:** 2026-12-10  
-**Fase actual:** Fase 2 (implementación) — 12 de 16 piezas  
+**Fase actual:** Fase 2 (implementación) — 13 de 16 piezas  
 **Estado vigente:** `docs/PENDIENTE.md` (2026-12-10) — este documento resume, no manda (D-041)  
 **Fuente de las cifras:** mediciones propias sobre `https://conduceapp.com/api/v1/`
 
@@ -12,7 +12,7 @@
 | Entregable | Estado | Validación |
 |---|---|---|
 | `docs/PLAN.md` | ✅ | 14 secciones, 704 líneas |
-| `docs/DECISIONES.md` | ✅ | 48 decisiones (D-001…D-048), versionado |
+| `docs/DECISIONES.md` | ✅ | 49 decisiones (D-001…D-049), versionado |
 | `docs/ARQUITECTURA.md` | ✅ | 18 secciones, esquema D1 campo por campo |
 | `docs/CONTRATO-DATOS.md` | ✅ | 57 campos del contrato v1 |
 | `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida, catálogo `rules_v2` |
@@ -36,6 +36,8 @@
 | `src/almacenamiento/r2.py` | ✅ | `python src\almacenamiento\r2.py` → R2 OK: claves, SHA-256, serializacion, firma V4 y PUT sin red |
 | `src/almacenamiento/d1.py` | ✅ | `python src\almacenamiento\d1.py` → D1 OK: URL, cabeceras, troceado, reintentos, errores y DDL de 7 tablas |
 | `src/publicacion/reporte.py` | ✅ | `python src\publicacion\reporte.py` → REPORTE OK: latest, history y health del contrato v1 (57 campos) sin red ni disco |
+| `src/main.py` | ✅ | `python src\main.py` → MAIN OK: corrida completa idempotente, 6 tablas, health ok y health fallo sin latest.json |
+| `src/main.py` | ✅ | `python src\main.py` → MAIN OK: corrida completa idempotente, 6 tablas, health ok y health fallo sin latest.json |
 | `tests/test_reglas.py` | ✅ | `python -m unittest discover -s tests -v` → 26 tests de reglas |
 | `tests/test_evaluador.py` | ✅ | `python -m unittest discover -s tests -v` → 19 tests del evaluador |
 | `tests/test_metricas_diarias.py` | ✅ | `python -m unittest discover -s tests -v` → 27 tests de metricas diarias |
@@ -47,9 +49,9 @@
 | `tests/test_almacenamiento_r2.py` | ✅ | 26 tests del cliente de R2 (sin red, sin credenciales) |
 | `tests/test_almacenamiento_d1.py` | ✅ | 30 tests del cliente de D1 (sin red, sin credenciales) |
 | `tests/test_publicacion_reporte.py` | ✅ | 38 tests de los 3 JSON del contrato v1 (sin red, sin credenciales) |
-| **Suite completa** | ✅ | **262 tests en 11 ficheros, sin red y sin credenciales** |
+| **Suite completa** | ✅ | **277 tests en 13 ficheros, sin red y sin credenciales** |
 | `scripts/verificar_coherencia.py` | ✅ | 55 comprobaciones, 0 fallos |
-| `scripts/verificar_todo.py` | ✅ | corre los **15 chequeos** (los trece módulos, la suite de tests y la coherencia documental), un único código de salida |
+| `scripts/verificar_todo.py` | ✅ | corre los **16 chequeos** (los catorce módulos, la suite de tests y la coherencia documental), un único código de salida |
 
 **Fase 1 (documentación): CERRADA** y verificada automáticamente.
 
@@ -174,7 +176,7 @@ Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
 | D-037 | `docs/ESTADO.md` era la fuente de verdad del estado | sustituida por D-041 |
 | D-038 | `base_mediana` entra en el bloque `mercado` del contrato v1 | `src/metricas/diarias.py`; el JSON declara el tamaño de la muestra |
 | D-039 | `ORIGENES_CORS` refleja el CORS real del bucket | medido el 2026-12-09: `maryendigital.com` y `www.maryendigital.com`, solo GET y HEAD |
-| D-040 | El gate único incluye las reglas, el evaluador y la suite completa | `scripts/verificar_todo.py` corre 15 chequeos (trece módulos, suite y coherencia) |
+| D-040 | El gate único incluye las reglas, el evaluador y la suite completa | `scripts/verificar_todo.py` corre 16 chequeos (catorce módulos, suite y coherencia) |
 | D-041 | El estado del proyecto vive solo en `docs/PENDIENTE.md` | los demás documentos remiten con fecha |
 | D-042 | Las tildes del código Python solo donde están declaradas | 3 ficheros declarados y un check que falla si entra un cuarto |
 | D-043 | El bloque `cambios_precio` cuenta comparando precios | `total` = `bajadas` + `subidas` por construcción |
@@ -183,24 +185,26 @@ Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
 | D-046 | El bucket se deduce del prefijo de la clave y el público solo admite los 3 JSON | el crudo no puede acabar en el bucket público por un despiste |
 | D-047 | D1 se habla con `urllib` de la librería estándar: sin `requests` ni dependencias | la suite corre sin instalar nada y el DDL de las 7 tablas vive en `src/almacenamiento/d1.py` |
 | D-048 | La publicación se parte en dos: el módulo arma los dicts y el orquestador los sube | `src/publicacion/reporte.py` es puro: sin red, sin disco, sin R2 ni D1 |
+| D-049 | El orquestador borra cada tabla diaria con su propia columna de fecha, y el precio de referencia es el de antes de la corrida | la idempotencia se sostiene también en la reejecución del mismo día |
 
 ---
 
 ## 5 · Lo que NO está hecho
 
-La Fase 2 lleva 12 piezas de 16; la siguiente es la 13 (`src/main.py`). Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el desglose con el orden exacto
+La Fase 2 lleva 13 piezas de 16; la siguiente es la 15 (`.github/workflows/reporte-diario.yml`, el cron que dispara la corrida). La pieza 14 (`tests/`) ya está satisfecha: 277 tests sin red ni credenciales. Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el desglose con el orden exacto
 de construcción y el criterio de aceptación de cada pieza.
 
-**El pipeline todavía no corre de extremo a extremo.** Ya existen el cliente HTTP y las dos
-fuentes (que devuelven el crudo verbatim), las 14 reglas de calidad, el evaluador que da el
-veredicto por vehículo y las metricas diarias (conteos, las dos medianas y el desglose por
-regla). Pero **no hay `src/main.py`**: nadie orquesta la corrida, no se escribe
-en R2 ni en D1, y no se publica ningún JSON. Nada de esto está desplegado ni lo está.
+**El pipeline todavía no corre de extremo a extremo en producción.** Ya existe el orquestador
+(`src/main.py`): arma la corrida completa, sube los crudos verbatim a R2 con su SHA-256, escribe
+en D1 y publica los 3 JSON, con la idempotencia por fecha garantizada. Lo que **no** hay todavía
+es el workflow de GitHub Actions que lo dispare (pieza 15), y la corrida **nunca se ha ejecutado
+contra la API real, R2 real y D1 real**: todo lo verificado hoy corre con clientes falsos o con
+un D1 emulado en SQLite. Nada de esto está desplegado ni lo está.
 
-El gate de `scripts/verificar_todo.py` corre 15 chequeos (los trece módulos con
+El gate de `scripts/verificar_todo.py` corre 16 chequeos (los catorce módulos con
 autoverificación, la suite completa de tests y la coherencia de los documentos) y sale en
-verde: eso dice que el código está sano, **no** que el pipeline corra. La pieza 13
-(`src/main.py`) es la que orquesta la corrida, y esa todavía no existe.
+verde: eso dice que el código está sano, **no** que el pipeline corra contra la fuente real.
+La pieza 15 (el workflow) es la que lo dispara.
 
 ---
 
@@ -271,3 +275,15 @@ Qué cambió:
 | **Pieza 12 cerrada**: `src/publicacion/reporte.py` arma los 3 JSON del contrato v1 (57 campos) y comprueba sus 6 invariantes. El módulo es **puro**: no toca red, disco, R2 ni D1 | `src/publicacion/reporte.py` (D-048) |
 | La revisión del código detectó cinco fallos y el dev los corrigió: el orden de `modelos` en la serie, un `generado_utc` vacío, los formatos de fecha e instante sin validar, el nivel y el código de la calidad sin validar y un número con coma malinterpretado | `src/publicacion/reporte.py` |
 | El gate pasa a **15 chequeos** y la suite a **262 tests en 11 ficheros** | `scripts/verificar_todo.py`, `tests/` |
+---
+
+## 10 · Cambios del 2026-12-10 (pieza 13)
+
+| Cambio | Dónde |
+|---|---|
+| **Pieza 13 cerrada**: `src/main.py` orquesta la corrida completa (14 pasos): sube los crudos verbatim a R2 con su SHA-256, borra y reescribe las 4 tablas del día en D1, actualiza las 2 acumulativas y publica los 3 JSON del contrato v1. `health.json` se escribe siempre, también en las corridas fallidas | `src/main.py` (D-049) |
+| La revisión del código detectó tres fallos y el dev los corrigió: el borrado por fecha pedía `fecha_reporte` en `cambios_precio` (que usa `fecha`), lo que hacía fallar la corrida real en el paso 5 antes de publicar nada; la idempotencia de los cambios de precio se rompía en la segunda corrida del mismo día; y la base y el JSON publicado se contradi-ban | `src/main.py` |
+| Antes de publicar, el orquestador relee `cambios_precio` y comprueba que el bloque del JSON, las dos columnas de `reporte_diario` y las filas de D1 digan lo mismo: si no, la corrida falla | `src/main.py` |
+| El D1 falso de las pruebas ahora valida las columnas como el real, para que ese tipo de fallo se vea en la suite y no en producción | `src/main.py` |
+| El gate pasa a **16 chequeos** y la suite a **277 tests en 13 ficheros** | `scripts/verificar_todo.py`, `tests/` |
+

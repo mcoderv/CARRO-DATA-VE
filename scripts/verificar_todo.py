@@ -76,6 +76,8 @@ CHEQUEOS: Final[tuple[tuple[str, tuple[str, ...], str], ...]] = (
      "el cliente de D1 lee y escribe por lotes sin red"),
     ("publicacion", ("src/publicacion/reporte.py",),
      "los tres JSON del contrato v1 se arman sin red"),
+    ("main", ("src/main.py",),
+     "el orquestador corre una corrida idempotente sin red"),
     ("tests", ("-m", "unittest", "discover", "-s", "tests"),
      "la suite completa pasa sin red ni credenciales"),
     ("coherencia", ("scripts/verificar_coherencia.py",),

@@ -13,6 +13,10 @@
 
 Este documento define **exactamente** qué campos contiene cada archivo JSON publicado, con qué tipo, qué significan y qué invariantes deben cumplirse.
 
+Los tres JSON los arma `src/publicacion/reporte.py` (pieza 12) y los publica el orquestador
+`src/main.py` (pieza 13), que antes de publicar comprueba que la base, `reporte_diario` y el
+bloque `cambios_precio` digan lo mismo (D-049).
+
 Es el acuerdo entre dos partes que no se hablan entre sí:
 
 - **El pipeline** (Python) escribe estos archivos.

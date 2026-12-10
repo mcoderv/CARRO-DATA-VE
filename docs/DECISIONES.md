@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha de creación:** 2026-12-01  
-**Estado:** En ejecución - Fase 2 (código) · 12 de 16 piezas  
+**Estado:** En ejecución - Fase 2 (código) · 13 de 16 piezas  
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 **Documentos relacionados:** `docs/PLAN.md`, `docs/ARQUITECTURA.md`, `docs/CONTRATO-DATOS.md`, `docs/REGLAS-CALIDAD.md`
@@ -112,6 +112,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-046 | El bucket se deduce del prefijo de la clave y el público solo admite los 3 JSON | 2026-12-10 | `src/almacenamiento/r2.py` |
 | D-047 | D1 se habla con `urllib` de la librería estándar: sin `requests` ni dependencias | 2026-12-10 | `src/almacenamiento/d1.py` |
 | D-048 | La publicación se parte en dos: el módulo arma los dicts y el orquestador los publica | 2026-12-10 | `src/publicacion/reporte.py` |
+| D-049 | Cada tabla diaria se borra con su propia columna de fecha, y el precio de referencia de un cambio es el de antes de la corrida | 2026-12-10 | `src/main.py` |
 
 ---
 
@@ -877,6 +878,42 @@ incremental, así que la serie y el reporte del día no puedan contradecirse.
 **Versión afectada:** `src/publicacion/reporte.py`, `tests/test_publicacion_reporte.py`,
 `docs/ARQUITECTURA.md` §6, `docs/CONTRATO-DATOS.md`
 
+### D-049: Cada tabla diaria se borra con su propia columna de fecha, y el precio de referencia es el de antes de la corrida
+**Fecha:** 2026-12-10
+**Contexto:** La idempotencia de la corrida (D-024) se sostiene sobre dos cosas: borrar el día
+antes de reescribirlo, y comparar cada precio con el precio **anterior**. Al escribir la pieza
+13, las dos fallaron en la práctica. Primera: las 4 tablas diarias no comparten columna de
+fecha —`cambios_precio` usa `fecha` y las otras tres usan `fecha_reporte`— y el cliente D1
+acepta un solo nombre de columna por llamada, así que borrar las cuatro juntas pedía una
+columna inexistente y la corrida real moría en el paso 5, antes de publicar nada. Segunda: el
+precio de referencia se leía de `vehiculos_vistos.ultimo_precio_usd`, que la propia corrida de
+hoy ya había sobrescrito con el precio de hoy; en la segunda corrida del mismo día, el precio
+"anterior" era el de hoy, no se detectaba ningún cambio y el bloque `cambios_precio` publicaba
+cero. El síntoma visible era que la base y el JSON se contradijesen: la tabla decía que un
+precio había subido y `latest.json` decía que no.
+**Opciones:**
+1. Guardar el precio de ayer en una columna nueva de `vehiculos_vistos`
+2. Usar la fila del propio día en `cambios_precio` como precio de referencia, y borrar cada
+   tabla con su columna
+3. No reescribir `vehiculos_vistos` en la reejecución y quedarse con el precio de ayer
+**Decisión:** Opción 2.
+**Justificación:** No tocar el esquema. La opción 1 obligaría a cambiar el DDL y el `ESQUEMA` de
+`src/almacenamiento/d1.py` (pieza ya publicada) y la copia literal del esquema en
+`docs/ARQUITECTURA.md` §8.3; y el precio de referencia es, por definición, un dato de la
+corrida, no una columna permanente. La opción 3 dejaría `vehiculos_vistos` mintiendo: su
+`ultimo_precio_usd` tiene que ser el último precio visto. Con la opción 2, el precio anterior
+es el `precio_anterior` de la fila de `cambios_precio` del día si existe (o sea, si la corrida de
+hoy ya detectó un cambio), y el `ultimo_precio_usd` si no; se lee antes de borrar el día. Con eso
+la primera corrida compara contra el precio de ayer y la segunda vuelve a comparar contra el
+mismo precio, y las dos convergen.
+**Consecuencias:** El borrado por fecha va en dos llamadas (una por nombre de columna). Antes de
+publicar, el orquestador **relee** `cambios_precio` y comprueba que el bloque del JSON, las dos
+columnas de `reporte_diario` y las filas de D1 dicen lo mismo: si no, la corrida falla y no se
+publica un JSON que no cuadra con la base. Y el D1 falso de las pruebas valida las columnas
+como el real, para que un fallo de este tipo se vea en la suite y no en producción.
+**Versión afectada:** `src/main.py`, `tests/test_idempotencia.py`,
+`docs/ARQUITECTURA.md` §6, `docs/ESTADO.md`
+
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
 
 Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sección 5 cuando se decidan.
@@ -914,10 +951,11 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.13 | 2026-12-10 | Añadidas D-045 (R2 con `urllib` y firma AWS v4 propia, sin `boto3`) y D-046 (el bucket se deduce del prefijo de la clave y el público solo admite los 3 JSON). Pieza 10 cerrada: el gate pasa a 13 chequeos y la suite a 194 tests | MCode |
 | 1.14 | 2026-12-10 | Añadida D-047 (D1 con `urllib` de la librería estándar, sin `requests`: el proyecto se queda sin dependencias externas). Pieza 11 cerrada: el gate pasa a 14 chequeos y la suite a 224 tests | MCode |
 | 1.15 | 2026-12-10 | Añadida D-048 (la publicación se parte en dos: `publicacion/reporte.py` arma los dicts y el orquestador los publica). Pieza 12 cerrada: el gate pasa a 15 chequeos y la suite a 262 tests | MCode |
+| 1.16 | 2026-12-10 | Añadida D-049 (cada tabla diaria se borra con su propia columna de fecha y el precio de referencia es el de antes de la corrida). Pieza 13 cerrada: el gate pasa a 16 chequeos y la suite a 277 tests | MCode |
 | 1.12 | 2026-12-10 | Añadidas D-043 (el bloque `cambios_precio` cuenta comparando precios) y D-044 (el precio anterior se busca por id en texto y por el id del catalogo). Pieza 9 cerrada: el gate pasa a 12 chequeos y la suite a 168 tests | MCode |
 | 1.9 | 2026-12-09 | Añadida D-039 (`ORIGENES_CORS` refleja el CORS real del bucket, medida con `wrangler`). Cierra P-007 | MCode |
 
 ---
 
 **Fin del documento DECISIONES.md**  
-**Próximo paso:** la pieza 13, `src/main.py` (el orquestador idempotente: escribe en D1 y publica los 3 JSON). El estado completo está en `docs/PENDIENTE.md`.
+**Próximo paso:** la pieza 15, `.github/workflows/reporte-diario.yml` (el cron que dispara la corrida). El estado completo está en `docs/PENDIENTE.md`.

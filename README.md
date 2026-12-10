@@ -34,8 +34,8 @@ CARRO_DATA_VE/
 │   ├── metricas/             # Agregados diarios, índice de presencia y cambios de precio
 │   ├── almacenamiento/       # Adapters para R2 (S3 API) y D1 (REST API)
 │   ├── publicacion/          # Generador de latest.json / history.json / health.json
-│   └── main.py               # (pendiente) Orquestador idempotente
-├── tests/                    # Suite completa: 11 ficheros, 262 tests, sin red y sin credenciales
+│   └── main.py               # Orquestador idempotente (pieza 13)
+├── tests/                    # Suite completa: 13 ficheros, 277 tests, sin red y sin credenciales
 ├── data/                     # Snapshots crudos locales para desarrollo y pruebas
 ├── scripts/                  # Scripts auxiliares (uno por tarea, no código de producción)
 │   └── verificar_coherencia.py  # Comprueba que los documentos de docs/ sean coherentes
@@ -140,7 +140,7 @@ Autoverifica los conteos binarios, las dos medianas, `base_mediana` y el desglos
 ```cmd
 python -m unittest discover -s tests -v
 ```
-Corre la suite completa (11 ficheros, 262 tests), sin red y sin credenciales.
+Corre la suite completa (13 ficheros, 277 tests), sin red y sin credenciales.
 
 ```cmd
 python scripts\verificar_coherencia.py
@@ -148,8 +148,8 @@ python scripts\verificar_coherencia.py
 Comprueba que los 5 documentos de `docs/` sean coherentes entre sí: referencias cruzadas, IDs de decisión y de regla, versiones, constantes críticas y campos del contrato contra el esquema D1. Devuelve código de salida 1 si hay discrepancias.
 
 ## Producción (GitHub Actions) — *todavía no existe*
-La automatización diaria **no está montada todavía**: el workflow `reporte-diario.yml` es la
-pieza 15 y el orquestador `src/main.py` es la pieza 13. Cuando existan:
+La automatización diaria **no está montada todavía**: el orquestador `src/main.py` ya existe
+(pieza 13) y lo que falta es el workflow `reporte-diario.yml` (pieza 15). Cuando exista:
 
 - El job corre `python -m src.main` **desde la raíz del repositorio** (nunca `python src/main.py`: los módulos se importan como `from src import config`).
 - Cron `30 2 * * *` con zona `America/Caracas` (02:30 VET = 06:30 UTC), más `workflow_dispatch` para la reejecución manual.
@@ -170,13 +170,13 @@ https://github.com/mcoderv/CARRO-DATA-VE — privado, rama `main`.
 El estado **vive en `docs/PENDIENTE.md`** (fuente de verdad, D-041): la lista pieza a pieza con
 su criterio de aceptación. Este README no lo repite para que no se quede viejo.
 
-- **12 de 16 piezas hechas** (consultado el 2026-12-10): configuración y entorno, utilidades, cliente HTTP, fuentes, las 14 reglas de calidad, el evaluador, las métricas diarias, la presencia, los cambios de precio, el cliente de R2, el cliente de D1 y el módulo de publicación.
-- **La siguiente es la pieza 13:** `src/main.py`.
+- **13 de 16 piezas hechas** (consultado el 2026-12-10): configuración y entorno, utilidades, cliente HTTP, fuentes, las 14 reglas de calidad, el evaluador, las métricas diarias, la presencia, los cambios de precio, el cliente de R2, el cliente de D1, el módulo de publicación y el orquestador.
+- **La siguiente es la pieza 15:** `.github/workflows/reporte-diario.yml` (el cron que dispara la corrida).
 - **Contrato de datos:** v1 ✅ aprobado (57 campos)
 - **Reglas de calidad:** `rules_v2` ✅ aprobadas
 - **Esquema D1:** ✅ implementado (7 tablas; el DDL vive en `src/almacenamiento/d1.py`)
 - **Fase 1 (documentación):** ✅ cerrada y verificada
-- **Fase 2 (código):** 🚧 en curso — 262 tests en verde, gate con 15 chequeos
+- **Fase 2 (código):** 🚧 en curso — 277 tests en verde, gate con 16 chequeos
 
 ---
 *Proyecto desarrollado bajo principios de Ingeniería de Datos: Idempotencia, Trazabilidad, Evolución Aditiva y Separación Bronze/Silver/Gold.*
