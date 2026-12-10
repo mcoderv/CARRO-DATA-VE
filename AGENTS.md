@@ -58,7 +58,7 @@ Esta tabla es la que más errores ahorra.
 | `src/calidad/reglas.py` | R01–R14 como funciones puras + registro `rules_v2` | `python src\calidad\reglas.py` |
 | `src/calidad/evaluador.py` | Veredicto por vehículo (ok / advertencia / error) | `python src\calidad\evaluador.py` |
 | `src/main.py` | Orquestador idempotente de 14 pasos: extrae, sube los crudos, escribe en D1 y publica los 3 JSON; `health.json` siempre | `python src\main.py` |
-| `tests/` | Suite completa (14 ficheros, 291 tests), sin red y sin credenciales | `python -m unittest discover -s tests -v` |
+| `tests/` | Suite completa (14 ficheros, 295 tests), sin red y sin credenciales | `python -m unittest discover -s tests -v` |
 | `scripts/verificar_coherencia.py` | Comprueba que los 5 documentos de la Fase 1 en `docs/` sean coherentes entre sí | `python scripts\verificar_coherencia.py` |
 | `.github/workflows/reporte-diario.yml` | Cron diario a las 02:30 VET y reejecución manual: corre `python -m src.main` desde la raíz | `python scripts\verificar_workflow.py` |
 | `scripts/verificar_workflow.py` | Valida el workflow sin PyYAML ni red (cron, disparadores, comando real, secrets) | `python scripts\verificar_workflow.py` |

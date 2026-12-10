@@ -620,7 +620,7 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 
 **Regla:** ninguna prueba puede llamar a la API real. Los fixtures son crudos previamente descargados en `data/`. Las pruebas deben correr sin credenciales.
 
-**Estado (2026-12-10):** 291 tests en 14 ficheros, todos en verde y todos dentro del gate
+**Estado (2026-12-10):** 295 tests en 14 ficheros, todos en verde y todos dentro del gate
 (`scripts/verificar_todo.py`, D-040). La idempotencia y el contrato de los 3 JSON ya tienen
 prueba (`tests/test_idempotencia.py` y `tests/test_integracion.py`). Además, la corrida completa
 se probó contra un D1 emulado en SQLite —el cliente real `d1.py` con el DDL de las 7 tablas—,

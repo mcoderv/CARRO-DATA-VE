@@ -350,7 +350,7 @@ Todos los diseños y implementaciones deben cumplir:
 - ✅ src/publicacion/reporte.py - Arma los 3 JSON del contrato v1 (puro, sin red) — pieza 12
 - ✅ src/main.py - Orquestador idempotente: 14 pasos, idempotente por fecha, publica los 3 JSON y escribe health.json siempre — pieza 13
 - ✅ .github/workflows/reporte-diario.yml - Cron diario a las 02:30 VET + reejecucion manual (D-050) — pieza 15
-- 🚧 tests/ - 291 tests en 14 ficheros, sin red y sin credenciales, dentro del gate
+- 🚧 tests/ - 295 tests en 14 ficheros, sin red y sin credenciales, dentro del gate
 
 **Dependencias:**
 - Fase 1 completada (documentación aprobada)

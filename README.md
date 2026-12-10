@@ -35,7 +35,7 @@ CARRO_DATA_VE/
 │   ├── almacenamiento/       # Adapters para R2 (S3 API) y D1 (REST API)
 │   ├── publicacion/          # Generador de latest.json / history.json / health.json
 │   └── main.py               # Orquestador idempotente (pieza 13)
-├── tests/                    # Suite completa: 14 ficheros, 291 tests, sin red y sin credenciales
+├── tests/                    # Suite completa: 14 ficheros, 295 tests, sin red y sin credenciales
 ├── data/                     # Snapshots crudos locales para desarrollo y pruebas
 ├── scripts/                  # Scripts auxiliares (uno por tarea, no código de producción)
 │   └── verificar_coherencia.py  # Comprueba que los documentos de docs/ sean coherentes
@@ -140,7 +140,7 @@ Autoverifica los conteos binarios, las dos medianas, `base_mediana` y el desglos
 ```cmd
 python -m unittest discover -s tests -v
 ```
-Corre la suite completa (14 ficheros, 291 tests), sin red y sin credenciales.
+Corre la suite completa (14 ficheros, 295 tests), sin red y sin credenciales.
 
 ```cmd
 python scripts\verificar_coherencia.py
@@ -179,7 +179,7 @@ su criterio de aceptación. Este README no lo repite para que no se quede viejo.
 - **Reglas de calidad:** `rules_v2` ✅ aprobadas
 - **Esquema D1:** ✅ implementado (7 tablas; el DDL vive en `src/almacenamiento/d1.py`)
 - **Fase 1 (documentación):** ✅ cerrada y verificada
-- **Fase 2 (código):** 🚧 en curso — 291 tests en verde, gate con 17 chequeos
+- **Fase 2 (código):** 🚧 en curso — 295 tests en verde, gate con 17 chequeos
 
 ---
 *Proyecto desarrollado bajo principios de Ingeniería de Datos: Idempotencia, Trazabilidad, Evolución Aditiva y Separación Bronze/Silver/Gold.*

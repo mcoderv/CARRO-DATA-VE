@@ -61,7 +61,7 @@ confiable para tendencias y contenido de mercado.
 | 11 | `src/almacenamiento/d1.py` | HECHO — REST D1, lotes de 200, reintentos; el DDL de las 7 tablas vive aqui (D-047) |
 | 12 | `src/publicacion/reporte.py` | HECHO — arma los 3 JSON del contrato v1 (57 campos) y comprueba sus invariantes; es puro (D-048) |
 | 13 | `src/main.py` | HECHO — orquestador idempotente de 14 pasos: sube los crudos con su SHA-256, borra y reescribe las 4 tablas del día en D1, actualiza las 2 acumulativas y publica los 3 JSON; `health.json` se escribe siempre (D-049) |
-| 14 | `tests/` | EN CURSO — 291 tests en 14 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion, cambios de precio, R2, D1, publicacion, idempotencia, integracion y workflow), sin red y sin credenciales; la suite corre dentro del gate |
+| 14 | `tests/` | EN CURSO — 295 tests en 14 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion, cambios de precio, R2, D1, publicacion, idempotencia, integracion y workflow), sin red y sin credenciales; la suite corre dentro del gate |
 | 15 | `.github/workflows/reporte-diario.yml` | HECHO — cron `30 6 * * *` (UTC = 02:30 VET) + `workflow_dispatch`, corre `python -m src.main` desde la raiz y sin `continue-on-error` (D-050) |
 | 16 | Integracion en `maryendigital.com` | PENDIENTE — la web consume `latest.json` y avisa si tiene mas de 48 h | **es la siguiente** |
 

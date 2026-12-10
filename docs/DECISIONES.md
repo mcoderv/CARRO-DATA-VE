@@ -978,7 +978,7 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.14 | 2026-12-10 | Añadida D-047 (D1 con `urllib` de la librería estándar, sin `requests`: el proyecto se queda sin dependencias externas). Pieza 11 cerrada: el gate pasa a 14 chequeos y la suite a 224 tests | MCode |
 | 1.15 | 2026-12-10 | Añadida D-048 (la publicación se parte en dos: `publicacion/reporte.py` arma los dicts y el orquestador los publica). Pieza 12 cerrada: el gate pasa a 15 chequeos y la suite a 262 tests | MCode |
 | 1.16 | 2026-12-10 | Añadida D-049 (cada tabla diaria se borra con su propia columna de fecha y el precio de referencia es el de antes de la corrida). Pieza 13 cerrada: el gate pasa a 16 chequeos y la suite a 277 tests | MCode |
-| 1.17 | 2026-12-10 | Añadida D-050 (el cron del workflow va en UTC y el paso del pipeline no lleva `continue-on-error`). Pieza 15 cerrada: el gate pasa a 17 chequeos y la suite a 291 tests | MCode |
+| 1.17 | 2026-12-10 | Añadida D-050 (el cron del workflow va en UTC y el paso del pipeline no lleva `continue-on-error`). Pieza 15 cerrada: el gate pasa a 17 chequeos y la suite a 295 tests | MCode |
 | 1.12 | 2026-12-10 | Añadidas D-043 (el bloque `cambios_precio` cuenta comparando precios) y D-044 (el precio anterior se busca por id en texto y por el id del catalogo). Pieza 9 cerrada: el gate pasa a 12 chequeos y la suite a 168 tests | MCode |
 | 1.9 | 2026-12-09 | Añadida D-039 (`ORIGENES_CORS` refleja el CORS real del bucket, medida con `wrangler`). Cierra P-007 | MCode |
 
