@@ -443,4 +443,4 @@ Checklist para quien implemente el `fetch()`:
 ---
 
 **Fin del documento CONTRATO-DATOS.md**  
-**Próximo paso:** la pieza 12, `src/publicacion/reporte.py` (arma los 3 JSON de este contrato). El orden completo está en `docs/PENDIENTE.md`.
+**Próximo paso:** la pieza 13, `src/main.py` (el orquestador que escribe en D1 y publica estos JSON). El orden completo está en `docs/PENDIENTE.md`.

@@ -33,9 +33,9 @@ CARRO_DATA_VE/
 │   ├── calidad/              # Reglas R01-R14 como funciones puras + evaluador
 │   ├── metricas/             # Agregados diarios, índice de presencia y cambios de precio
 │   ├── almacenamiento/       # Adapters para R2 (S3 API) y D1 (REST API)
-│   ├── publicacion/          # (pendiente) Generador de latest.json / history.json / health.json
+│   ├── publicacion/          # Generador de latest.json / history.json / health.json
 │   └── main.py               # (pendiente) Orquestador idempotente
-├── tests/                    # Suite completa: 10 ficheros, 224 tests, sin red y sin credenciales
+├── tests/                    # Suite completa: 11 ficheros, 262 tests, sin red y sin credenciales
 ├── data/                     # Snapshots crudos locales para desarrollo y pruebas
 ├── scripts/                  # Scripts auxiliares (uno por tarea, no código de producción)
 │   └── verificar_coherencia.py  # Comprueba que los documentos de docs/ sean coherentes
@@ -86,7 +86,7 @@ El catálogo vigente es `rules_v2`: el techo de R03 se ancla a la fecha del snap
 ```cmd
 python scripts\verificar_todo.py
 ```
-Corre los **catorce chequeos** del proyecto (configuración, entorno, utilidades, cliente HTTP, fuentes, reglas, evaluador, métricas, presencia, cambios de precio, R2, D1, **la suite completa de tests** y coherencia de documentos), imprime un resumen y devuelve código de salida `1` si alguno falla, mostrando la salida del que falló. No requiere red ni credenciales.
+Corre los **quince chequeos** del proyecto (configuración, entorno, utilidades, cliente HTTP, fuentes, reglas, evaluador, métricas, presencia, cambios de precio, R2, D1, publicación, **la suite completa de tests** y coherencia de documentos), imprime un resumen y devuelve código de salida `1` si alguno falla, mostrando la salida del que falló. No requiere red ni credenciales.
 
 Desde D-040 el gate incluye las reglas, el evaluador y la suite: antes, una regresión en esas piezas pasaba el control previo al commit y llegaba a producción.
 
@@ -140,7 +140,7 @@ Autoverifica los conteos binarios, las dos medianas, `base_mediana` y el desglos
 ```cmd
 python -m unittest discover -s tests -v
 ```
-Corre la suite completa (10 ficheros, 224 tests), sin red y sin credenciales.
+Corre la suite completa (11 ficheros, 262 tests), sin red y sin credenciales.
 
 ```cmd
 python scripts\verificar_coherencia.py
@@ -170,13 +170,13 @@ https://github.com/mcoderv/CARRO-DATA-VE — privado, rama `main`.
 El estado **vive en `docs/PENDIENTE.md`** (fuente de verdad, D-041): la lista pieza a pieza con
 su criterio de aceptación. Este README no lo repite para que no se quede viejo.
 
-- **11 de 16 piezas hechas** (consultado el 2026-12-10): configuración y entorno, utilidades, cliente HTTP, fuentes, las 14 reglas de calidad, el evaluador, las métricas diarias, la presencia, los cambios de precio, el cliente de R2 y el cliente de D1.
-- **La siguiente es la pieza 12:** `src/publicacion/reporte.py`.
+- **12 de 16 piezas hechas** (consultado el 2026-12-10): configuración y entorno, utilidades, cliente HTTP, fuentes, las 14 reglas de calidad, el evaluador, las métricas diarias, la presencia, los cambios de precio, el cliente de R2, el cliente de D1 y el módulo de publicación.
+- **La siguiente es la pieza 13:** `src/main.py`.
 - **Contrato de datos:** v1 ✅ aprobado (57 campos)
 - **Reglas de calidad:** `rules_v2` ✅ aprobadas
 - **Esquema D1:** ✅ implementado (7 tablas; el DDL vive en `src/almacenamiento/d1.py`)
 - **Fase 1 (documentación):** ✅ cerrada y verificada
-- **Fase 2 (código):** 🚧 en curso — 224 tests en verde, gate con 14 chequeos
+- **Fase 2 (código):** 🚧 en curso — 262 tests en verde, gate con 15 chequeos
 
 ---
 *Proyecto desarrollado bajo principios de Ingeniería de Datos: Idempotencia, Trazabilidad, Evolución Aditiva y Separación Bronze/Silver/Gold.*

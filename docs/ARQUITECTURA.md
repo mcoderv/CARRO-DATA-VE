@@ -135,9 +135,9 @@ CARRO_DATA_VE/
 │   │   ├── __init__.py
 │   │   ├── r2.py                  (HECHO) Sube crudos, publica JSON (API S3, sin boto3)
 │   │   └── d1.py                  (HECHO) Lee/escribe D1 por REST, con lotes (sin requests)
-│   └── publicacion/               (PENDIENTE)
+│   └── publicacion/               (HECHO)
 │       ├── __init__.py
-│       └── reporte.py             (PENDIENTE) Arma latest.json / history.json / health.json
+│       └── reporte.py             (HECHO) Arma latest.json / history.json / health.json (puro)
 ├── tests/
 │   ├── test_reglas.py             Un caso por regla, con ejemplos reales
 │   ├── test_evaluador.py          Veredicto por vehículo y reglas de lote
@@ -148,7 +148,8 @@ CARRO_DATA_VE/
 │   ├── test_extraccion.py           Cliente HTTP y fuentes, sin red
 │   ├── test_cambios_precio.py     Bajadas y subidas frente a la última vista
 │   ├── test_almacenamiento_r2.py  Cliente de R2: claves, SHA-256, firma V4 y PUT, sin red
-│   └── test_almacenamiento_d1.py  Cliente de D1: lotes, reintentos y DDL, sin red
+│   ├── test_almacenamiento_d1.py  Cliente de D1: lotes, reintentos y DDL, sin red
+│   └── test_publicacion_reporte.py Los 3 JSON del contrato v1 y sus invariantes, sin red
 ├── data/                          Snapshots crudos locales (pruebas, no se versiona)
 ├── scripts/                       Utilidades (verificación del proyecto)
 └── .github/workflows/             (PENDIENTE)
@@ -608,14 +609,14 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 | Unitarias | Carga del `.env` local, respeto por el entorno real y ausencia de archivo | `tests/test_entorno.py` |
 | Unitarias | Configuración, incluida la rama que desactiva la caché en CI (D-026) | `tests/test_config.py` |
 | Unitarias | Cliente HTTP y fuentes: reintentos, `Retry-After`, rate limit, caché byte a byte | `tests/test_extraccion.py` |
-| **Pendiente** | Contrato de los 3 JSON y sus invariantes | `tests/test_publicacion.py` — se escribe con la pieza 12 |
+| Unitarias | Contrato de los 3 JSON (57 campos), sus invariantes y los 9 casos límite | `tests/test_publicacion_reporte.py` |
 | **Pendiente** | Dos corridas con la misma fecha producen exactamente el mismo resultado | `tests/test_idempotencia.py` — se escribe con la pieza 13 |
 | **Pendiente** | Corrida completa sobre un fixture local en `data/` | `tests/test_integracion.py` — se escribe con la pieza 13 |
 | Manual | Reejecución del mismo día vía `workflow_dispatch` y verificación de que no duplica filas | Procedimiento documentado |
 
 **Regla:** ninguna prueba puede llamar a la API real. Los fixtures son crudos previamente descargados en `data/`. Las pruebas deben correr sin credenciales.
 
-**Estado (2026-12-10):** 224 tests en 10 ficheros, todos en verde y todos dentro del gate
+**Estado (2026-12-10):** 262 tests en 11 ficheros, todos en verde y todos dentro del gate
 (`scripts/verificar_todo.py`, D-040). Las tres filas marcadas como *pendiente* dependen de
 piezas que aún no existen; hasta entonces, la idempotencia y el contrato de los 3 JSON **no
 tienen prueba**, aunque este documento las prometa.
@@ -674,6 +675,6 @@ tienen prueba**, aunque este documento las prometa.
 ---
 
 **Fin del documento ARQUITECTURA.md**  
-**Próximo paso:** la pieza 12, `src/publicacion/reporte.py` (arma `latest.json`, `history.json`
-y `health.json` con el contrato v1 de 57 campos). El orden completo, con el criterio de aceptación de cada pieza, está en
+**Próximo paso:** la pieza 13, `src/main.py` (el orquestador idempotente: escribe en D1 y publica
+los 3 JSON). El orden completo, con el criterio de aceptación de cada pieza, está en
 `docs/PENDIENTE.md`.

@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha de creación:** 2026-12-01  
-**Estado:** En ejecución - Fase 2 (código) · 11 de 16 piezas  
+**Estado:** En ejecución - Fase 2 (código) · 12 de 16 piezas  
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 **Documentos relacionados:** `docs/PLAN.md`, `docs/ARQUITECTURA.md`, `docs/CONTRATO-DATOS.md`, `docs/REGLAS-CALIDAD.md`
@@ -111,6 +111,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-045 | R2 se habla con `urllib` y firma AWS v4 propia: sin `boto3` ni dependencias | 2026-12-10 | `src/almacenamiento/r2.py`, ARQUITECTURA.md v1.3 |
 | D-046 | El bucket se deduce del prefijo de la clave y el público solo admite los 3 JSON | 2026-12-10 | `src/almacenamiento/r2.py` |
 | D-047 | D1 se habla con `urllib` de la librería estándar: sin `requests` ni dependencias | 2026-12-10 | `src/almacenamiento/d1.py` |
+| D-048 | La publicación se parte en dos: el módulo arma los dicts y el orquestador los publica | 2026-12-10 | `src/publicacion/reporte.py` |
 
 ---
 
@@ -852,6 +853,30 @@ comparten la misma idea de respuesta cruda y el mismo transporte inyectable en l
 **Versión afectada:** `src/almacenamiento/d1.py`, `tests/test_almacenamiento_d1.py`,
 `docs/ARQUITECTURA.md` §4, `README.md`
 
+### D-048: La publicación se parte en dos: el módulo arma los dicts y el orquestador los publica
+**Fecha:** 2026-12-10
+**Contexto:** La secuencia de una corrida (`ARQUITECTURA.md` §6) tiene dos pasos distintos: el 12
+arma los tres JSON y el 13 los publica en `conduce-publico`. Si un solo módulo hiciera las dos
+cosas, la prueba del contrato v1 (57 campos, 6 invariantes y los 9 casos límite) necesitaría
+red y credenciales, y ese módulo tendría que saber qué filas de D1 son de días exitosos,
+que es una decisión de orquestación y no de formato.
+**Opciones:**
+1. Un módulo que arma **y** publica: lee D1, arma los dicts y los sube a R2
+2. Un módulo puro que arma los tres dicts; el orquestador (pieza 13) lee D1 y publica con
+   `publicar_lote`
+**Decisión:** Opción 2.
+**Justificación:** El contrato v1 ya está aprobado y es la única fuente de verdad de los
+57 campos: el módulo solo traduce, no decide. Separar el formato del efecto permite probar el
+contrato entero sin red —igual que las piezas 7, 8 y 9, que también son puras— y deja la
+idempotencia (borrar por fecha + upsert) en un solo sitio: el orquestador.
+**Consecuencias:** `src/publicacion/reporte.py` no importa `json`, `datetime`, `time`, `urllib` ni
+`socket` y no abre ficheros: un test lo comprueba sobre el fuente. El orquestador (pieza 13) es quien
+lee de D1, decide qué días entran en la serie y llama a `publicar_lote` con los tres dicts.
+`history.json` se reconstruye entero desde las filas de D1 en cada corrida: no es un log
+incremental, así que la serie y el reporte del día no puedan contradecirse.
+**Versión afectada:** `src/publicacion/reporte.py`, `tests/test_publicacion_reporte.py`,
+`docs/ARQUITECTURA.md` §6, `docs/CONTRATO-DATOS.md`
+
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
 
 Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sección 5 cuando se decidan.
@@ -888,10 +913,11 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.11 | 2026-12-09 | Añadida D-042 (las tildes del código Python solo donde están declaradas, con un check que las vigila). Cierra el lote "ASCII puro" de la auditoría | MCode |
 | 1.13 | 2026-12-10 | Añadidas D-045 (R2 con `urllib` y firma AWS v4 propia, sin `boto3`) y D-046 (el bucket se deduce del prefijo de la clave y el público solo admite los 3 JSON). Pieza 10 cerrada: el gate pasa a 13 chequeos y la suite a 194 tests | MCode |
 | 1.14 | 2026-12-10 | Añadida D-047 (D1 con `urllib` de la librería estándar, sin `requests`: el proyecto se queda sin dependencias externas). Pieza 11 cerrada: el gate pasa a 14 chequeos y la suite a 224 tests | MCode |
+| 1.15 | 2026-12-10 | Añadida D-048 (la publicación se parte en dos: `publicacion/reporte.py` arma los dicts y el orquestador los publica). Pieza 12 cerrada: el gate pasa a 15 chequeos y la suite a 262 tests | MCode |
 | 1.12 | 2026-12-10 | Añadidas D-043 (el bloque `cambios_precio` cuenta comparando precios) y D-044 (el precio anterior se busca por id en texto y por el id del catalogo). Pieza 9 cerrada: el gate pasa a 12 chequeos y la suite a 168 tests | MCode |
 | 1.9 | 2026-12-09 | Añadida D-039 (`ORIGENES_CORS` refleja el CORS real del bucket, medida con `wrangler`). Cierra P-007 | MCode |
 
 ---
 
 **Fin del documento DECISIONES.md**  
-**Próximo paso:** la pieza 12, `src/publicacion/reporte.py` (arma `latest.json`, `history.json` y `health.json` con el contrato v1 de 57 campos). El estado completo está en `docs/PENDIENTE.md`.
+**Próximo paso:** la pieza 13, `src/main.py` (el orquestador idempotente: escribe en D1 y publica los 3 JSON). El estado completo está en `docs/PENDIENTE.md`.
