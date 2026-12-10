@@ -57,7 +57,7 @@ Esta tabla es la que más errores ahorra.
 | `src/metricas/presencia.py` | Nuevos, desaparecidos, vendidos vs retirados y desglose por modelo vigilado | `python src\metricas\presencia.py` |
 | `src/calidad/reglas.py` | R01–R14 como funciones puras + registro `rules_v2` | `python src\calidad\reglas.py` |
 | `src/calidad/evaluador.py` | Veredicto por vehículo (ok / advertencia / error) | `python src\calidad\evaluador.py` |
-| `tests/` | Suite completa (7 ficheros, 147 tests), sin red y sin credenciales | `python -m unittest discover -s tests -v` |
+| `tests/` | Suite completa (8 ficheros, 168 tests), sin red y sin credenciales | `python -m unittest discover -s tests -v` |
 | `scripts/verificar_coherencia.py` | Comprueba que los 5 documentos de la Fase 1 en `docs/` sean coherentes entre sí | `python scripts\verificar_coherencia.py` |
 | `scripts/verificar_todo.py` | Corredor: corre los once chequeos (los nueve módulos, la suite de tests y la coherencia documental) y devuelve un único código de salida | `python scripts\verificar_todo.py` |
 
@@ -68,8 +68,8 @@ El estado completo, con el criterio de aceptación de cada pieza, está en
 
 | Archivo | Qué hará | Estado |
 |---|---|---|
-| `src/metricas/cambios_precio.py` | Bajadas y subidas de precio | ❌ pendiente — **es la siguiente (pieza 9)** |
-| `src/almacenamiento/r2.py` | Sube crudos inmutables y publica los JSON (API S3) | ❌ pendiente |
+| `src/metricas/cambios_precio.py` | Bajadas y subidas de precio | ✅ hecho (D-020) |
+| `src/almacenamiento/r2.py` | Sube crudos inmutables y publica los JSON (API S3) | ❌ pendiente — **es la siguiente (pieza 10)** |
 | `src/almacenamiento/d1.py` | Lee/escribe D1 por REST, con lotes | ❌ pendiente |
 | `src/publicacion/reporte.py` | Arma `latest.json` / `history.json` / `health.json` | ❌ pendiente |
 | `src/main.py` | Orquestador idempotente | ❌ pendiente |
@@ -175,7 +175,7 @@ Este repo es **CARRO_DATA_VE**. Su vocabulario es propio:
 python scripts\verificar_todo.py
 ```
 
-Debe salir con código `0` y con `RESUMEN: 11 chequeos | 11 correctos | 0 fallos`. Si algún
+Debe salir con código `0` y con `RESUMEN: 12 chequeos | 12 correctos | 0 fallos`. Si algún
 chequeo falla, **el commit no se hace**: significa que la documentación y el código se
 contradicen, o que una regla, el evaluador o la suite se han roto. El runner dice cuál fue el
 chequeo que falló y muestra su salida, así que no hay que ir a buscar qué se rompió.
@@ -184,9 +184,9 @@ chequeo que falló y muestra su salida, así que no hay que ir a buscar qué se 
 
 ## 7 · Estado actual
 
-**Fase 1 (documentación) cerrada y verificada** · **Fase 2 (código) en curso**: 8 de 16 piezas
+**Fase 1 (documentación) cerrada y verificada** · **Fase 2 (código) en curso**: 9 de 16 piezas
 hechas. La lista pieza a pieza, con su criterio de aceptación, está en **`docs/PENDIENTE.md`**
-(fuente de verdad, D-041); la siguiente es la **pieza 9, `src/metricas/cambios_precio.py`**.
+(fuente de verdad, D-041); la siguiente es la **pieza 10, `src/almacenamiento/r2.py`**.
 
 Lo último medido sobre la fuente real (catálogo de 3.963 vehículos, 30-nov-2026):
 ~1,2% de fichas con error, 27,5% con advertencia (dominada por versión vacía), 61 precios fuera

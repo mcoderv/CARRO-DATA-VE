@@ -7,7 +7,7 @@
 > Se actualiza al cerrar cada sesion. Si el repositorio y este documento se contradicen, gana
 > `docs/DECISIONES.md`; si los tres se contradicen, pregunta antes de actuar.
 
-Ultima actualizacion: **2026-12-09**. Piezas terminadas: **8 de 16**.
+Ultima actualizacion: **2026-12-10**. Piezas terminadas: **9 de 16**.
 
 > El estado completo, pieza a pieza, esta en `docs/PENDIENTE.md` (fuente de verdad, D-041).
 > Este documento lo resume; no lo repita aqui, o las cifras envejecen solas.
@@ -44,7 +44,7 @@ confiable para tendencias y contenido de mercado.
 
 ---
 
-## 3 · Estado: 8 de 16 piezas
+## 3 · Estado: 9 de 16 piezas
 
 | # | Pieza | Estado |
 |---|---|---|
@@ -56,17 +56,17 @@ confiable para tendencias y contenido de mercado.
 | 6 | `src/calidad/evaluador.py` | HECHO — veredicto ok/advertencia/error; un vehiculo con 3 errores cuenta **una** vez |
 | 7 | `src/metricas/diarias.py` | HECHO — total, sin/con errores, con advertencias, dos medianas y desglose por regla |
 | 8 | `src/metricas/presencia.py` | HECHO — nuevos, desaparecidos (vendidos vs retirados), desglose Corolla/4Runner (D-035) |
-| 9 | `src/metricas/cambios_precio.py` | PENDIENTE — bajadas y subidas frente al ultimo precio |
+| 9 | `src/metricas/cambios_precio.py` | HECHO — bajadas y subidas frente al ultimo precio (D-020) |
 | 10 | `src/almacenamiento/r2.py` | PENDIENTE — crudo inmutable + SHA-256, publica los 3 JSON |
 | 11 | `src/almacenamiento/d1.py` | PENDIENTE — REST D1, lotes de 200, reintentos |
 | 12 | `src/publicacion/reporte.py` | PENDIENTE — 3 JSON con 57 campos e invariantes |
 | 13 | `src/main.py` | PENDIENTE — orquestador idempotente |
-| 14 | `tests/` | EN CURSO — 147 tests en 7 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion y extraccion), sin red y sin credenciales; la suite corre dentro del gate |
+| 14 | `tests/` | EN CURSO — 168 tests en 8 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion y cambios de precio), sin red y sin credenciales; la suite corre dentro del gate |
 | 15 | `.github/workflows/reporte-diario.yml` | PENDIENTE — cron `30 2 * * *` + `workflow_dispatch` |
 | 16 | Integracion en `maryendigital.com` | PENDIENTE — la web consume `latest.json` y avisa si tiene mas de 48 h |
 
 **Herramientas:** `scripts/verificar_coherencia.py` (55 comprobaciones en 9 grupos) y
-`scripts/verificar_todo.py` (corredor de 11 chequeos: los nueve modulos, la suite completa de
+`scripts/verificar_todo.py` (corredor de 12 chequeos: los diez modulos, la suite completa de
 tests y la coherencia documental; D-031 y D-040).
 
 ---
@@ -78,7 +78,7 @@ tests y la coherencia documental; D-031 y D-040).
     cd /d C:\Users\MD\Desktop\VSCODE\CARRO_DATA_VE
     python scripts\verificar_todo.py
 
-Salida esperada: "RESUMEN: 11 chequeos | 11 correctos | 0 fallos" y "RESULTADO: 54 correctos |
+Salida esperada: "RESUMEN: 12 chequeos | 12 correctos | 0 fallos" y "RESULTADO: 55 correctos |
 0 fallos | 1 avisos". El aviso es el esperado: los modulos de Fase 2 que faltan.
 
 Cada chequeo por separado, para depurar uno concreto:
@@ -198,7 +198,9 @@ D-031 un unico comando de verificacion · D-034 el `.env` local se carga al impo
 D-036 R12 se queda sin `country_id` · D-038 `base_mediana` entra en el bloque `mercado`
 del contrato v1 · D-039 el CORS real del bucket · D-040 el gate incluye las reglas, el evaluador
 y la suite completa de tests · D-041 el estado del proyecto vive solo en
-`docs/PENDIENTE.md` · D-042 las tildes del codigo solo donde estan declaradas.
+`docs/PENDIENTE.md` · D-042 las tildes del codigo solo donde estan declaradas ·
+D-043 el bloque `cambios_precio` cuenta comparando precios · D-044 el precio anterior se
+busca por el id en texto y por el id del catalogo.
 
 Pendientes: P-001 reglas propias del feed de ventas · P-002 mitigacion del cron caido en silencio ·
 P-004 que hacer con los dias fallidos al reprocesar · P-005 validacion efectiva de imagenes.
@@ -255,12 +257,12 @@ que se procese primero en mi pc local y luego yo lo suba a github"*. Aplica a to
 
 ## 10 · Primeras tres acciones para quien siga
 
-1. **Pedir la orden "haz codigo"** para la pieza 9 (`src/metricas/cambios_precio.py`), que es la
-   siguiente: el estado completo esta en `docs/PENDIENTE.md`. Bajadas y
-   subidas de precio frente a la ultima vista conocida (D-020). Ojo: `src/metricas/diarias.py` ya da
-   los conteos y las dos medianas, y `src/metricas/presencia.py` ya da la presencia y el
-   desglose por modelo: no duplicar. Las piezas 7 (`diarias.py`) y 8 (`presencia.py`) ya estan
-   hechas y commiteadas.
+1. **Pedir la orden "haz codigo"** para la pieza 10 (`src/almacenamiento/r2.py`), que es la
+   siguiente: el estado completo esta en `docs/PENDIENTE.md`. Sube el crudo inmutable a R2
+   (bucket privado `conduce-raw`), calcula su SHA-256 y publica los tres JSON en el bucket
+   publico. Ojo: `src/metricas/diarias.py`, `src/metricas/presencia.py` y
+   `src/metricas/cambios_precio.py` ya dan los tres bloques de metricas: no duplicar. Las
+   piezas 7, 8 y 9 ya estan hechas y commiteadas.
 2. **Medir antes de afirmar.** La linea base de R01...R14 esta en `docs/REGLAS-CALIDAD.md` (medida
    el 30-nov-2026) y hay deriva medida (03-dic-2026). Si una cifra no sale de un comando, no se escribe.
 3. **Lo que depende del dueno: nada bloquea la construccion.** La infraestructura de Cloudflare

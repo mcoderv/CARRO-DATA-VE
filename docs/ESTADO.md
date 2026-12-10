@@ -1,7 +1,7 @@
 # ESTADO DEL PROYECTO — CARRO_DATA_VE
 
 **Actualizado:** 2026-12-09  
-**Fase actual:** Fase 2 (implementación) — 8 de 16 piezas  
+**Fase actual:** Fase 2 (implementación) — 9 de 16 piezas  
 **Estado vigente:** `docs/PENDIENTE.md` (2026-12-09) — este documento resume, no manda (D-041)  
 **Fuente de las cifras:** mediciones propias sobre `https://conduceapp.com/api/v1/`
 
@@ -12,7 +12,7 @@
 | Entregable | Estado | Validación |
 |---|---|---|
 | `docs/PLAN.md` | ✅ | 14 secciones, 704 líneas |
-| `docs/DECISIONES.md` | ✅ | 42 decisiones (D-001…D-042), versionado |
+| `docs/DECISIONES.md` | ✅ | 44 decisiones (D-001…D-044), versionado |
 | `docs/ARQUITECTURA.md` | ✅ | 18 secciones, esquema D1 campo por campo |
 | `docs/CONTRATO-DATOS.md` | ✅ | 57 campos del contrato v1 |
 | `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida, catálogo `rules_v2` |
@@ -32,6 +32,7 @@
 | `src/calidad/evaluador.py` | ✅ | `python src\calidad\evaluador.py` → EVALUADOR OK |
 | `src/metricas/diarias.py` | ✅ | `python src\metricas\diarias.py` → METRICAS DIARIAS OK |
 | `src/metricas/presencia.py` | ✅ | `python src\metricas\presencia.py` → PRESENCIA OK |
+| `src/metricas/cambios_precio.py` | ✅ | `python src\metricas\cambios_precio.py` → CAMBIOS PRECIO OK |
 | `tests/test_reglas.py` | ✅ | `python -m unittest discover -s tests -v` → 26 tests de reglas |
 | `tests/test_evaluador.py` | ✅ | `python -m unittest discover -s tests -v` → 19 tests del evaluador |
 | `tests/test_metricas_diarias.py` | ✅ | `python -m unittest discover -s tests -v` → 27 tests de metricas diarias |
@@ -39,9 +40,10 @@
 | `tests/test_metricas_presencia.py` | ✅ | `python -m unittest discover -s tests -v` → 21 tests de presencia |
 | `tests/test_config.py` | ✅ | 10 tests de configuración (incluida la rama que desactiva la caché en CI) |
 | `tests/test_extraccion.py` | ✅ | 21 tests de la capa de extracción (cliente HTTP y fuentes, sin red) |
-| **Suite completa** | ✅ | **147 tests, sin red y sin credenciales** |
+| `tests/test_cambios_precio.py` | ✅ | 21 tests de los cambios de precio (sin red) |
+| **Suite completa** | ✅ | **168 tests, sin red y sin credenciales** |
 | `scripts/verificar_coherencia.py` | ✅ | 55 comprobaciones, 0 fallos |
-| `scripts/verificar_todo.py` | ✅ | corre los **11 chequeos** (los nueve módulos, la suite de tests y la coherencia documental), un único código de salida |
+| `scripts/verificar_todo.py` | ✅ | corre los **12 chequeos** (los diez módulos, la suite de tests y la coherencia documental), un único código de salida |
 
 **Fase 1 (documentación): CERRADA** y verificada automáticamente.
 
@@ -166,14 +168,17 @@ Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
 | D-037 | `docs/ESTADO.md` era la fuente de verdad del estado | sustituida por D-041 |
 | D-038 | `base_mediana` entra en el bloque `mercado` del contrato v1 | `src/metricas/diarias.py`; el JSON declara el tamaño de la muestra |
 | D-039 | `ORIGENES_CORS` refleja el CORS real del bucket | medido el 2026-12-09: `maryendigital.com` y `www.maryendigital.com`, solo GET y HEAD |
-| D-040 | El gate único incluye las reglas, el evaluador y la suite completa | `scripts/verificar_todo.py` corre 11 chequeos |
+| D-040 | El gate único incluye las reglas, el evaluador y la suite completa | `scripts/verificar_todo.py` corre 12 chequeos |
 | D-041 | El estado del proyecto vive solo en `docs/PENDIENTE.md` | los demás documentos remiten con fecha |
+| D-042 | Las tildes del código Python solo donde están declaradas | 3 ficheros declarados y un check que falla si entra un cuarto |
+| D-043 | El bloque `cambios_precio` cuenta comparando precios | `total` = `bajadas` + `subidas` por construcción |
+| D-044 | El precio anterior se busca por id en texto y por el id del catálogo | un mapa indexado por id numérico no devuelve cero eventos en silencio |
 
 ---
 
 ## 5 · Lo que NO está hecho
 
-La Fase 2 va por la pieza 8 de 16. Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el desglose con el orden exacto
+La Fase 2 va por la pieza 9 de 16. Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el desglose con el orden exacto
 de construcción y el criterio de aceptación de cada pieza.
 
 **El pipeline todavía no corre de extremo a extremo.** Ya existen el cliente HTTP y las dos
@@ -182,7 +187,7 @@ veredicto por vehículo y las metricas diarias (conteos, las dos medianas y el d
 regla). Pero **no hay `src/main.py`**: nadie orquesta la corrida, no se escribe
 en R2 ni en D1, y no se publica ningún JSON. Nada de esto está desplegado ni lo está.
 
-El gate de `scripts/verificar_todo.py` corre 11 chequeos (los nueve módulos con
+El gate de `scripts/verificar_todo.py` corre 12 chequeos (los diez módulos con
 autoverificación, la suite completa de tests y la coherencia de los documentos) y sale en
 verde: eso dice que el código está sano, **no** que el pipeline corra. La pieza 13
 (`src/main.py`) es la que orquesta la corrida, y esa todavía no existe.
@@ -220,17 +225,18 @@ Qué cambió:
 
 | Cambio | Dónde |
 |---|---|
-| El gate único corre ahora **11 chequeos**: los nueve módulos, **la suite completa** y la coherencia documental | `scripts/verificar_todo.py` (D-040) |
+| El gate único corre ahora **12 chequeos**: los diez módulos, **la suite completa** y la coherencia documental | `scripts/verificar_todo.py` (D-040) |
 | La caché guarda el crudo **byte a byte** (base64) y **restaura el límite de tasa** al servirla | `src/extracto/cliente_api.py` |
 | `base_mediana` (el tamaño de la muestra de la mediana) entra en el bloque `mercado` | `src/metricas/diarias.py`, `docs/CONTRATO-DATOS.md` (D-038) |
 | El estado del proyecto vive **solo** en `docs/PENDIENTE.md`; los demás documentos remiten con fecha | todos los documentos de estado (D-041) |
 | El mapa de módulos y el plan de pruebas nombran los ficheros de test **reales** y los que faltan de verdad | `docs/ARQUITECTURA.md` |
 | El paso 4 del workflow dice `python -m src.main` (no `python src/main.py`, que nunca funcionó) | `docs/ARQUITECTURA.md` §12 |
-| La suite toca por fin la capa de extracción: **147 tests** en 7 ficheros | `tests/` |
+| La suite toca por fin la capa de extracción: **168 tests** en 8 ficheros | `tests/` |
 | El CORS real de `conduce-publico` quedó medido y `ORIGENES_CORS` lo refleja (P-007 cerrada) | `src/config.py` (D-039) |
 | Las tildes del código Python quedan **declaradas y vigiladas**: 3 ficheros, 17 líneas, y un check que falla si entra un cuarto | `scripts/verificar_coherencia.py` (D-042) |
 | El commit actual no se escribe en ningún documento (envejece solo): se lee con `git log --oneline -1` | `docs/HANDOVER-IA.md` §10 |
 | La numeración de las decisiones se corrige: el gate pasa a **D-040** y `docs/PENDIENTE.md` a **D-041**, para que ningún número ya publicado cambie de significado | `docs/DECISIONES.md` (D-036 y D-037 restauradas) |
 | R12 se queda **sin `country_id`**: la clave de gemelo es marca, modelo, año, precio y ciudad | `docs/REGLAS-CALIDAD.md` (D-036); **cierra P-008** |
-| Los tests de extracción se consolidan en **un solo fichero** (`tests/test_extraccion.py`, 21 tests) y la suite queda en **147 tests** | `tests/` |
+| Los tests de extracción se consolidan en **un solo fichero** (`tests/test_extraccion.py`, 21 tests) y la suite queda en **168 tests** | `tests/` |
 | Recuperados los saltos de línea finales en `src/metricas/diarias.py` y `tests/test_metricas_diarias.py` | — |
+| **Pieza 9 cerrada**: `src/metricas/cambios_precio.py` calcula las bajadas y subidas frente al último precio conocido y publica el bloque `cambios_precio` del contrato | `src/metricas/cambios_precio.py`, `tests/test_cambios_precio.py` (D-020, D-043, D-044) |

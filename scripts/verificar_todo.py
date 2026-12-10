@@ -68,6 +68,8 @@ CHEQUEOS: Final[tuple[tuple[str, tuple[str, ...], str], ...]] = (
      "las metricas diarias se calculan sin red"),
     ("presencia", ("src/metricas/presencia.py",),
      "la presencia se calcula sin red"),
+    ("cambios_precio", ("src/metricas/cambios_precio.py",),
+     "los cambios de precio se calculan sin red"),
     ("tests", ("-m", "unittest", "discover", "-s", "tests"),
      "la suite completa pasa sin red ni credenciales"),
     ("coherencia", ("scripts/verificar_coherencia.py",),

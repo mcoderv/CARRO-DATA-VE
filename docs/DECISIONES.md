@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha de creación:** 2026-12-01  
-**Estado:** En ejecución - Fase 2 (código) · 8 de 16 piezas  
+**Estado:** En ejecución - Fase 2 (código) · 9 de 16 piezas  
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 **Documentos relacionados:** `docs/PLAN.md`, `docs/ARQUITECTURA.md`, `docs/CONTRATO-DATOS.md`, `docs/REGLAS-CALIDAD.md`
@@ -106,6 +106,8 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-040 | El gate único incluye las reglas, el evaluador y la suite completa de tests | 2026-12-09 | `scripts/verificar_todo.py`, AGENTS.md, README.md |
 | D-041 | `docs/PENDIENTE.md` es la fuente de verdad del estado del proyecto | 2026-12-09 | `docs/PENDIENTE.md` y todos los documentos de estado |
 | D-042 | Las tildes del código Python solo donde están declaradas | 2026-12-09 | `scripts/verificar_coherencia.py`, `docs/HANDOVER-IA.md` |
+| D-043 | El bloque `cambios_precio` cuenta comparando precios, no por el porcentaje redondeado | 2026-12-10 | `src/metricas/cambios_precio.py`, `docs/CONTRATO-DATOS.md` |
+| D-044 | El precio anterior se busca por el id en texto y, si falla, por el id del catálogo | 2026-12-10 | `src/metricas/cambios_precio.py` |
 
 ---
 
@@ -242,7 +244,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 - Fechas de día en hora venezolana (`AAAA-MM-DD`); instantes en UTC con sufijo `Z`.  
 - El bloque `movimiento` es `null` solo el primer día (no existe "ayer" contra el que comparar).  
 
-**Consecuencias:** `latest.json` tiene 6 bloques: `meta`, `mercado`, `movimiento`, `cambios_precio`, `modelos`, `calidad`. Invariantes verificables por la web: `total_vehiculos = sin_errores + con_errores` y `desaparecidos = desaparecidos_vendidos + desaparecidos_retirados`. Si `history.json` crece, se divide por año (`history-2027.json`) sin romper el contrato.  
+**Consecuencias:** `latest.json` tiene 6 bloques: `meta`, `mercado`, `movimiento`, `cambios_precio`, `modelos`, `calidad`. Invariantes verificables por la web: `total_vehículos = sin_errores + con_errores` y `desaparecidos = desaparecidos_vendidos + desaparecidos_retirados`. Si `history.json` crece, se divide por año (`history-2027.json`) sin romper el contrato.  
 **Versión afectada:** CONTRATO-DATOS.md v1
 
 ---
@@ -357,7 +359,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 **Contexto:** Para calcular "nuevos vs. ayer" y "desaparecidos vs. ayer" hay dos caminos: guardar el detalle de cada vehículo cada día, o mantener un índice de presencia con primera y última vista.  
 **Opciones:**  
 1. Detalle completo diario en D1 (~1,3M filas/año)  
-2. Tabla `vehiculos_vistos` con `primera_vista` y `ultima_vista` (1 fila por vehículo visto alguna vez)  
+2. Tabla `vehículos_vistos` con `primera_vista` y `ultima_vista` (1 fila por vehículo visto alguna vez)  
 **Decisión:** Opción 2  
 **Justificación:** La opción 1 llenaría una base de datos gratuita (500 MB) en 1-2 años y multiplicaría las escrituras. La opción 2 responde exactamente a las métricas acordadas, ocupa pocos MB en años y además habilita una métrica futura: días en mercado. El detalle completo queda disponible en los crudos de R2.  
 **Consecuencias:** `nuevos` = primera vista hoy. `desaparecidos` = última vista ayer y ausente hoy. El histórico detallado se reconstruye desde R2 cuando se necesite.  
@@ -372,8 +374,8 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 1. Activarla desde el día 1  
 2. Dejarla para una versión posterior  
 **Decisión:** Opción 1  
-**Justificación:** El costo es marginal: solo escribe una fila cuando el precio cambia frente al último valor conocido (que ya está en `vehiculos_vistos`). Una vez que exista el histórico, saber "qué bajó de precio" es una pregunta que solo se puede responder con los datos acumulados desde el primer día.  
-**Consecuencias:** Se registra el evento solo cuando hay cambio real (PK: `id_vehiculo` + `fecha`), con `precio_anterior`, `precio_nuevo` y `delta_pct`. El reporte publica `total`, `bajadas` y `subidas`.  
+**Justificación:** El costo es marginal: solo escribe una fila cuando el precio cambia frente al último valor conocido (que ya está en `vehículos_vistos`). Una vez que exista el histórico, saber "qué bajó de precio" es una pregunta que solo se puede responder con los datos acumulados desde el primer día.  
+**Consecuencias:** Se registra el evento solo cuando hay cambio real (PK: `id_vehículo` + `fecha`), con `precio_anterior`, `precio_nuevo` y `delta_pct`. El reporte publica `total`, `bajadas` y `subidas`.  
 **Versión afectada:** Esquema D1 v1
 
 ---
@@ -490,7 +492,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 2. Verificacion de esquema tomando "la primera lista que aparezca", o con una ruta explicita declarada por el llamador  
 **Decisión:** Opcion 1 = `urllib` de la libreria estandar; opcion 2 = ruta explicita.  
 **Justificación:** `urllib` evita una dependencia externa en el unico punto donde el pipeline puede fallar por falta de una instalacion. La ruta explicita evita el error que la medicion hace evidente: tomar `data.models` por error produce 169 "ventas" sin un solo `slug`. Ademas, el 403 por User-Agent es una trampa silenciosa: no es un fallo de red ni un limite de tasa, asi que se documenta como trampa medida.  
-**Consecuencias:** `src/extracto/cliente_api.py` no importa `requests`: el transporte real usa `urllib.request` y envia siempre `config.HTTP_USER_AGENT` (D-029 deja `requests` como opcion para el cliente de D1, que es la pieza 11). El cliente no sabe que es un catalogo ni una venta: el llamador declara `campos_esperados` y `ruta_items` (`("data",)` para el catalogo, `("data", "sales")` para las ventas). La verificacion es estricta a proposito: si falta la clave pedida, la lista llega vacia o el primer registro no trae los campos esperados, la corrida falla con un mensaje claro en vez de producir ceros (un vehiculo sin `price` lo detecta la regla R04, no un esquema roto). Dos politicas internas quedan en el modulo porque no son parametros del pipeline: `RETRY_AFTER_MAX_S` (300 s, tope para que un `Retry-After` enorme no deje el cron colgado) y `JITTER` (0,25). El reloj, el transporte y la espera son inyectables, de modo que las pruebas corren sin red y sin esperar de verdad. `docs/ARQUITECTURA.md` seccion 4 ya admitia `urllib` de la libreria estandar, asi que no requiere cambio.  
+**Consecuencias:** `src/extracto/cliente_api.py` no importa `requests`: el transporte real usa `urllib.request` y envia siempre `config.HTTP_USER_AGENT` (D-029 deja `requests` como opcion para el cliente de D1, que es la pieza 11). El cliente no sabe que es un catalogo ni una venta: el llamador declara `campos_esperados` y `ruta_items` (`("data",)` para el catalogo, `("data", "sales")` para las ventas). La verificacion es estricta a proposito: si falta la clave pedida, la lista llega vacia o el primer registro no trae los campos esperados, la corrida falla con un mensaje claro en vez de producir ceros (un vehículo sin `price` lo detecta la regla R04, no un esquema roto). Dos politicas internas quedan en el modulo porque no son parametros del pipeline: `RETRY_AFTER_MAX_S` (300 s, tope para que un `Retry-After` enorme no deje el cron colgado) y `JITTER` (0,25). El reloj, el transporte y la espera son inyectables, de modo que las pruebas corren sin red y sin esperar de verdad. `docs/ARQUITECTURA.md` seccion 4 ya admitia `urllib` de la libreria estandar, asi que no requiere cambio.  
 **Versión afectada:** TRAMPAS-DE-DATOS.md v1.1, AGENTS.md, PENDIENTE.md, ESTADO.md, README.md, `src/extracto/cliente_api.py`
 
 ---
@@ -575,7 +577,7 @@ reglas, el evaluador y la suite completa.
 1. Identidad por `slug` en todas partes  
 2. Identidad por `id` para la presencia y cruce de ventas por `slug`  
 3. Identidad por `id` y, para los vehículos sin `id`, cruzarlos por `slug`  
-**Decisión:** Opción 2. La presencia se sigue por `id` —la PK de `vehiculos_vistos` (D-019)— y el cruce con el feed de ventas es por `slug`, comparado en texto normalizado. Un vehículo sin `id` **no se puede seguir de un día a otro**: no cuenta como nuevo ni como desaparecido, porque no hay manera de saber si estaba ayer.  
+**Decisión:** Opción 2. La presencia se sigue por `id` —la PK de `vehículos_vistos` (D-019)— y el cruce con el feed de ventas es por `slug`, comparado en texto normalizado. Un vehículo sin `id` **no se puede seguir de un día a otro**: no cuenta como nuevo ni como desaparecido, porque no hay manera de saber si estaba ayer.  
 **Justificación:** El `id` es la única clave que el catálogo da de forma estable, y es la que ya usa el esquema de D1. El `slug` sirve para el cruce con las ventas precisely porque las ventas no traen `id`. La opción 3 duplicaría la identidad y dejaría dos reglas conviviendo (por `id` y por `slug`) para un caso que además es un error de datos: R01 ya avisa de esos vehículos.  
 **Consecuencias:** El primer día, sin catálogo de ayer, el bloque `movimiento` va en `null` y los cuatro campos de movimiento de cada modelo van en `0` (el contrato los exige enteros): la web los ignora cuando `movimiento` es `null`. La mediana de cada modelo reutiliza las reglas de la mediana general (R10 y rango) llamando a la función de la pieza 7, que por eso pasa a ser pública: las dos medianas no pueden divergir. `src/metricas/diarias.py` cambia lo mínimo (dos nombres públicos y una función nueva).  
 **Versión afectada:** CONTRATO-DATOS.md v1, ARQUITECTURA.md v1.2, `src/metricas/presencia.py`, `src/metricas/diarias.py`
@@ -668,7 +670,7 @@ falsa sensación de seguridad. Con una regla de calidad mal escrita, `python src
 fallaba pero el gate salía en verde, y la regresión llegaba a producción. Lo que sobraba no eran
 los módulos, sino los chequeos que los cubren.
 **Consecuencias:** El gate pasa de 8 a **11 chequeos**; la salida esperada es
-`RESUMEN: 11 chequeos | 11 correctos | 0 fallos`. La suite (147 tests) entra como un chequeo
+`RESUMEN: 11 chequeos | 11 correctos | 0 fallos`. La suite completa entra como un chequeo
 más. Se añaden `tests/test_config.py` (la rama que desactiva la caché en CI, D-026, que nunca se
 había ejercitado) y `tests/test_extraccion.py` (la capa de extracción: caché byte a byte,
 `Retry-After` en formato fecha, tope de espera), de modo que la suite deja de ser ajena a la
@@ -729,6 +731,50 @@ nuestro y tienen tildes legítimas. La regla queda escrita en `docs/HANDOVER-IA.
 **Versión afectada:** `scripts/verificar_coherencia.py`, `.opencode/skills/carro-data-ve.md`, `docs/HANDOVER-IA.md`
 
 
+
+### D-043: El bloque `cambios_precio` cuenta comparando precios, no por el porcentaje redondeado
+**Fecha:** 2026-12-10
+**Contexto:** La pieza 9 redondea `delta_pct` a 2 decimales, porque es lo que se publica en el JSON y
+lo que se guarda en D1. La pregunta es de dónde salen las cuentas `bajadas` y `subidas`. Si salieran
+del porcentaje **ya redondeado**, un cambio de un céntimo en un coche de 100.000 $ redondearía a
+0.0 y ese vehículo no entraría ni como bajada ni como subida: el bloque publicaría `total` = 1 con
+`bajadas` = 0 y `subidas` = 0, rompiendo la invariante que el propio contrato declara
+(`cambios_precio.total = bajadas + subidas`, CONTRATO-DATOS.md sección 3.4).
+**Opciones:**
+1. Contar por el delta ya redondeado
+2. Contar comparando los dos precios, y dejar el redondeo solo para publicar
+3. No redondear el delta
+**Decisión:** Opción 2.
+**Justificación:** El porcentaje es la presentación; el hecho (ha cambiado de precio) es la
+comparacion de los dos precios. La opción 3 quita un redondeo que existe para que el JSON sea
+legible, y la opción 1 deja el bloque internamente incoherente. Contar por la comparación hace que
+`total = bajadas + subidas` sea cierto por construcción y no por casualidad de los números.
+**Consecuencias:** `bloque_cambios_precio()` cuenta comparando `precio_nuevo` con
+`precio_anterior`. Hay un test que cubre exactamente el cambio de un céntimo, que es el caso que
+la opción 1 habría roto.
+**Versión afectada:** `src/metricas/cambios_precio.py`, `tests/test_cambios_precio.py`,
+`docs/CONTRATO-DATOS.md`
+
+### D-044: El precio anterior se busca por el id en texto y, si falla, por el id del catálogo
+**Fecha:** 2026-12-10
+**Contexto:** La identidad de un vehículo es su `id` (D-035), pero su forma depende de dónde venga: en
+el catalogo es un **número** (10775) y en D1 se guarda como **texto** (`vehículos_vistos.id_vehículo`
+es TEXT). El mapa `precios_previos` lo arma el que llama, y si lo arma indexado por el id
+numérico, una busqueda solo por texto no encuentra nada y el módulo devuelve cero eventos **sin
+avisar**: un fallo silencioso que en produccion sería un reporte de "0 cambios de precio" sin
+motivo.
+**Opciones:**
+1. Buscar solo por el id en texto (como lo guarda D1) y documentar que las claves son de texto
+2. Buscar por el id en texto y, si no aparece, por el id tal cual viene del catalogo
+**Decisión:** Opción 2.
+**Justificación:** El que escribe las claves del mapa es la pieza 11, que todavia no existe; no se
+puede asumir que lo hara de una manera y no de otra. La opción 2 hace que las dos formas funcionen y
+que el coste sea una línea. El id es la identidad, no su representacion: un `id` de 10775 y un
+`"10775"` son el mismo vehículo.
+**Consecuencias:** La búsqueda del precio anterior prueba el id en texto y, si no hay nada, el id
+del catalogo. Hay un test con el mapa indexado por id numerico.
+**Versión afectada:** `src/metricas/cambios_precio.py`, `tests/test_cambios_precio.py`
+
 ---
 
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
@@ -765,9 +811,10 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.8 | 2026-12-09 | Añadidas D-036 (el gate incluye reglas, evaluador y suite), D-037 (`docs/PENDIENTE.md` como fuente de verdad del estado) y D-038 (`base_mediana` en el bloque `mercado`). Correcciones de la auditoría del repo | MCode |
 | 1.10 | 2026-12-09 | Corrección de numeración: la decisión del gate pasa a **D-040** y la de `docs/PENDIENTE.md` a **D-041**, para que ningún número ya publicado cambie de significado. Se restituyen **D-036** (R12 sin `country_id`, que cerraba P-008) y **D-037** (`docs/ESTADO.md` como fuente de verdad). Los ficheros de tests de extracción se consolidan en `tests/test_extraccion.py` | MCode |
 | 1.11 | 2026-12-09 | Añadida D-042 (las tildes del código Python solo donde están declaradas, con un check que las vigila). Cierra el lote "ASCII puro" de la auditoría | MCode |
+| 1.12 | 2026-12-10 | Añadidas D-043 (el bloque `cambios_precio` cuenta comparando precios) y D-044 (el precio anterior se busca por id en texto y por el id del catalogo). Pieza 9 cerrada: el gate pasa a 12 chequeos y la suite a 168 tests | MCode |
 | 1.9 | 2026-12-09 | Añadida D-039 (`ORIGENES_CORS` refleja el CORS real del bucket, medida con `wrangler`). Cierra P-007 | MCode |
 
 ---
 
 **Fin del documento DECISIONES.md**  
-**Próximo paso:** la pieza 9, `src/metricas/cambios_precio.py` (bajadas y subidas frente al último precio conocido). El estado completo está en `docs/PENDIENTE.md`.
+**Próximo paso:** la pieza 10, `src/almacenamiento/r2.py` (sube el crudo inmutable y publica los tres JSON). El estado completo está en `docs/PENDIENTE.md`.

@@ -129,7 +129,7 @@ CARRO_DATA_VE/
 │   │   ├── __init__.py
 │   │   ├── diarias.py             Total, mediana, binario sin/con errores, base_mediana
 │   │   ├── presencia.py            Nuevos, desaparecidos, cruce con ventas
-│   │   └── cambios_precio.py       (PENDIENTE) Bajadas y subidas frente a la última vista
+│   │   └── cambios_precio.py       Bajadas y subidas frente a la última vista
 │   ├── almacenamiento/            (PENDIENTE)
 │   │   ├── __init__.py
 │   │   ├── r2.py                  (PENDIENTE) Sube crudos, publica JSON (API S3)
@@ -172,7 +172,7 @@ CARRO_DATA_VE/
 | `calidad/evaluador.py` | Vehículo | Veredicto | Aplica el registro de reglas y clasifica: ok / advertencia / error | Contar ni agregar |
 | `metricas/diarias.py` | Veredictos | Agregados | Total, `sin_errores`, `con_errores`, `con_advertencias`, medianas | Conocer el esquema de D1 |
 | `metricas/presencia.py` | Catálogo de hoy + catálogo de ayer + ventas | Presencia | Nuevos, desaparecidos, vendidos/retirados, por modelo vigilado | Escribir en D1 o leer de D1 (eso es de la pieza 11) |
-| `metricas/cambios_precio.py` | Catálogo + D1 | Eventos | Cambios frente al último precio conocido | Decidir qué se publica |
+| `metricas/cambios_precio.py` | Catálogo + D1 | Eventos | Cambios frente al último precio conocido | — |
 | `almacenamiento/r2.py` | Bytes / dicts | Confirmación | Subir crudo inmutable, publicar JSON, calcular SHA-256 | Transformar contenido |
 | `almacenamiento/d1.py` | Filas / SQL | Filas / confirmación | Lecturas y escrituras por lotes vía REST, con reintentos | Conocer reglas de negocio |
 | `publicacion/reporte.py` | Métricas + config | 3 dicts | Armar `latest.json`, `history.json`, `health.json` respetando el contrato v1 | Escribir en D1 ni en R2 |
@@ -606,7 +606,7 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 
 **Regla:** ninguna prueba puede llamar a la API real. Los fixtures son crudos previamente descargados en `data/`. Las pruebas deben correr sin credenciales.
 
-**Estado (2026-12-09):** 147 tests en 7 ficheros, todos en verde y todos dentro del gate
+**Estado (2026-12-10):** 168 tests en 8 ficheros, todos en verde y todos dentro del gate
 (`scripts/verificar_todo.py`, D-040). Las tres filas marcadas como *pendiente* dependen de
 piezas que aún no existen; hasta entonces, la idempotencia y el contrato de los 3 JSON **no
 tienen prueba**, aunque este documento las prometa.
@@ -665,6 +665,5 @@ tienen prueba**, aunque este documento las prometa.
 ---
 
 **Fin del documento ARQUITECTURA.md**  
-**Próximo paso:** la pieza 9, `src/metricas/cambios_precio.py` (bajadas y subidas frente al último
-precio conocido). El orden completo, con el criterio de aceptación de cada pieza, está en
+**Próximo paso:** la pieza 10, `src/almacenamiento/r2.py` (sube el crudo inmutable y publica los tres JSON). El orden completo, con el criterio de aceptación de cada pieza, está en
 `docs/PENDIENTE.md`.

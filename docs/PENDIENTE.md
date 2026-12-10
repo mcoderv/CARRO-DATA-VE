@@ -26,16 +26,16 @@ El número de piezas no cambia: son 16, con el mismo orden de siempre. Cambia cu
 | 6 | `src/calidad/evaluador.py` | 5 | Un vehículo con 3 errores cuenta una vez; el veredicto es ok / advertencia / error | ✅ HECHO |
 | 7 | `src/metricas/diarias.py` | 6 | Total, `sin_errores`, `con_errores`, `con_advertencias`, las dos medianas y `base_mediana` | ✅ HECHO |
 | 8 | `src/metricas/presencia.py` | 4, 6, 7 | Nuevos, desaparecidos, vendidos vs retirados, desglose de Corolla y 4Runner | ✅ HECHO |
-| 9 | `src/metricas/cambios_precio.py` | 7 | Bajadas y subidas frente al último precio conocido | ⬜ PENDIENTE — **es la siguiente** |
-| 10 | `src/almacenamiento/r2.py` | 1 | Sube crudo inmutable con SHA-256; publica los 3 JSON | ⬜ PENDIENTE |
+| 9 | `src/metricas/cambios_precio.py` | 7 | Bajadas y subidas frente al último precio conocido | ✅ HECHO |
+| 10 | `src/almacenamiento/r2.py` | 1 | Sube crudo inmutable con SHA-256; publica los 3 JSON | ⬜ PENDIENTE — **es la siguiente** |
 | 11 | `src/almacenamiento/d1.py` | 1 | Lee y escribe por REST, con lotes de 200 y reintentos | ⬜ PENDIENTE |
 | 12 | `src/publicacion/reporte.py` | 7, 8, 9 | Arma los 3 JSON cumpliendo el contrato v1 (57 campos) y sus invariantes | ⬜ PENDIENTE |
 | 13 | `src/main.py` | 3–12 | Orquestador idempotente: corre dos veces el mismo día y el resultado es el mismo | ⬜ PENDIENTE |
-| 14 | `tests/` | 3–13 | Todas las pruebas pasan **sin red y sin credenciales** | 🚧 EN CURSO — hoy hay 147 tests en 7 ficheros y la suite corre dentro del gate; cierra del todo cuando existan las piezas 10–13 |
+| 14 | `tests/` | 3–13 | Todas las pruebas pasan **sin red y sin credenciales** | 🚧 EN CURSO — hoy hay 168 tests en 8 ficheros y la suite corre dentro del gate; cierra del todo cuando existan las piezas 10–13 |
 | 15 | `.github/workflows/reporte-diario.yml` | 13 | Dispara el cron y acepta reejecución manual | ⬜ PENDIENTE |
 | 16 | Integración en `maryendigital.com` | 12 | La web consume `latest.json` y avisa si el reporte tiene más de 48 h | ⬜ PENDIENTE |
 
-**Resumen:** 8 de 16 piezas hechas. La Fase 2 va por la pieza 9.
+**Resumen:** 9 de 16 piezas hechas. La Fase 2 va por la pieza 10.
 
 ### Cómo se comprueba lo que está hecho
 
@@ -45,10 +45,10 @@ Un solo comando, sin red y sin credenciales:
 python scripts\verificar_todo.py
 ```
 
-Corre **11 chequeos**: los nueve módulos con autoverificación (config, entorno, utilidades,
-cliente HTTP, fuentes, reglas, evaluador, métricas diarias, presencia), **la suite completa de
-`tests/`** y la coherencia de los documentos. El resultado esperado es
-`RESUMEN: 11 chequeos | 11 correctos | 0 fallos`.
+Corre **12 chequeos**: los diez módulos con autoverificación (config, entorno, utilidades,
+cliente HTTP, fuentes, reglas, evaluador, métricas diarias, presencia, cambios de precio),
+**la suite completa de `tests/`** y la coherencia de los documentos. El resultado esperado es
+`RESUMEN: 12 chequeos | 12 correctos | 0 fallos`.
 
 ---
 
@@ -63,7 +63,7 @@ cliente HTTP, fuentes, reglas, evaluador, métricas diarias, presencia), **la su
 | Dominio `datosve.maryendigital.com` conectado | ✅ CNAME `datosve` → `conduce-publico` |
 | Base D1 creada | ✅ `carro-data-ve` · `c22f52c7-a092-4cb9-b07a-3a4037c854d0` |
 | 5 secrets en GitHub | ✅ los 5 cargados el 2026-12-08 |
-| Orden "haz código" | ✅ dada para las piezas 7, 8 y para el cargador de `.env` (`src/entorno.py`); **pendiente para la pieza 9** |
+| Orden "haz código" | ✅ dada para las piezas 7, 8 y 9 y para el cargador de `.env` (`src/entorno.py`); **pendiente para la pieza 10** |
 
 ---
 
@@ -89,7 +89,7 @@ cliente HTTP, fuentes, reglas, evaluador, métricas diarias, presencia), **la su
 | 2 | ~~Cargar los 5 secrets en GitHub~~ | **Hecho** el 2026-12-08 |
 | 3 | Decidir si `Corolla Cross` se vigila como tercer modelo | Owner — **aplazado** el 03-dic-2026; no bloquea |
 | 4 | ~~Decidir el techo de R03~~ | **Resuelto** el 03-dic-2026: se queda en +1 (D-028) |
-| 5 | ~~Siguiente pieza de la Fase 2~~ | **Hecho** el 2026-12-08 (piezas 7 y 8); la siguiente es la pieza 9 (`src/metricas/cambios_precio.py`) |
+| 5 | ~~Siguiente pieza de la Fase 2~~ | **Hecho** el 2026-12-10 (piezas 7, 8 y 9); la siguiente es la pieza 10 (`src/almacenamiento/r2.py`) |
 | 6 | ~~Leer el CORS real del bucket y alinear `ORIGENES_CORS`~~ | **Hecho** el 2026-12-09 (D-039): medido con `wrangler`; el bucket ya era correcto y `src/config.py` se alineó con él |
 
 ---
@@ -97,7 +97,7 @@ cliente HTTP, fuentes, reglas, evaluador, métricas diarias, presencia), **la su
 ## 5 · Regla del proyecto
 
 **No se escribe código sin la orden explícita del owner ("haz código").** Cuando la haya, se
-construye **la pieza 9 de la lista** (`src/metricas/cambios_precio.py`) y se entrega con su
+construye **la pieza 10 de la lista** (`src/almacenamiento/r2.py`) y se entrega con su
 comando de validación, un paso a la vez.
 
 **GitHub es de SOLO LECTURA para el agente.** El owner hace el commit y el push; el agente le
