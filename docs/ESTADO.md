@@ -1,8 +1,8 @@
 # ESTADO DEL PROYECTO — CARRO_DATA_VE
 
-**Actualizado:** 2026-12-10  
+**Actualizado:** 2026-12-12  
 **Fase actual:** Fase 2 (implementación) — 15 de 16 piezas  
-**Estado vigente:** `docs/PENDIENTE.md` (2026-12-10) — este documento resume, no manda (D-041)  
+**Estado vigente:** `docs/PENDIENTE.md` (2026-12-12) — este documento resume, no manda (D-041)  
 **Fuente de las cifras:** mediciones propias sobre `https://conduceapp.com/api/v1/`
 
 ---
@@ -11,14 +11,15 @@
 
 | Entregable | Estado | Validación |
 |---|---|---|
-| `docs/PLAN.md` | ✅ | 14 secciones, 704 líneas |
-| `docs/DECISIONES.md` | ✅ | 50 decisiones (D-001…D-050), versionado |
+| `docs/PLAN.md` | ✅ | 15 encabezados `##` (14 secciones numeradas + 1 ejemplo dentro de un bloque de código), 706 líneas |
+| `docs/DECISIONES.md` | ✅ | 51 decisiones (D-001…D-051), versionado |
 | `docs/ARQUITECTURA.md` | ✅ | 18 secciones, esquema D1 campo por campo |
 | `docs/CONTRATO-DATOS.md` | ✅ | 57 campos del contrato v1 |
 | `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida, catálogo `rules_v2` |
 | `docs/TRAMPAS-DE-DATOS.md` | ✅ | 12 trampas medidas por nosotros |
 | `docs/ESTADO.md` (este) | ✅ | — |
 | `docs/PENDIENTE.md` | ✅ | — |
+| `docs/WEB.md` | ✅ | la parte web: repo nuevo, subdominio y CORS (D-051) |
 | `docs/HANDOVER-IA.md` | ✅ | memoria de traspaso: qué está hecho, qué falta y cómo se entrega el trabajo |
 | `README.md` | ✅ | punto de entrada |
 | `AGENTS.md` | ✅ | manual de arranque para cualquier IA |
@@ -54,7 +55,7 @@
 | `tests/test_integracion.py` | ✅ | `python -m unittest discover -s tests -v` → 4 tests de integración: los 3 JSON del contrato v1 y las 6 tablas de D1 |
 | `tests/test_workflow.py` | ✅ | `python -m unittest discover -s tests -v` → 18 tests del workflow (14 del fichero y 4 del validador: indentación rota, clave repetida y `working-directory`) |
 | **Suite completa** | ✅ | **295 tests en 14 ficheros, sin red y sin credenciales** |
-| `scripts/verificar_coherencia.py` | ✅ | 55 comprobaciones, 0 fallos |
+| `scripts/verificar_coherencia.py` | ✅ | 56 comprobaciones, 0 fallos |
 | `scripts/verificar_todo.py` | ✅ | corre los **17 chequeos** (los catorce módulos, el validador del workflow, la suite de tests y la coherencia documental), un único código de salida |
 
 **Fase 1 (documentación): CERRADA** y verificada automáticamente.
@@ -196,22 +197,28 @@ Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
 
 ## 5 · Lo que NO está hecho
 
-La Fase 2 lleva 15 piezas de 16; la siguiente es la 16 (la integración en `maryendigital.com`). Las piezas 14 (`tests/`) y 15 (el workflow) ya están hechas: 295 tests sin red ni credenciales y un workflow que dispara la corrida cada día. Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el desglose con el orden exacto
+La Fase 2 lleva 15 piezas de 16; la siguiente es la 16 (la integración web en `datos.maryendigital.com`; detalle en `docs/WEB.md`). Las piezas 14 (`tests/`) y 15 (el workflow) ya están hechas: 295 tests sin red ni credenciales y un workflow configurado para disparar la corrida cada día. Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el desglose con el orden exacto
 de construcción y el criterio de aceptación de cada pieza.
 
-**El pipeline todavía no corre de extremo a extremo en producción.** Ya existen el orquestador
-(`src/main.py`) y el workflow que lo dispara (`.github/workflows/reporte-diario.yml`): el
-orquestador arma la corrida completa, sube los crudos verbatim a R2 con su SHA-256, escribe en
-D1 y publica los 3 JSON, con la idempotencia por fecha garantizada; el workflow lo hace cada día
-a las 02:30 VET y también a mano. Lo que **no** ha pasado todavía es la **primera corrida contra
-la API real, R2 real y D1 real**: todo lo verificado hoy corre con clientes falsos, con un D1
-emulado en SQLite o contra el workflow.yml leído como texto. El primer disparo real es el que
-puede enseñar lo que ningún test ve.
+**El pipeline ya corrió en producción, dos veces, y las dos en verde.** El workflow
+`reporte-diario` tiene dos corridas del 2026-12-11: una manual (`workflow_dispatch`) a las
+12:50 UTC y otra automática (`schedule`) a las 23:48 UTC. `health.json` responde
+`estado: "ok"` con `ultimo_exito_utc: 2026-12-11T23:49:06Z`, y los tres JSON responden 200 con
+el reporte del 2026-12-11: **4.265 vehículos, 4.200 sin errores, mediana de pedido $26.000 y
+513 ventas reales**. La serie (`history.json`) tiene **un punto**.
+
+Lo que falta no es la primera corrida: es un **segundo día exitoso**. Sin él, `movimiento` va en
+`null` y `cambios_precio` en 0/0. Y falta la pieza 16 (la web), que es la que consumirá los JSON.
+
+**Sobre la automatización diaria:** el cron `30 6 * * *` está configurado, pero su disparo a la
+hora (06:30 UTC = 02:30 VET) **aún no está observado**: la corrida automática del 2026-12-11
+arrancó a las 23:48 UTC, no a las 06:30 UTC. Hasta ver un disparo a su hora, no se puede afirmar
+que la automatización diaria esté verificada.
 
 El gate de `scripts/verificar_todo.py` corre 17 chequeos (los catorce módulos con
 autoverificación, el validador del workflow, la suite completa de tests y la coherencia de los
-documentos) y sale en verde: eso dice que el código está sano, **no** que el pipeline corra
-contra la fuente real. La pieza 16 (la web) es la que consumirá los JSON en producción.
+documentos) y sale en verde: eso dice que el código está sano, **no** que el cron haya disparado
+a su hora. La pieza 16 (la web) es la que consumirá los JSON en producción.
 
 ---
 
@@ -305,5 +312,15 @@ Qué cambió:
 | `ARQUITECTURA.md` §18 (orden de construcción) tenía su propia numeración, que no coincidía con la de `PENDIENTE.md`: ahora lleva una columna con el número de pieza de `PENDIENTE.md` | `docs/ARQUITECTURA.md` |
 | El gate pasa a **17 chequeos** y la suite a **295 tests en 14 ficheros** | `scripts/verificar_todo.py`, `tests/` |
 | Retoque antes de publicar: el validador ahora lee el workflow como **árbol** (con un lector de YAML propio) en vez de por texto, así una indentación rota o una clave repetida se ven en el gate y no en GitHub; además comprueba que el paso corre desde la raíz del repo (`working-directory: .`) | `scripts/verificar_workflow.py`, `tests/test_workflow.py` |
+
+## 12 · Cambios del 2026-12-12 (D-051)
+
+| Cambio | Dónde |
+|---|---|
+| **Pieza 16 documentada**: se crea `docs/WEB.md` con la decisión de la web (repo nuevo `mcoderv/CARRO-DATA-WEB`, subdominio `datos.maryendigital.com`, Worker `maryendigital` sin tocar y CORS pendiente) | `docs/WEB.md` (D-051) |
+| La decisión se registra como **D-051** en el índice, el cuerpo y el control de versiones | `docs/DECISIONES.md` |
+| Los documentos que decían que la web iba en `maryendigital.com` remiten ahora a `docs/WEB.md`: PLAN, ARQUITECTURA, README, AGENTS, HANDOVER, PENDIENTE, ESTADO y la skill | `docs/`, `README.md`, `AGENTS.md`, `.opencode/skills/carro-data-ve.md` |
+| `docs/CONTRATO-DATOS.md` solo cambia la línea que ubicaba la web: `La web (ver docs/WEB.md)`; los 57 campos y las invariantes no se tocan | `docs/CONTRATO-DATOS.md` |
+| El CORS del bucket `conduce-publico` y `ORIGENES_CORS` quedan como cambio pendiente, documentado y sin ejecutar; el gate sigue en 17 chequeos y 295 tests | `docs/WEB.md`, `docs/PENDIENTE.md` |
 
 

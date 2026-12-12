@@ -79,7 +79,7 @@ Cuatro reglas gobiernan todo el diseño. Si una implementación las contradice, 
                                       ▼                                       
 ┌────────────────────────────────────────────────────────────────────────────┐
 │  CONSUMIDORES                                                              │
-│  · maryendigital.com  (Cloudflare Pages)                                   │
+│  · datos.maryendigital.com  (Cloudflare Pages, repo nuevo)                 │
 │  · datosve.maryendigital.com  (dominio público de R2)                      │
 │  · UptimeRobot  (monitor keyword cada 5 min)                               │
 └────────────────────────────────────────────────────────────────────────────┘
@@ -97,7 +97,7 @@ Cuatro reglas gobiernan todo el diseño. Si una implementación las contradice, 
 | Almacenamiento crudo | Cloudflare R2 (`conduce-raw`) | Snapshots inmutables | 10 GB | <1 GB/año |
 | Base analítica | Cloudflare D1 | Métricas, presencia, ventas | 500 MB/DB, 100k writes/día | ~3.700 writes/día |
 | Publicación | Cloudflare R2 (`conduce-publico`) | 3 JSON para la web | 10 GB, egress gratis | <1 MB |
-| Web | Cloudflare Pages | `maryendigital.com` | Ilimitado | N/A |
+| Web | Cloudflare Pages | `datos.maryendigital.com` (repo nuevo, ver `docs/WEB.md`) | Ilimitado | N/A |
 | Monitoreo | UptimeRobot | Alertas de fallo | 50 monitores, 5 min | 1 monitor |
 | Dominios | Cloudflare DNS | `datosve.maryendigital.com` | Gratuito | N/A |
 
@@ -152,8 +152,8 @@ CARRO_DATA_VE/
 │   └── test_publicacion_reporte.py Los 3 JSON del contrato v1 y sus invariantes, sin red
 ├── data/                          Snapshots crudos locales (pruebas, no se versiona)
 ├── scripts/                       Utilidades (verificación del proyecto)
-└── .github/workflows/             (PENDIENTE)
-    └── reporte-diario.yml         (PENDIENTE) Cron 02:30 VET + workflow_dispatch
+└── .github/workflows/             (HECHO)
+    └── reporte-diario.yml         (HECHO) Cron `30 6 * * *` (02:30 VET) + workflow_dispatch
 ```
 
 > **Corrección (2026-12-03):** la línea de `fuentes.py` en este mapa tenía una palabra
@@ -299,7 +299,7 @@ DESPUÉS:
 | `publico/history.json` | Serie histórica compacta | La web (gráficas futuras) |
 | `publico/health.json` | Estado del pipeline | UptimeRobot |
 
-Conectado al dominio **datosve.maryendigital.com** (no `r2.dev`), con CORS limitado a `maryendigital.com` y `www.maryendigital.com` (medido el 2026-12-09, D-039).
+Conectado al dominio **datosve.maryendigital.com** (no `r2.dev`), con CORS limitado a `maryendigital.com` y `www.maryendigital.com` (medido el 2026-12-09, D-039). El origen de la web nueva, `https://datos.maryendigital.com`, está pendiente de añadir: ver `docs/WEB.md`.
 
 **Este bucket solo contiene estos tres archivos.** Si aparece algo más, es un error de configuración.
 
@@ -616,7 +616,7 @@ El extractor original del usuario ya resolvió esto bien; el pipeline conserva e
 | Unitarias | Dos corridas con la misma fecha producen exactamente el mismo resultado, incluido el cambio de precio | `tests/test_idempotencia.py` |
 | Unitarias | Corrida completa sobre un fixture local: los 3 JSON del contrato v1 y las 6 tablas de D1 | `tests/test_integracion.py` |
 | Unitarias | El workflow dispara el pipeline de verdad, a la hora correcta y con las credenciales de secrets | `tests/test_workflow.py` |
-| Manual | Reejecución del mismo día vía `workflow_dispatch` y verificación de que no duplica filas | Procedimiento documentado; se ejecuta en la primera corrida real |
+| Manual | Reejecución del mismo día vía `workflow_dispatch` y verificación de que no duplica filas | La reejecución manual ya se ejecutó el 2026-12-11; queda verificar en D1 que no duplicó filas |
 
 **Regla:** ninguna prueba puede llamar a la API real. Los fixtures son crudos previamente descargados en `data/`. Las pruebas deben correr sin credenciales.
 
@@ -638,7 +638,7 @@ la tabla no tiene.
 | Añadir un modelo vigilado | `config.py` | Sí: `metricas_modelo` ya es genérica |
 | Añadir una métrica | `metricas/` + `publicacion/reporte.py` + contrato v2 (aditivo) | Sí: la web ignora campos desconocidos |
 | Cambiar el umbral de un precio | `config.py` + `rules_v2` + reprocesado | Sí: la mediana guarda su rango en el JSON |
-| Cambiar la web | Solo `maryendigital.com` y `www.maryendigital.com` | Sí: la web nunca se redespliega por datos |
+| Cambiar la web | `datos.maryendigital.com` (repo nuevo; ver `docs/WEB.md`) | Sí: la web nunca se redespliega por datos |
 
 **Principio de los cambios:** cada modificación del contrato o de las reglas incrementa la versión y se registra en `DECISIONES.md`. El histórico se recalcula desde los crudos, nunca se reescribe a mano.
 
@@ -676,7 +676,7 @@ la tabla no tiene.
 | 8 | `src/main.py` (orquestador) | 2–7 | 13 |
 | 9 | `tests/` | 2–8 | 14 |
 | 10 | `.github/workflows/reporte-diario.yml` | 8 | 15 |
-| 11 | Integración en `maryendigital.com` | 10 | 16 |
+| 11 | Integración web en `datos.maryendigital.com` (ver `docs/WEB.md`) | 10 | 16 |
 
 **Los dos números no son lo mismo:** la columna *Orden* es el orden de construcción de este documento
 (el 1 es `config.py` y el 11 es la web), y la última columna es el número de pieza de
@@ -687,6 +687,4 @@ se cumple desde la pieza 13.
 ---
 
 **Fin del documento ARQUITECTURA.md**  
-**Próximo paso:** la pieza 15, `.github/workflows/reporte-diario.yml` (el cron que dispara la
-corrida). El orden completo, con el criterio de aceptación de cada pieza, está en
-`docs/PENDIENTE.md`.
+**Próximo paso:** la pieza 16, la web en `datos.maryendigital.com` (la web consume `latest.json` y avisa si el reporte tiene más de 48 h). El detalle está en `docs/WEB.md` y el estado completo en `docs/PENDIENTE.md`.

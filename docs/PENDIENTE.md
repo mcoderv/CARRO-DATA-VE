@@ -8,7 +8,7 @@
 > `docs/HANDOVER-IA.md` y `.opencode/skills/carro-data-ve.md` — **remiten aquí** en lugar de
 > repetir cifras. Si dos documentos dan dos números distintos, **gana esta tabla**.
 >
-> Última actualización: **2026-12-10**.
+> Última actualización: **2026-12-12**.
 
 ---
 
@@ -33,9 +33,9 @@ El número de piezas no cambia: son 16, con el mismo orden de siempre. Cambia cu
 | 13 | `src/main.py` | 3–12 | Orquestador idempotente: corre dos veces el mismo día y el resultado es el mismo | ✅ HECHO — corrida completa de 14 pasos, idempotente por fecha, `health.json` siempre y los 3 JSON sin parcial (D-049) |
 | 14 | `tests/` | 3–13 | Todas las pruebas pasan **sin red y sin credenciales** | ✅ HECHO — 295 tests en 14 ficheros, sin red ni credenciales, dentro del gate |
 | 15 | `.github/workflows/reporte-diario.yml` | 13 | Dispara el cron y acepta reejecución manual | ✅ HECHO — cron `30 6 * * *` (06:30 UTC = 02:30 VET), `workflow_dispatch`, sin `continue-on-error`; el gate lo valida (D-050) |
-| 16 | Integración en `maryendigital.com` | 12 | La web consume `latest.json` y avisa si el reporte tiene más de 48 h | ⬜ PENDIENTE |
+| 16 | Integración web en `datos.maryendigital.com` (repo nuevo `mcoderv/CARRO-DATA-WEB`; detalle en `docs/WEB.md`) | 12 | La web consume `latest.json` y avisa si el reporte tiene más de 48 h | ⬜ PENDIENTE |
 
-**Resumen:** 15 de 16 piezas hechas. La Fase 2 va por la pieza 16 (la web en `maryendigital.com`).
+**Resumen:** 15 de 16 piezas hechas. La Fase 2 va por la pieza 16 (la web en `datos.maryendigital.com`, detalle en `docs/WEB.md`).
 
 ### Cómo se comprueba lo que está hecho
 
@@ -45,10 +45,11 @@ Un solo comando, sin red y sin credenciales:
 python scripts\verificar_todo.py
 ```
 
-Corre **16 chequeos**: los catorce módulos con autoverificación (config, entorno, utilidades,
+Corre **17 chequeos**: los catorce módulos con autoverificación (config, entorno, utilidades,
 cliente HTTP, fuentes, reglas, evaluador, métricas diarias, presencia, cambios de precio, R2, D1,
-publicación y orquestador), **la suite completa de `tests/`** y la coherencia de los documentos. El
-resultado esperado es `RESUMEN: 16 chequeos | 16 correctos | 0 fallos`.
+publicación y orquestador), **el validador del workflow**, **la suite completa de `tests/`** y la
+coherencia de los documentos. El resultado esperado es
+`RESUMEN: 17 chequeos | 17 correctos | 0 fallos`.
 
 ---
 
@@ -59,7 +60,7 @@ resultado esperado es `RESUMEN: 16 chequeos | 16 correctos | 0 fallos`.
 | Owner (Maryen Digital) | ✅ |
 | Repositorio en GitHub | ✅ `mcoderv/CARRO-DATA-VE` (privado, rama `main`) |
 | Bucket `conduce-raw` creado | ✅ `conduce-raw` |
-| Bucket `conduce-publico` creado | ✅ `conduce-publico`, con CORS |
+| Bucket `conduce-publico` creado | ✅ `conduce-publico`, con CORS real medido el 2026-12-09: solo `https://maryendigital.com` y `https://www.maryendigital.com` (GET/HEAD); falta añadir `https://datos.maryendigital.com` (D-051, ver `docs/WEB.md`) |
 | Dominio `datosve.maryendigital.com` conectado | ✅ CNAME `datosve` → `conduce-publico` |
 | Base D1 creada | ✅ `carro-data-ve` · `c22f52c7-a092-4cb9-b07a-3a4037c854d0` |
 | 5 secrets en GitHub | ✅ los 5 cargados el 2026-12-08 |
@@ -89,15 +90,18 @@ resultado esperado es `RESUMEN: 16 chequeos | 16 correctos | 0 fallos`.
 | 2 | ~~Cargar los 5 secrets en GitHub~~ | **Hecho** el 2026-12-08 |
 | 3 | Decidir si `Corolla Cross` se vigila como tercer modelo | Owner — **aplazado** el 03-dic-2026; no bloquea |
 | 4 | ~~Decidir el techo de R03~~ | **Resuelto** el 03-dic-2026: se queda en +1 (D-028) |
-| 5 | ~~Siguiente pieza de la Fase 2~~ | **Hecho** el 2026-12-10 (piezas 7, 8, 9, 10, 11, 12, 13 y 15); la siguiente es la pieza 16 (la web en `maryendigital.com`) |
+| 5 | ~~Siguiente pieza de la Fase 2~~ | **Hecho** el 2026-12-10 (piezas 7, 8, 9, 10, 11, 12, 13 y 15); la siguiente es la pieza 16 (la web en `datos.maryendigital.com`, detalle en `docs/WEB.md`) |
 | 6 | ~~Leer el CORS real del bucket y alinear `ORIGENES_CORS`~~ | **Hecho** el 2026-12-09 (D-039): medido con `wrangler`; el bucket ya era correcto y `src/config.py` se alineó con él |
+| 7 | Crear el repositorio nuevo de la web (`mcoderv/CARRO-DATA-WEB`, público) | Owner |
+| 8 | Apuntar el CNAME `datos` de `maryendigital.com` al proyecto de Cloudflare Pages de la web | Owner |
+| 9 | Ampliar el CORS del bucket `conduce-publico` con `https://datos.maryendigital.com` (y el ajuste declarativo de `ORIGENES_CORS` en `src/config.py`) | Owner — el CORS del bucket se hace con `wrangler`; `src/config.py` espera la orden "haz código" (ver `docs/WEB.md`) |
 
 ---
 
 ## 5 · Regla del proyecto
 
 **No se escribe código sin la orden explícita del owner ("haz código").** Cuando la haya, se
-construye **la pieza 16 de la lista** (la integración en `maryendigital.com`) y se entrega con su
+construye **la pieza 16 de la lista** (la web en `datos.maryendigital.com`, detalle en `docs/WEB.md`) y se entrega con su
 comando de validación, un paso a la vez.
 
 **GitHub es de SOLO LECTURA para el agente.** El owner hace el commit y el push; el agente le

@@ -114,6 +114,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-048 | La publicación se parte en dos: el módulo arma los dicts y el orquestador los publica | 2026-12-10 | `src/publicacion/reporte.py` |
 | D-049 | Cada tabla diaria se borra con su propia columna de fecha, y el precio de referencia de un cambio es el de antes de la corrida | 2026-12-10 | `src/main.py` |
 | D-050 | El cron del workflow va en UTC (`30 6 * * *`) y el paso del pipeline no lleva `continue-on-error` | 2026-12-10 | `.github/workflows/reporte-diario.yml` |
+| D-051 | La web va en un repo nuevo y dedicado (`mcoderv/CARRO-DATA-WEB`), en `datos.maryendigital.com`, sin tocar el Worker `maryendigital`; el CORS se amplía | 2026-12-12 | `docs/WEB.md`, `PLAN.md`, `ARQUITECTURA.md`, `CONTRATO-DATOS.md`, `README.md`, `AGENTS.md`, `HANDOVER-IA.md`, `PENDIENTE.md`, skill |
 
 ---
 
@@ -940,6 +941,43 @@ prueba la cadena entera contra la API, R2 y D1 reales.
 **Versión afectada:** `.github/workflows/reporte-diario.yml`, `scripts/verificar_workflow.py`,
 `tests/test_workflow.py`, `docs/ARQUITECTURA.md` §12
 
+### D-051: La web va en un repositorio nuevo y dedicado, en el subdominio `datos.maryendigital.com`, sin tocar el Worker `maryendigital`, y el CORS del bucket se amplía
+**Fecha:** 2026-12-12  
+**Contexto:** La pieza 16 (la web) era la única que faltaba. Varios documentos (`PLAN.md`,
+`ARQUITECTURA.md`, `README.md` y la skill del repo) decían que la web vivía en `maryendigital.com`,
+en Cloudflare Pages sobre el dominio de la agencia. Esa afirmación ya no valía: el landing de la
+agencia (`maryendigital_page`) está "en construcción" y el Worker `maryendigital` sirve
+`maryendigital.com`. Meter la web de datos ahí mezclaría dos productos y dos despliegues. Además,
+la web necesita un origen propio para no confundirse con el de los JSON
+(`datosve.maryendigital.com`).  
+**Opciones:**  
+1. Reutilizar `maryendigital_page` y publicar la web dentro del landing de la agencia.  
+2. Meter la web dentro de CARRO_DATA_VE, en el mismo repositorio del pipeline.  
+3. Crear un repositorio nuevo y dedicado (`mcoderv/CARRO-DATA-WEB`, público), publicarlo en
+   Cloudflare Pages en `datos.maryendigital.com` y no tocar el Worker `maryendigital`.  
+**Decisión:** Opción 3.  
+**Justificación:** El pipeline y la web tienen ciclos de vida distintos: el pipeline cambia cuando
+cambian las reglas o el contrato; la web cambia cuando cambia el diseño. Separarlos en dos
+repositorios deja a CARRO_DATA_VE como pipeline y evita que un redespliegue de la web toque el
+cron. El subdominio nuevo da a la web un origen propio y estable, distinto del de los JSON, y
+mantiene `maryendigital.com` para la agencia. El Worker `maryendigital` no se toca porque ya sirve
+el dominio de la agencia y no es la web de datos. `r2.dev` se sigue descartando (D-009).  
+**Consecuencias:** La web vive en `mcoderv/CARRO-DATA-WEB` (público) y se despliega con Cloudflare
+Pages en `https://datos.maryendigital.com`. El CORS del bucket `conduce-publico` hay que ampliarlo
+con ese origen: en `src/config.py`, añadir `https://datos.maryendigital.com` a `ORIGENES_CORS`
+(D-039), y en el bucket, ejecutar el `cors set` con `wrangler`. Los dos cambios son de código y de
+infraestructura y exigen la orden del owner; el agente los documenta, no los ejecuta. Si se olvida
+el CORS, el navegador bloquea el `fetch()` y la página se ve vacía sin error visible. El detalle
+completo queda en `docs/WEB.md`, y la decisión queda en el repositorio, no solo en la memoria de un
+agente: `PLAN.md`, `ARQUITECTURA.md`, `README.md`, `AGENTS.md`, `docs/HANDOVER-IA.md`,
+`docs/PENDIENTE.md` y `.opencode/skills/carro-data-ve.md` remiten a `docs/WEB.md`. La pieza 16 se
+cierra cuando la web carga `latest.json` sin error de CORS, muestra los bloques del contrato y avisa
+cuando el reporte tiene más de 48 h.  
+**Versión afectada:** `docs/WEB.md` (nuevo), `docs/PLAN.md`, `docs/ARQUITECTURA.md`,
+`docs/CONTRATO-DATOS.md`, `README.md`, `AGENTS.md`, `docs/HANDOVER-IA.md`, `docs/PENDIENTE.md`,
+`.opencode/skills/carro-data-ve.md`; `src/config.py` (`ORIGENES_CORS`, pendiente de la orden del
+owner) y el CORS del bucket `conduce-publico` (infraestructura).
+
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
 
 Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sección 5 cuando se decidan.
@@ -979,10 +1017,11 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.15 | 2026-12-10 | Añadida D-048 (la publicación se parte en dos: `publicacion/reporte.py` arma los dicts y el orquestador los publica). Pieza 12 cerrada: el gate pasa a 15 chequeos y la suite a 262 tests | MCode |
 | 1.16 | 2026-12-10 | Añadida D-049 (cada tabla diaria se borra con su propia columna de fecha y el precio de referencia es el de antes de la corrida). Pieza 13 cerrada: el gate pasa a 16 chequeos y la suite a 277 tests | MCode |
 | 1.17 | 2026-12-10 | Añadida D-050 (el cron del workflow va en UTC y el paso del pipeline no lleva `continue-on-error`). Pieza 15 cerrada: el gate pasa a 17 chequeos y la suite a 295 tests | MCode |
+| 1.18 | 2026-12-12 | Añadida D-051 (la web va en un repo nuevo y dedicado, en `datos.maryendigital.com`, sin tocar el Worker `maryendigital`; el CORS se amplía). Se crea `docs/WEB.md` | MCode |
 | 1.12 | 2026-12-10 | Añadidas D-043 (el bloque `cambios_precio` cuenta comparando precios) y D-044 (el precio anterior se busca por id en texto y por el id del catalogo). Pieza 9 cerrada: el gate pasa a 12 chequeos y la suite a 168 tests | MCode |
 | 1.9 | 2026-12-09 | Añadida D-039 (`ORIGENES_CORS` refleja el CORS real del bucket, medida con `wrangler`). Cierra P-007 | MCode |
 
 ---
 
 **Fin del documento DECISIONES.md**  
-**Próximo paso:** la pieza 16, la integración en `maryendigital.com` (la web consume `latest.json` y avisa si el reporte tiene más de 48 h). El estado completo está en `docs/PENDIENTE.md`.
+**Próximo paso:** la pieza 16, la web en `datos.maryendigital.com` (la web consume `latest.json` y avisa si el reporte tiene más de 48 h). El detalle está en `docs/WEB.md` y el estado completo en `docs/PENDIENTE.md`.

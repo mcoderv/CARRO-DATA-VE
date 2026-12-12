@@ -7,7 +7,7 @@
 > Se actualiza al cerrar cada sesion. Si el repositorio y este documento se contradicen, gana
 > `docs/DECISIONES.md`; si los tres se contradicen, pregunta antes de actuar.
 
-Ultima actualizacion: **2026-12-10**. Piezas terminadas: **15 de 16**.
+Ultima actualizacion: **2026-12-12**. Piezas terminadas: **15 de 16**.
 
 > El estado completo, pieza a pieza, esta en `docs/PENDIENTE.md` (fuente de verdad, D-041).
 > Este documento lo resume; no lo repita aqui, o las cifras envejecen solas.
@@ -23,13 +23,13 @@ confiable para tendencias y contenido de mercado.
 - **NO es un bot de trading.** No lo era el proyecto del dueno en otro repositorio.
 - **NO es el repositorio `toyota_pruebas` (DATA_VEH).** Ahi el vocabulario es otro: decisiones
   `D-01...D-23` (dos digitos), trampas `T-API-*`, `P-*`, `DP-*`, y un estandar de puntuacion
-  "oraculo" con DuckDB. **Mezclar ambos ya paso una vez.** Aqui las decisiones son `D-001...D-050`
+  "oraculo" con DuckDB. **Mezclar ambos ya paso una vez.** Aqui las decisiones son `D-001...D-051`
   (tres digitos), las reglas son `R01...R14` y el contrato v1 tiene 57 campos.
 - **Las trampas de `docs/TRAMPAS-DE-DATOS.md` estan medidas por nosotros sobre esta fuente.** Si
   no lo mediste con un comando sobre esta fuente, no lo afirmes.
 - Stack: Python 3.12 + GitHub Actions (cron 02:30 VET) + Cloudflare R2 (crudo inmutable) +
   D1 (metricas) + 3 JSON publicos en `datosve.maryendigital.com` + web sin backend en
-  `maryendigital.com`.
+  `datos.maryendigital.com` (repo nuevo y dedicado; detalle en `docs/WEB.md`).
 
 ---
 
@@ -63,9 +63,12 @@ confiable para tendencias y contenido de mercado.
 | 13 | `src/main.py` | HECHO — orquestador idempotente de 14 pasos: sube los crudos con su SHA-256, borra y reescribe las 4 tablas del día en D1, actualiza las 2 acumulativas y publica los 3 JSON; `health.json` se escribe siempre (D-049) |
 | 14 | `tests/` | EN CURSO — 295 tests en 14 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion, cambios de precio, R2, D1, publicacion, idempotencia, integracion y workflow), sin red y sin credenciales; la suite corre dentro del gate |
 | 15 | `.github/workflows/reporte-diario.yml` | HECHO — cron `30 6 * * *` (UTC = 02:30 VET) + `workflow_dispatch`, corre `python -m src.main` desde la raiz y sin `continue-on-error` (D-050) |
-| 16 | Integracion en `maryendigital.com` | PENDIENTE — la web consume `latest.json` y avisa si tiene mas de 48 h | **es la siguiente** |
+| 16 | Integracion web en `datos.maryendigital.com` | PENDIENTE — la web consume `latest.json` y avisa si tiene mas de 48 h. Detalle en `docs/WEB.md` | **es la siguiente** |
 
-**Herramientas:** `scripts/verificar_coherencia.py` (55 comprobaciones en 9 grupos) y
+La pieza 16 tiene documento propio: **`docs/WEB.md`** (dónde vive la web, de dónde salen los
+datos y el CORS pendiente de ampliar).
+
+**Herramientas:** `scripts/verificar_coherencia.py` (56 comprobaciones en 9 grupos) y
 `scripts/verificar_todo.py` (corredor de 17 chequeos: los catorce modulos, el validador del workflow, la suite completa de
 tests y la coherencia documental; D-031 y D-040).
 
@@ -78,7 +81,7 @@ tests y la coherencia documental; D-031 y D-040).
     cd /d C:\Users\MD\Desktop\VSCODE\CARRO_DATA_VE
     python scripts\verificar_todo.py
 
-Salida esperada: "RESUMEN: 16 chequeos | 16 correctos | 0 fallos" y "RESULTADO: 56 correctos |
+Salida esperada: "RESUMEN: 17 chequeos | 17 correctos | 0 fallos" y "RESULTADO: 56 correctos |
 0 fallos | 0 avisos". Ya no hay aviso: todos los modulos de la Fase 2 existen.
 
 Cada chequeo por separado, para depurar uno concreto:
@@ -173,7 +176,7 @@ Sincronizacion con el remoto: `git pull`. Si el merge se aborta por cambios loca
 
 ## 7 · El verificador: que comprueba y que no
 
-`scripts/verificar_coherencia.py`, 55 comprobaciones en 9 grupos: A integridad, B decisiones,
+`scripts/verificar_coherencia.py`, 56 comprobaciones en 9 grupos: A integridad, B decisiones,
 C reglas, D contrato contra D1, E constantes, F referencias, G cron, **H, que cruza el codigo con
 los documentos**: la palabra "normalizado" escrita en mayusculas esta prohibida en los `.md`, la
 palabra "verbatim" es obligatoria en los cinco documentos clave, `ANIO_MAX_OFFSET` del codigo se
@@ -205,7 +208,9 @@ del contrato v1 · D-039 el CORS real del bucket · D-040 el gate incluye las re
 y la suite completa de tests · D-041 el estado del proyecto vive solo en
 `docs/PENDIENTE.md` · D-042 las tildes del codigo solo donde estan declaradas ·
 D-043 el bloque `cambios_precio` cuenta comparando precios · D-044 el precio anterior se
-busca por el id en texto y por el id del catalogo.
+busca por el id en texto y por el id del catalogo · D-051 la web va en un repo nuevo y dedicado,
+en `datos.maryendigital.com`, sin tocar el Worker `maryendigital`; el detalle esta en
+`docs/WEB.md`.
 
 Pendientes: P-001 reglas propias del feed de ventas · P-002 mitigacion del cron caido en silencio ·
 P-004 que hacer con los dias fallidos al reprocesar · P-005 validacion efectiva de imagenes.

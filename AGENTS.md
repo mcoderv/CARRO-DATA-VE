@@ -16,12 +16,13 @@ deducen del código.
 | 2 | **`docs/HANDOVER-IA.md`** | **Estado del proyecto y manual de traspaso: qué está hecho, qué falta y cómo se trabaja aquí** | 3 min |
 | 3 | **`docs/PENDIENTE.md`** | **Qué falta y quién lo hace.** Empieza por aquí si viniste a trabajar | 2 min |
 | 4 | `docs/ESTADO.md` | Qué está hecho, con los números medidos | 2 min |
-| 5 | **`docs/DECISIONES.md`** | **Por qué** se tomó cada decisión (D-001…D-041). Es el documento que manda | 8 min |
+| 5 | **`docs/DECISIONES.md`** | **Por qué** se tomó cada decisión (D-001…D-051). Es el documento que manda | 8 min |
 | 6 | `docs/PLAN.md` | Visión, alcance, metodología, roadmap por fases | 6 min |
 | 7 | `docs/ARQUITECTURA.md` | Módulos, secuencia de corrida, esquema D1, diagramas | 8 min |
 | 8 | `docs/CONTRATO-DATOS.md` | Los 57 campos del contrato v1 que ve la web | 6 min |
 | 9 | `docs/REGLAS-CALIDAD.md` | Catálogo R01–R14 con la línea base medida | 8 min |
 | 10 | `docs/TRAMPAS-DE-DATOS.md` | Las trampas medidas de esta fuente y la regla de cada una | 3 min |
+| 11 | **`docs/WEB.md`** | **La parte web: dónde vive, contra qué JSON y con qué CORS.** Léelo antes de la pieza 16 | 4 min |
 
 Además, en `.opencode/skills/` hay dos manuales: **`carro-data-ve.md`** (la doctrina de trabajo
 con este dueño y la referencia técnica del proyecto) y **`skill-cloudflare.md`** (cómo montar y
@@ -75,9 +76,9 @@ El estado completo, con el criterio de aceptación de cada pieza, está en
 | `src/almacenamiento/r2.py` | Sube crudos inmutables y publica los JSON (API S3, sin boto3) | ✅ hecho |
 | `src/almacenamiento/d1.py` | Lee/escribe D1 por REST, con lotes (sin `requests`) | ✅ hecho |
 | `src/publicacion/reporte.py` | Arma `latest.json` / `history.json` / `health.json` (puro, sin red) | ✅ hecho |
-| `src/main.py` | Orquestador idempotente | ❌ pendiente |
-| `.github/workflows/reporte-diario.yml` | Cron diario + reejecución manual | ❌ pendiente |
-| Integración en `maryendigital.com` | La web consume `latest.json` y avisa si el reporte tiene más de 48 h | ❌ pendiente |
+| `src/main.py` | Orquestador idempotente | ✅ hecho (D-049) |
+| `.github/workflows/reporte-diario.yml` | Cron diario + reejecución manual | ✅ hecho (D-050) |
+| Integración web en `datos.maryendigital.com` | La web consume `latest.json` y avisa si el reporte tiene más de 48 h (detalle en `docs/WEB.md`) | ❌ pendiente |
 
 > ⚠️ **No inventes módulos que no están en esta tabla.** Si necesitas una función nueva, va dentro
 > de un módulo existente. Si de verdad hace falta un módulo nuevo, se documenta en
@@ -101,9 +102,9 @@ en el `sys.path`.
 python scripts\verificar_todo.py
 ```
 
-Corre los **quince chequeos** (los trece módulos con autoverificación, **la suite completa de
-`tests/`** y la coherencia de los documentos), imprime un resumen y devuelve código de salida
-`1` si alguno falla.
+Corre los **17 chequeos** (los catorce módulos con autoverificación, el validador del workflow,
+**la suite completa de `tests/`** y la coherencia de los documentos), imprime un resumen y devuelve
+código de salida `1` si alguno falla.
 Si algo falla, imprime la salida completa de ese chequeo. **Ejecútalo antes de cada commit.**
 
 Desde D-040 el gate incluye las reglas, el evaluador y la suite: antes una regresión en esas
@@ -158,7 +159,7 @@ Este repo es **CARRO_DATA_VE**. Su vocabulario es propio:
 
 | Elemento | En CARRO_DATA_VE |
 |---|---|
-| Decisiones | `D-001` … `D-042` (tres dígitos) |
+| Decisiones | `D-001` … `D-051` (tres dígitos) |
 | Reglas de calidad | `R01` … `R14` |
 | Contrato de datos | `v1`, 57 campos |
 | Versión de reglas | `rules_v2` |
@@ -193,7 +194,8 @@ chequeo que falló y muestra su salida, así que no hay que ir a buscar qué se 
 
 **Fase 1 (documentación) cerrada y verificada** · **Fase 2 (código) en curso**: 15 de 16 piezas
 hechas. La lista pieza a pieza, con su criterio de aceptación, está en **`docs/PENDIENTE.md`**
-(fuente de verdad, D-041); la siguiente es la **pieza 16, la web en `maryendigital.com`**.
+(fuente de verdad, D-041); la siguiente es la **pieza 16, la web en `datos.maryendigital.com`**
+(detalle en **`docs/WEB.md`**).
 
 Lo último medido sobre la fuente real (catálogo de 3.963 vehículos, 30-nov-2026):
 ~1,2% de fichas con error, 27,5% con advertencia (dominada por versión vacía), 61 precios fuera

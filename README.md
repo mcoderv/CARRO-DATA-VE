@@ -11,7 +11,7 @@ Generar un histórico confiable de precios, disponibilidad y calidad de fichas d
 - **Base de Datos Analítica (Silver/Gold):** Cloudflare D1 (métricas diarias, presencia de vehículos y ventas reales)
 - **Publicación:** JSON estáticos (`latest.json`, `history.json`, `health.json`) servidos vía Cloudflare R2 (bucket público `conduce-publico` conectado a `datosve.maryendigital.com`)
 - **Monitoreo:** UptimeRobot (alertas por keyword "fallo" en health.json cada 5 minutos)
-- **Web:** Cloudflare Pages (maryendigital.com) consumiendo los JSON públicos
+- **Web:** Cloudflare Pages en `datos.maryendigital.com` (repo nuevo y dedicado, ver `docs/WEB.md`) consumiendo los JSON públicos
 
 ## Estructura del Proyecto
 ```text
@@ -86,7 +86,7 @@ El catálogo vigente es `rules_v2`: el techo de R03 se ancla a la fecha del snap
 ```cmd
 python scripts\verificar_todo.py
 ```
-Corre los **quince chequeos** del proyecto (configuración, entorno, utilidades, cliente HTTP, fuentes, reglas, evaluador, métricas, presencia, cambios de precio, R2, D1, publicación, **la suite completa de tests** y coherencia de documentos), imprime un resumen y devuelve código de salida `1` si alguno falla, mostrando la salida del que falló. No requiere red ni credenciales.
+Corre los **17 chequeos** del proyecto (los catorce módulos con autoverificación —incluido el orquestador—, el validador del workflow, **la suite completa de tests** y la coherencia de documentos), imprime un resumen y devuelve código de salida `1` si alguno falla, mostrando la salida del que falló. No requiere red ni credenciales.
 
 Desde D-040 el gate incluye las reglas, el evaluador y la suite: antes, una regresión en esas piezas pasaba el control previo al commit y llegaba a producción.
 
@@ -148,8 +148,9 @@ python scripts\verificar_coherencia.py
 Comprueba que los 5 documentos de `docs/` sean coherentes entre sí: referencias cruzadas, IDs de decisión y de regla, versiones, constantes críticas y campos del contrato contra el esquema D1. Devuelve código de salida 1 si hay discrepancias.
 
 ## Producción (GitHub Actions)
-La automatización diaria **ya está montada**: el workflow `.github/workflows/reporte-diario.yml`
-(pieza 15) dispara el orquestador `src/main.py` (pieza 13) todos los días y también a mano:
+La automatización diaria está **configurada** (no verificada a su hora): el workflow
+`.github/workflows/reporte-diario.yml` (pieza 15) está pensado para disparar el orquestador
+`src/main.py` (pieza 13) todos los días y también a mano:
 
 - El job corre `python -m src.main` **desde la raíz del repositorio** (nunca `python src/main.py`: los módulos se importan como `from src import config`).
 - Cron `30 6 * * *` en UTC (06:30 UTC = 02:30 VET; el cron de GitHub Actions se evalúa en UTC, D-007), más `workflow_dispatch` para la reejecución manual.
@@ -157,8 +158,11 @@ La automatización diaria **ya está montada**: el workflow `.github/workflows/r
 - El paso del pipeline **no** lleva `continue-on-error`: si la corrida falla, el job queda rojo y GitHub avisa por email (D-050).
 - El gate lo valida antes de cada commit: `python scripts\verificar_workflow.py` (sin PyYAML ni red).
 
-El diseño completo está en `docs/ARQUITECTURA.md` §12. La **primera corrida real** (la que lance el
-dueño con `workflow_dispatch`) es la primera vez que el pipeline toca la API, R2 y D1 de verdad.
+El diseño completo está en `docs/ARQUITECTURA.md` §12. El pipeline **ya corrió en producción**:
+el 2026-12-11 se publicó el primer reporte (4.265 vehículos) y la serie tiene un punto. Falta un
+segundo día con éxito para que `movimiento` y `cambios_precio` tengan datos. El cron está
+configurado, pero su disparo a las 06:30 UTC aún no se ha observado: la corrida automática del
+2026-12-11 arrancó a las 23:48 UTC.
 
 ## Auditoría y Trazabilidad
 - Cada snapshot crudo en R2 es inmutable y tiene su SHA-256 registrado en la tabla `corridas` de D1.
@@ -173,8 +177,8 @@ https://github.com/mcoderv/CARRO-DATA-VE — privado, rama `main`.
 El estado **vive en `docs/PENDIENTE.md`** (fuente de verdad, D-041): la lista pieza a pieza con
 su criterio de aceptación. Este README no lo repite para que no se quede viejo.
 
-- **15 de 16 piezas hechas** (consultado el 2026-12-10): configuración y entorno, utilidades, cliente HTTP, fuentes, las 14 reglas de calidad, el evaluador, las métricas diarias, la presencia, los cambios de precio, el cliente de R2, el cliente de D1, el módulo de publicación, el orquestador y el workflow de GitHub Actions.
-- **La siguiente es la pieza 16:** la integración en `maryendigital.com` (la web que consume `latest.json`).
+- **15 de 16 piezas hechas** (consultado el 2026-12-12): configuración y entorno, utilidades, cliente HTTP, fuentes, las 14 reglas de calidad, el evaluador, las métricas diarias, la presencia, los cambios de precio, el cliente de R2, el cliente de D1, el módulo de publicación, el orquestador y el workflow de GitHub Actions.
+- **La siguiente es la pieza 16:** la web en `datos.maryendigital.com` (repo nuevo y dedicado; detalle en `docs/WEB.md`), que consume `latest.json`.
 - **Contrato de datos:** v1 ✅ aprobado (57 campos)
 - **Reglas de calidad:** `rules_v2` ✅ aprobadas
 - **Esquema D1:** ✅ implementado (7 tablas; el DDL vive en `src/almacenamiento/d1.py`)
@@ -183,4 +187,4 @@ su criterio de aceptación. Este README no lo repite para que no se quede viejo.
 
 ---
 *Proyecto desarrollado bajo principios de Ingeniería de Datos: Idempotencia, Trazabilidad, Evolución Aditiva y Separación Bronze/Silver/Gold.*
-*Última actualización de este README: 2026-12-10*
+*Última actualización de este README: 2026-12-12*

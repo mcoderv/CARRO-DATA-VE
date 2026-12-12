@@ -21,7 +21,7 @@ dispara cada día a las 02:30 VET y también a mano (`workflow_dispatch`).
 Es el acuerdo entre dos partes que no se hablan entre sí:
 
 - **El pipeline** (Python) escribe estos archivos.
-- **La web** (`maryendigital.com`) los lee con `fetch()`.
+- **La web** (ver `docs/WEB.md`) los lee con `fetch()`.
 
 Si este documento y el código no coinciden, el error está en el código. Si la web y este documento no coinciden, el error está en la web. En ningún caso se "adapta" el contrato sobre la marcha: se versiona.
 
@@ -448,4 +448,4 @@ Checklist para quien implemente el `fetch()`:
 ---
 
 **Fin del documento CONTRATO-DATOS.md**  
-**Próximo paso:** la pieza 15, `.github/workflows/reporte-diario.yml` (el cron que dispara la corrida). El orden completo está en `docs/PENDIENTE.md`.
+**Próximo paso:** la pieza 16, la web en `datos.maryendigital.com` (la web consume `latest.json` y avisa si el reporte tiene más de 48 h). El detalle está en `docs/WEB.md` y el estado completo en `docs/PENDIENTE.md`.

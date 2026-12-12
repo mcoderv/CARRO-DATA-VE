@@ -104,10 +104,10 @@ Construir y operar un pipeline de datos diario que genere un histórico confiabl
 - ✅ `history.json` - Serie histórica compacta (1 fila por día exitoso)
 - ✅ `health.json` - Estado del pipeline para monitoreo
 - ✅ Dominio: `https://datosve.maryendigital.com/publico/`
-- ✅ CORS configurado para `maryendigital.com`
+- ✅ CORS configurado para `maryendigital.com` y `www.maryendigital.com`; el origen de la web nueva (`https://datos.maryendigital.com`) está pendiente de añadir (ver `docs/WEB.md`)
 
 #### Automatización
-- ✅ GitHub Actions - Cron diario 02:30 VET (06:30 UTC)
+- ✅ GitHub Actions - Cron configurado `30 6 * * *` (06:30 UTC = 02:30 VET); su disparo a la hora aún no está observado (ver `docs/ESTADO.md` §5)
 - ✅ Workflow manual (workflow_dispatch) para re-ejecuciones
 - ✅ Idempotencia: re-ejecutar el mismo día reemplaza, nunca duplica
 - ✅ Secrets: R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, CF_ACCOUNT_ID, CF_API_TOKEN, CF_D1_DATABASE_ID
@@ -118,11 +118,11 @@ Construir y operar un pipeline de datos diario que genere un histórico confiabl
 - ✅ GitHub Actions - Notificaciones por email en fallos
 - ✅ Riesgo residual documentado: cron caído silencioso (mitigación futura)
 
-#### Web (maryendigital.com)
-- ✅ Consumo de latest.json para mostrar métricas del día
-- ✅ Consumo de history.json para gráficas de tendencias (futuro)
-- ✅ Banner de "datos desactualizados" si fecha_reporte >48h
-- ✅ Idioma: Español (MVP), bilingüe ES/EN (futuro)
+#### Web (`datos.maryendigital.com`, ver `docs/WEB.md`)
+- **Decidido (D-051):** la web vive en `datos.maryendigital.com`, en un repositorio nuevo y dedicado; consumirá `latest.json` y avisará si el reporte tiene más de 48 h.
+- **Decidido:** español (MVP). El bilingüe ES/EN no está decidido en D-051.
+- ⬜ **Pendiente:** crear el repositorio y el proyecto de Pages, y construir la página (hoy no existe).
+- ⬜ **Pendiente:** gráficas de tendencias desde `history.json` (futuro; no forman parte del criterio de cierre de la pieza 16).
 
 ### 4.2 NO INCLUYE (Por ahora - Roadmap futuro)
 
@@ -206,7 +206,7 @@ Construir y operar un pipeline de datos diario que genere un histórico confiabl
                          │
                          ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│              CLOUDFLARE PAGES (maryendigital.com)                │
+│              CLOUDFLARE PAGES (datos.maryendigital.com)          │
 │              Web estática consume JSON vía fetch()               │
 └─────────────────────────────────────────────────────────────────┘
 
@@ -225,7 +225,7 @@ Construir y operar un pipeline de datos diario que genere un histórico confiabl
 | **Almacenamiento Crudo** | Cloudflare R2 | Snapshots inmutables (Bronze) | 10 GB | <1 GB/año |
 | **Base de Datos** | Cloudflare D1 | Métricas + presencia (Silver/Gold) | 500 MB/DB, 100k writes/día | ~3.700 writes/día |
 | **Publicación** | Cloudflare R2 | JSON estáticos para web | 10 GB | <1 MB |
-| **Web** | Cloudflare Pages | Sitio estático maryendigital.com | Ilimitado | N/A |
+| **Web** | Cloudflare Pages | Sitio estático `datos.maryendigital.com` (repo nuevo, ver `docs/WEB.md`) | Ilimitado | N/A |
 | **Monitoreo** | UptimeRobot | Alertas de fallo | 50 monitores, 5 min | 1 monitor |
 | **Dominio** | Cloudflare DNS | datosve.maryendigital.com | Gratuito | N/A |
 
@@ -328,7 +328,7 @@ Todos los diseños y implementaciones deben cumplir:
 
 **Criterio de éxito:** Todos los documentos aprobados por el usuario y estructura de carpetas validada.
 
-**Estado actual:** Cerrada y verificada por `scripts/verificar_coherencia.py` (55 comprobaciones).
+**Estado actual:** Cerrada y verificada por `scripts/verificar_coherencia.py` (56 comprobaciones).
 
 ---
 
@@ -397,7 +397,7 @@ Todos los diseños y implementaciones deben cumplir:
 ---
 
 ### FASE 4: Integración Web ⏳ (Pendiente)
-**Objetivo:** Conectar maryendigital.com con los JSON publicados.
+**Objetivo:** Conectar la web nueva (`datos.maryendigital.com`) con los JSON publicados. El detalle está en `docs/WEB.md`.
 
 **Entregables:**
 - ⏳ Modificación de index.html para mostrar métricas del día
@@ -409,10 +409,10 @@ Todos los diseños y implementaciones deben cumplir:
 
 **Dependencias:**
 - Fase 3 completada (JSON publicados en producción)
-- CORS configurado en R2 para maryendigital.com
+- CORS del bucket ampliado con `https://datos.maryendigital.com` (ver `docs/WEB.md`)
 
 **Criterio de éxito:**
-- maryendigital.com muestra métricas del último día exitoso
+- `datos.maryendigital.com` muestra métricas del último día exitoso
 - Números formateados correctamente
 - Banner aparece si los datos tienen >48h
 - No hay errores en la consola del navegador
@@ -478,7 +478,7 @@ Todos los diseños y implementaciones deben cumplir:
 | **1. Documentación** | Todos los docs aprobados y estructura validada | Usuario revisa y aprueba cada archivo |
 | **2. Pipeline** | Ejecuta localmente, genera JSON válidos, pruebas pasan | `python -m src.main` sin errores + `python scripts\verificar_todo.py` |
 | **3. Workflow** | Ejecuta en GitHub Actions, idempotencia confirmada | workflow_dispatch manual ×2 el mismo día |
-| **4. Web** | maryendigital.com muestra métricas del día | Navegador + inspección de consola |
+| **4. Web** | `datos.maryendigital.com` muestra métricas del día | Navegador + inspección de consola |
 | **5. Estabilización** | 7 días sin intervención, tasa de éxito ≥98% | Logs de GitHub Actions + UptimeRobot |
 | **6. Análisis** | TBD | TBD |
 
@@ -703,4 +703,4 @@ Todas las decisiones técnicas se documentan en `docs/DECISIONES.md` con:
 ---
 
 **Fin del documento PLAN.md**  
-**Próximo paso:** la pieza 10, `src/almacenamiento/r2.py` (sube el crudo inmutable y publica los tres JSON). El estado completo, pieza a pieza, está en `docs/PENDIENTE.md` (fuente de verdad, D-041).
+**Próximo paso:** la pieza 16, la web en `datos.maryendigital.com` (la web consume `latest.json` y avisa si el reporte tiene más de 48 h). El detalle está en `docs/WEB.md` y el estado completo en `docs/PENDIENTE.md`.
