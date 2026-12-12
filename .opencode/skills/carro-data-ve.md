@@ -248,7 +248,7 @@ orquestador y el workflow de GitHub Actions). El estado vivo está en
 **docs/PENDIENTE.md** (fuente de verdad, D-041). La siguiente es la pieza 16: la web en
 `datos.maryendigital.com` (repo nuevo y dedicado; detalle en `docs/WEB.md`), que consume `latest.json`.
 
-**Lo que depende del dueño:** nada bloquea la construcción. La infraestructura de Cloudflare está
+**Lo que depende del dueño:** la web no puede empezar hasta que el CORS esté ampliado. La infraestructura de Cloudflare del pipeline está
 **creada y verificada** (2026-12-08): los buckets conduce-raw (privado) y conduce-publico
 (público), la base D1 carro-data-ve, el dominio datosve.maryendigital.com (no r2.dev) y los 5
 secrets cargados: R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, CF_ACCOUNT_ID, CF_API_TOKEN,
@@ -256,6 +256,10 @@ CF_D1_DATABASE_ID. El CORS real del bucket público `conduce-publico` está medi
 `https://maryendigital.com` y `https://www.maryendigital.com`, solo `GET` y `HEAD`. El origen de
 la web nueva (`https://datos.maryendigital.com`) todavía no está en ese CORS: es un cambio
 pendiente de código + infraestructura, documentado en `docs/WEB.md`.
+
+Además, el dueño tiene que crear el repositorio nuevo de la web (`mcoderv/CARRO-DATA-WEB`,
+público), el proyecto de Cloudflare Pages y el CNAME `datos` que apunta a él (D-051). Las tres
+acciones pendientes están en `docs/PENDIENTE.md` §4.
 
 ---
 

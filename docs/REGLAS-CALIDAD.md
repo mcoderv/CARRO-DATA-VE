@@ -427,4 +427,4 @@ Impacto:       Cuántos vehículos activa hoy (aprox.)
 ---
 
 **Fin del documento REGLAS-CALIDAD.md**  
-**Próximo paso:** la pieza 10, `src/almacenamiento/r2.py` (sube el crudo inmutable y publica los tres JSON). El orden completo está en `docs/PENDIENTE.md`.
+**Próximo paso:** la pieza 16, la web en `datos.maryendigital.com` (la web consume `latest.json` y avisa si el reporte tiene más de 48 h). El detalle está en `docs/WEB.md` y el estado completo en `docs/PENDIENTE.md`.

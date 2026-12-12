@@ -61,7 +61,7 @@ confiable para tendencias y contenido de mercado.
 | 11 | `src/almacenamiento/d1.py` | HECHO — REST D1, lotes de 200, reintentos; el DDL de las 7 tablas vive aqui (D-047) |
 | 12 | `src/publicacion/reporte.py` | HECHO — arma los 3 JSON del contrato v1 (57 campos) y comprueba sus invariantes; es puro (D-048) |
 | 13 | `src/main.py` | HECHO — orquestador idempotente de 14 pasos: sube los crudos con su SHA-256, borra y reescribe las 4 tablas del día en D1, actualiza las 2 acumulativas y publica los 3 JSON; `health.json` se escribe siempre (D-049) |
-| 14 | `tests/` | EN CURSO — 295 tests en 14 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion, cambios de precio, R2, D1, publicacion, idempotencia, integracion y workflow), sin red y sin credenciales; la suite corre dentro del gate |
+| 14 | `tests/` | HECHO — 295 tests en 14 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion, cambios de precio, R2, D1, publicacion, idempotencia, integracion y workflow), sin red y sin credenciales; la suite corre dentro del gate |
 | 15 | `.github/workflows/reporte-diario.yml` | HECHO — cron `30 6 * * *` (UTC = 02:30 VET) + `workflow_dispatch`, corre `python -m src.main` desde la raiz y sin `continue-on-error` (D-050) |
 | 16 | Integracion web en `datos.maryendigital.com` | PENDIENTE — la web consume `latest.json` y avisa si tiene mas de 48 h. Detalle en `docs/WEB.md` | **es la siguiente** |
 
@@ -111,6 +111,10 @@ raiz del repositorio. `python src\main.py` nunca va a funcionar: los modulos se 
 el archivo: lo que exporte la consola no se pisa. Variables del pipeline: `R2_ACCESS_KEY_ID`,
 `R2_SECRET_ACCESS_KEY`, `CF_ACCOUNT_ID`, `CF_API_TOKEN` y `CF_D1_DATABASE_ID`. Para `wrangler` hacen
 falta ademas `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` (los dos nombres que lee la CLI).
+
+**Entorno del dueno:** el CMD de siempre esta ocupado por un scheduler 24/7: no lo cierres ni lo
+reutilices, abre una ventana CMD nueva (el venv ya esta activo en todas). Para medir el alto real de
+un HTML en modo impresion, al generar un PDF, el dueno tiene la herramienta `m5.cjs`.
 
 Sincronizacion con el remoto: `git pull`. Si el merge se aborta por cambios locales,
 `git reset --hard origin/main`.
@@ -267,18 +271,26 @@ que se procese primero en mi pc local y luego yo lo suba a github"*. Aplica a to
 
 ## 10 · Primeras tres acciones para quien siga
 
-1. **Pedir la orden "haz codigo"** para la pieza 10 (`src/almacenamiento/r2.py`), que es la
-   siguiente: el estado completo esta en `docs/PENDIENTE.md`. Sube el crudo inmutable a R2
-   (bucket privado `conduce-raw`), calcula su SHA-256 y publica los tres JSON en el bucket
-   publico. Ojo: `src/metricas/diarias.py`, `src/metricas/presencia.py` y
-   `src/metricas/cambios_precio.py` ya dan los tres bloques de metricas: no duplicar. Las
-   piezas 7, 8 y 9 ya estan hechas y commiteadas.
+1. **Pedir la orden "haz codigo"** para la pieza 16: la web. La web NO va en este repositorio,
+   va en uno nuevo y dedicado (`mcoderv/CARRO-DATA-WEB`, publico) y se publica en
+   `datos.maryendigital.com`; el detalle completo esta en `docs/WEB.md` y la decision en D-051.
+   Criterio de cierre: la web carga `latest.json` sin error de CORS, muestra los bloques
+   `mercado`, `modelos` y `calidad` con los numeros del dia, y avisa visiblemente cuando
+   `meta.fecha_reporte` tiene mas de 48 h. Antes de escribirla, el dueno tiene que ampliar el
+   CORS del bucket `conduce-publico` con `https://datos.maryendigital.com` (sin ese origen el
+   navegador bloquea el `fetch()` y la pagina sale vacia sin error visible), crear el repositorio
+   y el proyecto de Pages, y apuntar el CNAME `datos`. Las piezas 7 a 15 ya estan hechas y
+   commiteadas; este repositorio queda como pipeline.
 2. **Medir antes de afirmar.** La linea base de R01...R14 esta en `docs/REGLAS-CALIDAD.md` (medida
    el 30-nov-2026) y hay deriva medida (03-dic-2026). Si una cifra no sale de un comando, no se escribe.
-3. **Lo que depende del dueno: nada bloquea la construccion.** La infraestructura de Cloudflare
-   esta **creada y verificada** (2026-12-08): buckets `conduce-raw` (privado) y `conduce-publico`
-   (publico, con CORS), base D1 `carro-data-ve`, dominio `datosve.maryendigital.com` (no `r2.dev`)
-   y los 5 secrets cargados en GitHub: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
-   `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID`.
+3. **Lo que depende del dueno: la web no puede empezar hasta que el CORS este ampliado.** La
+   infraestructura de Cloudflare del pipeline esta **creada y verificada** (2026-12-08): buckets
+   `conduce-raw` (privado) y `conduce-publico` (publico, con CORS), base D1 `carro-data-ve`,
+   dominio `datosve.maryendigital.com` (no `r2.dev`) y los 5 secrets cargados en GitHub:
+   `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CF_ACCOUNT_ID`, `CF_API_TOKEN`,
+   `CF_D1_DATABASE_ID`. Desde D-051 hay **tres** acciones del dueno pendientes (las tres en
+   `docs/PENDIENTE.md` §4): crear el repositorio de la web y el proyecto de Pages, apuntar el
+   CNAME `datos`, y ampliar el CORS del bucket publico con `https://datos.maryendigital.com`
+   (el `ORIGENES_CORS` de `src/config.py` espera la orden "haz codigo").
 4. **El commit actual no se escribe en ningun documento**: envejece solo, y el unico HEAD que habia
    quedo desfasado en el mismo commit que lo actualizo. Se lee con `git log --oneline -1`.
