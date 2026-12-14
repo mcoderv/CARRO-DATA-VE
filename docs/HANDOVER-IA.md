@@ -7,7 +7,7 @@
 > Se actualiza al cerrar cada sesion. Si el repositorio y este documento se contradicen, gana
 > `docs/DECISIONES.md`; si los tres se contradicen, pregunta antes de actuar.
 
-Ultima actualizacion: **2026-12-12**. Piezas terminadas: **15 de 16**.
+Ultima actualizacion: **2026-12-15**. Piezas terminadas: **15 de 16**.
 
 > El estado completo, pieza a pieza, esta en `docs/PENDIENTE.md` (fuente de verdad, D-041).
 > Este documento lo resume; no lo repita aqui, o las cifras envejecen solas.
@@ -23,7 +23,7 @@ confiable para tendencias y contenido de mercado.
 - **NO es un bot de trading.** No lo era el proyecto del dueno en otro repositorio.
 - **NO es el repositorio `toyota_pruebas` (DATA_VEH).** Ahi el vocabulario es otro: decisiones
   `D-01...D-23` (dos digitos), trampas `T-API-*`, `P-*`, `DP-*`, y un estandar de puntuacion
-  "oraculo" con DuckDB. **Mezclar ambos ya paso una vez.** Aqui las decisiones son `D-001...D-051`
+  "oraculo" con DuckDB. **Mezclar ambos ya paso una vez.** Aqui las decisiones son `D-001...D-053`
   (tres digitos), las reglas son `R01...R14` y el contrato v1 tiene 57 campos.
 - **Las trampas de `docs/TRAMPAS-DE-DATOS.md` estan medidas por nosotros sobre esta fuente.** Si
   no lo mediste con un comando sobre esta fuente, no lo afirmes.
@@ -57,13 +57,17 @@ confiable para tendencias y contenido de mercado.
 | 7 | `src/metricas/diarias.py` | HECHO — total, sin/con errores, con advertencias, dos medianas y desglose por regla |
 | 8 | `src/metricas/presencia.py` | HECHO — nuevos, desaparecidos (vendidos vs retirados), desglose Corolla/4Runner (D-035) |
 | 9 | `src/metricas/cambios_precio.py` | HECHO — bajadas y subidas frente al ultimo precio (D-020) |
-| 10 | `src/almacenamiento/r2.py` | HECHO — crudo inmutable + SHA-256, publica los 3 JSON (D-045, D-046) |
+| 10 | `src/almacenamiento/r2.py` | HECHO — crudo inmutable + SHA-256 con clave por corrida `raw/<origen>/<fecha>/<id_corrida>.json`, `id_corrida` obligatorio (D-045, D-046, D-052); publica los 3 JSON |
 | 11 | `src/almacenamiento/d1.py` | HECHO — REST D1, lotes de 200, reintentos; el DDL de las 7 tablas vive aqui (D-047) |
 | 12 | `src/publicacion/reporte.py` | HECHO — arma los 3 JSON del contrato v1 (57 campos) y comprueba sus invariantes; es puro (D-048) |
-| 13 | `src/main.py` | HECHO — orquestador idempotente de 14 pasos: sube los crudos con su SHA-256, borra y reescribe las 4 tablas del día en D1, actualiza las 2 acumulativas y publica los 3 JSON; `health.json` se escribe siempre (D-049) |
-| 14 | `tests/` | HECHO — 295 tests en 14 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion, cambios de precio, R2, D1, publicacion, idempotencia, integracion y workflow), sin red y sin credenciales; la suite corre dentro del gate |
+| 13 | `src/main.py` | HECHO — orquestador idempotente de 14 pasos: sube los crudos con su SHA-256, borra y reescribe las 4 tablas del día en D1, actualiza las 2 acumulativas y publica los 3 JSON; `health.json` se escribe siempre (D-049); los crudos van con clave por corrida (D-052) |
+| 14 | `tests/` | HECHO — 298 tests en 14 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion, cambios de precio, R2, D1, publicacion, idempotencia, integracion y workflow), sin red y sin credenciales; la suite corre dentro del gate |
 | 15 | `.github/workflows/reporte-diario.yml` | HECHO — cron `30 6 * * *` (UTC = 02:30 VET) + `workflow_dispatch`, corre `python -m src.main` desde la raiz y sin `continue-on-error` (D-050) |
 | 16 | Integracion web en `datos.maryendigital.com` | PENDIENTE — la web consume `latest.json` y avisa si tiene mas de 48 h. Detalle en `docs/WEB.md` | **es la siguiente** |
+
+> **D-052 está commiteado y D-053 está decidida, pendiente de implementar.** Aún no se ha hecho
+> ninguna corrida real con D-052/D-053. El criterio de aceptación de D-053 está en
+> `docs/PENDIENTE.md` §1.1.
 
 La pieza 16 tiene documento propio: **`docs/WEB.md`** (dónde vive la web, de dónde salen los
 datos y el CORS pendiente de ampliar).
@@ -214,7 +218,12 @@ y la suite completa de tests · D-041 el estado del proyecto vive solo en
 D-043 el bloque `cambios_precio` cuenta comparando precios · D-044 el precio anterior se
 busca por el id en texto y por el id del catalogo · D-051 la web va en un repo nuevo y dedicado,
 en `datos.maryendigital.com`, sin tocar el Worker `maryendigital`; el detalle esta en
-`docs/WEB.md`.
+`docs/WEB.md` · D-052 el crudo del bucket privado lleva una clave por corrida
+(`raw/<origen>/<fecha>/<id_corrida>.json`), `id_corrida` obligatorio en `subir_crudo`; los crudos
+con clave plana no se borran ni se migran · D-053 la base de comparación es el reporte publicado
+del día de referencia (report-to-report), leída del crudo en R2 por la cadena
+`reporte_diario.id_corrida` -> `corridas.clave_r2_catalogo`; si no se lee, la corrida falla; el
+mecanismo de D-049 queda obsoleto (**pendiente de implementar**).
 
 Pendientes: P-001 reglas propias del feed de ventas · P-002 mitigacion del cron caido en silencio ·
 P-004 que hacer con los dias fallidos al reprocesar · P-005 validacion efectiva de imagenes.
@@ -271,7 +280,8 @@ que se procese primero en mi pc local y luego yo lo suba a github"*. Aplica a to
 
 ## 10 · Primeras tres acciones para quien siga
 
-1. **Pedir la orden "haz codigo"** para la pieza 16: la web. La web NO va en este repositorio,
+1. **Pedir la orden "haz codigo" para implementar D-053** (base de comparación report-to-report;
+   criterio de aceptación en `docs/PENDIENTE.md` §1.1). **Después, la pieza 16: la web.** La web NO va en este repositorio,
    va en uno nuevo y dedicado (`mcoderv/CARRO-DATA-WEB`, publico) y se publica en
    `datos.maryendigital.com`; el detalle completo esta en `docs/WEB.md` y la decision en D-051.
    Criterio de cierre: la web carga `latest.json` sin error de CORS, muestra los bloques

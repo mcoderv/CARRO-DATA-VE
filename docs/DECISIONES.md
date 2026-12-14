@@ -116,6 +116,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-050 | El cron del workflow va en UTC (`30 6 * * *`) y el paso del pipeline no lleva `continue-on-error` | 2026-12-10 | `.github/workflows/reporte-diario.yml` |
 | D-051 | La web va en un repo nuevo y dedicado (`mcoderv/CARRO-DATA-WEB`), en `datos.maryendigital.com`, sin tocar el Worker `maryendigital`; el CORS se amplía | 2026-12-12 | `docs/WEB.md`, `PLAN.md`, `ARQUITECTURA.md`, `CONTRATO-DATOS.md`, `README.md`, `AGENTS.md`, `HANDOVER-IA.md`, `PENDIENTE.md`, skill |
 | D-052 | El crudo del bucket privado lleva una clave por corrida: `raw/<origen>/<fecha>/<corrida>.json` | 2026-12-14 | `src/almacenamiento/r2.py`, `src/main.py`, `tests/test_almacenamiento_r2.py`, `docs/ARQUITECTURA.md` |
+| D-053 | La base de comparación es el reporte publicado del día de referencia (report-to-report) | 2026-12-15 | `src/main.py`, `src/almacenamiento/d1.py`, `src/almacenamiento/r2.py`, `docs/ARQUITECTURA.md`, `docs/PENDIENTE.md` |
 
 ---
 
@@ -1016,6 +1017,57 @@ el nuevo. La clave publica no cambia: el bucket publico sigue admitiendo solo lo
 
 ---
 
+### D-053: La base de comparación es el reporte publicado del día de referencia (report-to-report)
+**Fecha:** 2026-12-15
+**Contexto:** La comparación de presencia y de precios se alimentaba de la unión de todas las
+corridas del día (`vehiculos_vistos` y el último precio conocido), no del reporte publicado.
+Medido: el 2026-12-12 publicó "1 nuevo / 57 desaparecidos" (56 retirados + 1 vendido) porque la
+base incluía ids vistos en corridas que no se publicaron; recalculado sobre el reporte publicado
+del 11 (4.295 -> 4.279), el movimiento real es 1 nuevo / 17 desaparecidos. Los 24 cambios de
+precio del 11 (21 bajadas + 3 subidas) fueron intra-día (tres corridas el mismo día) y no deben
+aparecer en la serie. El contrato v1 ya declara la semántica correcta: desaparecidos son los que
+"estaban ayer y hoy no" (§3.3) y `fecha_comparacion` es el último día exitoso (§3.1); el código se
+había desviado de ella.
+**Opciones:**
+1. Mantener la unión de corridas como base y documentar la semántica como "última vista".
+2. Base = el catálogo crudo del reporte publicado del día de referencia, leído de R2 por la cadena
+   `reporte_diario.id_corrida` -> `corridas.clave_r2_catalogo`.
+3. Tabla nueva en D1 con el detalle del catálogo publicado por día.
+**Decisión:** Opción 2.
+**Justificación:** La serie publica reportes, no corridas: la comparación debe ser entre dos
+reportes publicados consecutivos para que el movimiento sea determinista y auditable desde los
+crudos (D-052 garantizó una clave por corrida). La opción 1 hace depender las cifras de cuántas
+veces corrió el pipeline. La opción 3 duplica almacenamiento que ya existe en R2 y revive el
+detalle diario completo que D-019 descartó; D-019 no se revierte. No exige v2 del contrato: los
+campos no cambian de nombre ni de tipo, y el código queda alineado con la semántica que v1 ya
+declara.
+**Consecuencias:**
+- El crudo base se lee del bucket privado `conduce-raw` con GET firmado (clave plana o por
+  corrida, D-052). Si no se puede leer, la corrida FALLA: `health.json` = "fallo" y no se publica
+  `latest.json`; no se publica nada con cifras inventadas.
+- Día 1 sin día previo: `movimiento` null y cambios 0, sin fallo (contrato §3.3 y §9).
+- `vehiculos_vistos` se conserva como historia; deja de alimentar la comparación.
+- El mecanismo de D-049 (`SQL_PRECIOS_PREVIOS_HOY`) queda obsoleto: la base report-to-report es
+  determinista.
+- Se añade `id_corrida_base TEXT NULL` a `reporte_diario` (18 -> 19 columnas) con migración
+  idempotente: `CREATE TABLE IF NOT EXISTS` no añade columnas; se detecta con
+  `SELECT name FROM pragma_table_info('reporte_diario')` y se hace `ALTER TABLE` solo si falta,
+  con fallback try/except "duplicate column name". La aplica el pipeline; la primera vez puede
+  aplicarla el dueño a mano con `wrangler d1 execute ... --skip-confirmation`.
+- `presencia.py` y `cambios_precio.py` siguen puros: reciben el catálogo/precios base como entrada.
+- Invariante aditivo a documentar: `total_ayer + nuevos - desaparecidos = total_hoy`.
+- El cambio de precio mide entre dos reportes publicados consecutivos: el movimiento intra-día no
+  aparece en la serie (es lo correcto, no un bug).
+- Corrección asumida: al reejecutar el 2026-12-12 el movimiento pasa de 1/57 a 1/17 y la fila del
+  11 en `history.json` pasa de 21/3 a 0/0. Reejecutar días pasados exige un modo de reproceso
+  desde crudos que aún no existe (P-004, abierta). Tras la primera corrida real con D-053 hace
+  falta una segunda pasada de cifras en `README.md`, `docs/ESTADO.md` y `docs/WEB.md`.
+**Versión afectada:** `src/main.py`, `src/almacenamiento/d1.py`, `src/almacenamiento/r2.py`,
+`src/metricas/presencia.py`, `src/metricas/cambios_precio.py`, `tests/`,
+`docs/ARQUITECTURA.md` §6 y §8.3, `docs/PENDIENTE.md`, `docs/HANDOVER-IA.md`
+
+---
+
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
 
 Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sección 5 cuando se decidan.
@@ -1059,8 +1111,9 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.12 | 2026-12-10 | Añadidas D-043 (el bloque `cambios_precio` cuenta comparando precios) y D-044 (el precio anterior se busca por id en texto y por el id del catalogo). Pieza 9 cerrada: el gate pasa a 12 chequeos y la suite a 168 tests | MCode |
 | 1.9 | 2026-12-09 | Añadida D-039 (`ORIGENES_CORS` refleja el CORS real del bucket, medida con `wrangler`). Cierra P-007 | MCode |
 | 1.19 | 2026-12-14 | Añadida D-052 (el crudo del bucket privado lleva una clave por corrida: `raw/<origen>/<fecha>/<corrida>.json`). Tres tests nuevos en `tests/test_almacenamiento_r2.py` | MCode |
+| 1.20 | 2026-12-15 | Añadida D-053 (la base de comparación es el reporte publicado del día de referencia: report-to-report). Decidida, pendiente de implementar; el mecanismo de precios previos de D-049 queda obsoleto | Qwen3.7 |
 
 ---
 
 **Fin del documento DECISIONES.md**  
-**Próximo paso:** la pieza 16, la web en `datos.maryendigital.com` (la web consume `latest.json` y avisa si el reporte tiene más de 48 h). El detalle está en `docs/WEB.md` y el estado completo en `docs/PENDIENTE.md`.
+**Próximo paso:** implementar D-053 (base de comparación report-to-report) antes de la pieza 16. Después, la web en `datos.maryendigital.com` (consume `latest.json` y avisa si el reporte tiene más de 48 h; detalle en `docs/WEB.md`). El estado completo está en `docs/PENDIENTE.md`.
