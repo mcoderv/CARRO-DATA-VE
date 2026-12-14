@@ -159,10 +159,11 @@ La automatización diaria está **configurada** (no verificada a su hora): el wo
 - El gate lo valida antes de cada commit: `python scripts\verificar_workflow.py` (sin PyYAML ni red).
 
 El diseño completo está en `docs/ARQUITECTURA.md` §12. El pipeline **ya corrió en producción**:
-el 2026-12-11 se publicó el primer reporte (4.265 vehículos) y la serie tiene un punto. Falta un
-segundo día con éxito para que `movimiento` y `cambios_precio` tengan datos. El cron está
-configurado, pero su disparo a las 06:30 UTC aún no se ha observado: la corrida automática del
-2026-12-11 arrancó a las 23:48 UTC.
+el 2026-12-11 se publicó el primer reporte (4.295 vehículos, corrida `deabc27a` a las 23:48 UTC) y
+la serie tiene dos puntos (2026-12-11 y 2026-12-12). El 2026-12-12 hay reporte (4.279 vehículos,
+corrida `1abba5bd` a las 15:53 UTC, manual: el cron a las 06:30 UTC **no disparó**). Con dos días
+exitosos, `movimiento` y `cambios_precio` ya tienen datos (2026-12-12: nuevos 1, desaparecidos 57,
+vendidos 1, retirados 56; cambios 0/0).
 
 ## Auditoría y Trazabilidad
 - Cada snapshot crudo en R2 es inmutable y tiene su SHA-256 registrado en la tabla `corridas` de D1.

@@ -71,8 +71,8 @@ Cuatro reglas gobiernan todo el diseño. Si una implementación las contradice, 
 ┌────────────────────────────┐  ┌────────────────────┐  ┌────────────────────┐
 │  BRONZE · R2 privado       │  │  SILVER/GOLD · D1  │  │  PUBLICACIÓN · R2  │
 │  conduce-raw               │  │  7 tablas SQL      │  │  conduce-publico   │
-│  raw/catalogo/AAAA-MM-DD   │  │  presencia + ventas│  │  publico/*.json    │
-│  raw/ventas/AAAA-MM-DD     │  │  reglas + calidad  │  │  (3 archivos)      │
+│  raw/catalogo/<fecha>/<id>  │  │  presencia + ventas│  │  publico/*.json    │
+│  raw/ventas/<fecha>/<id>    │  │  reglas + calidad  │  │  (3 archivos)      │
 │  (inmutable, diario)       │  │  (agregados/día)   │  │  (dominio web)     │
 └────────────────────────────┘  └────────────────────┘  └────────────────────┘
                                       │                                       
@@ -205,7 +205,7 @@ Cada paso indica qué se escribe y en qué almacén. La corrida **nunca** public
 | 1 | `main` | Calcula `fecha_reporte` en hora VET y abre la corrida | `id_corrida` | `D1.corridas` (estado=iniciando) |
 | 2 | `main` | Extrae catálogo | `list[dict]` en memoria | — |
 | 3 | `main` | Extrae precios de cierre | `list[dict]` en memoria | — |
-| 4 | `almacenamiento/r2` | Sube ambos crudos **verbatim** con su clave de fecha | `raw/catalogo/AAAA-MM-DD.json`, `raw/ventas/AAAA-MM-DD.json` | `R2 conduce-raw` |
+| 4 | `almacenamiento/r2` | Sube ambos crudos **verbatim** con su clave de corrida (D-052) | `raw/catalogo/AAAA-MM-DD/<id_corrida>.json`, `raw/ventas/AAAA-MM-DD/<id_corrida>.json` | `R2 conduce-raw` |
 | 5 | `almacenamiento/r2` | Calcula y guarda SHA-256 de cada crudo | 2 hashes | `D1.corridas` |
 | 6 | `calidad/evaluador` | Evalúa cada vehículo contra `rules_v2` | Veredicto por vehículo | — |
 | 7 | `metricas/diarias` | Agrega total, binario y medianas | Agregados del día | — |
@@ -283,12 +283,14 @@ DESPUÉS:
 
 | Clave | Contenido | Inmutable |
 |---|---|---|
-| `raw/catalogo/AAAA-MM-DD.json` | Respuesta verbatim de `/landing/catalog` | Sí |
-| `raw/ventas/AAAA-MM-DD.json` | Respuesta verbatim de `/landing/sale-prices` | Sí |
+| `raw/catalogo/AAAA-MM-DD/<id_corrida>.json` | Respuesta verbatim de `/landing/catalog` | Sí |
+| `raw/ventas/AAAA-MM-DD/<id_corrida>.json` | Respuesta verbatim de `/landing/sale-prices` | Sí |
 
 **Convenciones:**
 - La fecha de la clave es la **fecha de reporte en VET**, no la fecha de descarga.
-- Si la corrida se reejecuta el mismo día, el archivo se **sobrescribe con contenido idéntico** (misma fuente, misma fecha). Si el contenido difiere, cambia el SHA-256 y queda registrado en `corridas`: eso es una señal de que la fuente cambió, no un error.
+- La clave es **una por corrida** (D-052): `<id_corrida>` es el identificador de la corrida, de modo que el crudo es realmente inmutable. Una reejecución del mismo día **no sobrescribe** nada: escribe una clave nueva con su propio SHA-256, y ambos crudos conviven en `corridas`.
+- El crudo de un día se localiza por el puntero `reporte_diario.id_corrida` → `corridas.clave_r2_catalogo`; no se deduce de la fecha.
+- Los crudos anteriores a D-052 (clave plana `raw/<origen>/<fecha>.json`) se conservan tal cual, sin borrar ni migrar.
 - El manifiesto de auditoría que tu extractor original escribía en `_MANIFEST.json` se materializa aquí en las columnas `sha256_catalogo` y `sha256_ventas` de la tabla `corridas`, con la fecha de captura.
 
 ### 8.2 Cloudflare R2 — bucket público `conduce-publico`

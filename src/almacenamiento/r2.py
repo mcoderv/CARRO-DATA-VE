@@ -183,14 +183,23 @@ def serializar_json(datos: Any) -> bytes:
     ).encode("utf-8")
 
 
-def clave_crudo(origen: str, fecha: date) -> str:
-    """Clave del crudo inmutable: `raw/<origen>/<AAAA-MM-DD>.json` (R1)."""
+def clave_crudo(origen: str, fecha: date, id_corrida: str) -> str:
+    """Clave del crudo inmutable: `raw/<origen>/<AAAA-MM-DD>/<corrida>.json` (R1, D-052).
+
+    El id de corrida va en la clave para que dos corridas del mismo dia no se
+    pisen: el crudo de cada corrida es un objeto distinto e inmutable (D-052).
+    """
     if origen not in ORIGENES_CRUDO:
         raise ErrorClave(
             "origen invalido: " + repr(origen) + "; validos: "
             + ", ".join(ORIGENES_CRUDO)
         )
-    return config.R2_PREFIJO_CRUDO + origen + "/" + fecha.isoformat() + ".json"
+    if not str(id_corrida).strip():
+        raise ErrorClave("el id de corrida no puede ir vacio")
+    return (
+        config.R2_PREFIJO_CRUDO + origen + "/" + fecha.isoformat()
+        + "/" + str(id_corrida).strip() + ".json"
+    )
 
 
 def clave_publica(nombre: str) -> str:
@@ -535,9 +544,16 @@ class ClienteR2:
         origen: str,
         fecha: date,
         contenido: bytes,
+        id_corrida: str,
     ) -> ResultadoSubida:
-        """Sube un crudo inmutable al bucket privado (R1)."""
-        return self.subir_bytes(clave_crudo(origen, fecha), contenido, TIPO_CONTENIDO_JSON)
+        """Sube un crudo inmutable al bucket privado (R1).
+
+        La clave lleva el id de corrida (D-052): una clave por corrida, para que
+        dos corridas del mismo dia no se sobrescriban.
+        """
+        return self.subir_bytes(
+            clave_crudo(origen, fecha, id_corrida), contenido, TIPO_CONTENIDO_JSON
+        )
 
     def publicar(self, nombre: str, datos: Any) -> ResultadoSubida:
         """Serializa y publica uno de los tres JSON publicos (R2, R6)."""
@@ -629,16 +645,23 @@ def _autoverificar() -> List[str]:
     problemas: List[str] = []
 
     # a) Clave del crudo del catalogo.
-    if clave_crudo("catalogo", date(2026, 12, 10)) != "raw/catalogo/2026-12-10.json":
-        problemas.append("clave_crudo('catalogo') no da raw/catalogo/2026-12-10.json")
-    if clave_crudo("ventas", date(2026, 12, 10)) != "raw/ventas/2026-12-10.json":
-        problemas.append("clave_crudo('ventas') no da raw/ventas/2026-12-10.json")
+    id_corrida_test = "test-corrida-123"
+    if clave_crudo("catalogo", date(2026, 12, 10), id_corrida_test) != "raw/catalogo/2026-12-10/test-corrida-123.json":
+        problemas.append("clave_crudo('catalogo') no da raw/catalogo/2026-12-10/test-corrida-123.json")
+    if clave_crudo("ventas", date(2026, 12, 10), id_corrida_test) != "raw/ventas/2026-12-10/test-corrida-123.json":
+        problemas.append("clave_crudo('ventas') no da raw/ventas/2026-12-10/test-corrida-123.json")
     try:
-        clave_crudo("otra_cosa", date(2026, 12, 10))
+        clave_crudo("otra_cosa", date(2026, 12, 10), id_corrida_test)
     except ValueError:
         pass
     else:
         problemas.append("clave_crudo acepta un origen invalido")
+    try:
+        clave_crudo("catalogo", date(2026, 12, 10), "  ")
+    except ErrorClave:
+        pass
+    else:
+        problemas.append("clave_crudo con id de corrida vacio deberia fallar")
 
     # b) Clave publica.
     for nombre in ORDEN_PUBLICACION:
@@ -747,12 +770,12 @@ def _autoverificar() -> List[str]:
         transportador=transporte_falso,
     )
     contenido = b'{"data":[]}'
-    resultado = cliente.subir_crudo("catalogo", date(2026, 12, 10), contenido)
+    resultado = cliente.subir_crudo("catalogo", date(2026, 12, 10), contenido, "test-corrida-123")
     if capturado.get("metodo") != "PUT":
         problemas.append("subir_crudo no usa el metodo PUT")
     esperado_url = (
         "https://cuenta-de-prueba.r2.cloudflarestorage.com/"
-        "conduce-raw/raw/catalogo/2026-12-10.json"
+        "conduce-raw/raw/catalogo/2026-12-10/test-corrida-123.json"
     )
     if capturado.get("url") != esperado_url:
         problemas.append("subir_crudo no usa la URL estilo ruta esperada")
@@ -792,7 +815,7 @@ def _autoverificar() -> List[str]:
         transportador=transporte_403,
     )
     try:
-        cliente_403.subir_crudo("catalogo", date(2026, 12, 10), b"x")
+        cliente_403.subir_crudo("catalogo", date(2026, 12, 10), b"x", "test-corrida-123")
     except ErrorHTTP:
         pass
     else:

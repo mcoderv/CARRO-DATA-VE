@@ -115,6 +115,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-049 | Cada tabla diaria se borra con su propia columna de fecha, y el precio de referencia de un cambio es el de antes de la corrida | 2026-12-10 | `src/main.py` |
 | D-050 | El cron del workflow va en UTC (`30 6 * * *`) y el paso del pipeline no lleva `continue-on-error` | 2026-12-10 | `.github/workflows/reporte-diario.yml` |
 | D-051 | La web va en un repo nuevo y dedicado (`mcoderv/CARRO-DATA-WEB`), en `datos.maryendigital.com`, sin tocar el Worker `maryendigital`; el CORS se amplía | 2026-12-12 | `docs/WEB.md`, `PLAN.md`, `ARQUITECTURA.md`, `CONTRATO-DATOS.md`, `README.md`, `AGENTS.md`, `HANDOVER-IA.md`, `PENDIENTE.md`, skill |
+| D-052 | El crudo del bucket privado lleva una clave por corrida: `raw/<origen>/<fecha>/<corrida>.json` | 2026-12-14 | `src/almacenamiento/r2.py`, `src/main.py`, `tests/test_almacenamiento_r2.py`, `docs/ARQUITECTURA.md` |
 
 ---
 
@@ -978,6 +979,43 @@ cuando el reporte tiene más de 48 h.
 `.opencode/skills/carro-data-ve.md`; `src/config.py` (`ORIGENES_CORS`, pendiente de la orden del
 owner) y el CORS del bucket `conduce-publico` (infraestructura).
 
+### D-052: El crudo del bucket privado lleva una clave por corrida
+**Fecha:** 2026-12-14  
+**Contexto:** La clave del crudo era `raw/<origen>/<fecha>.json`, es decir, solo por fecha. Cuando
+un mismo dia corre mas de una vez, la segunda corrida **sobrescribe** el crudo de la primera.
+Medido: el 2026-12-11 tuvo tres corridas (12:41 local, 12:50 manual de Actions y 23:48
+programada) y las tres escribieron en `raw/catalogo/2026-12-11.json` con tres SHA-256 distintos;
+en el bucket solo queda el ultimo. Dos de los tres SHA-256 registrados en la tabla `corridas` no
+corresponden a ningun objeto que exista, y el crudo de las dos primeras corridas se perdio para
+siempre. Eso rompe la trazabilidad que promete el README ("cada snapshot crudo en R2 es inmutable y
+tiene su SHA-256 registrado en la tabla `corridas`") y deja a un auditor sin poder reconstruir lo
+que se midio en una corrida concreta.  
+**Opciones:**  
+1. Mantener la clave por fecha y aceptar que la ultima corrida del dia gane  
+2. Meter el id de corrida en la clave: `raw/<origen>/<fecha>/<corrida>.json`  
+3. Conservar la clave por fecha y guardar las versiones anteriores con un sufijo, mirando antes si
+el objeto ya existe  
+**Decision:** Opcion 2.  
+**Justificacion:** El crudo es la capa Bronze: su valor es poder reprocesar el historico desde el
+crudo y poder auditar que se publico. Con la clave por fecha, dos corridas del mismo dia se pisan y
+el registro de hashes deja de corresponder a lo que hay en el bucket. Con el id de corrida en la
+clave, cada corrida tiene su crudo inmutable y "el crudo de un dia" sigue siendo un unico
+objeto: el de la corrida que lo publico, que se resuelve con la cadena de punteros que ya existe
+(`reporte_diario.id_corrida` -> `corridas.clave_r2_catalogo`). La opcion 3 exige una peticion HEAD
+por corrida para saber si el objeto existe: mas complejidad para el mismo resultado. Ademas el
+argumento `id_corrida` es obligatorio y sin valor por defecto: si un llamador se olvida de
+pasarlo y el valor por defecto devolviera la clave plana, volveria el defecto de origen.  
+**Consecuencias:** Cada corrida escribe su crudo en su propia clave, y los SHA-256 de la tabla
+`corridas` corresponden siempre a un objeto que existe. Los crudos ya publicados con la clave
+plana (`raw/<origen>/<fecha>.json`) no se borran ni se migran: se siguen leyendo por su clave
+exacta, y por eso la base del dia de referencia se puede pedir tanto en el formato viejo como en
+el nuevo. La clave publica no cambia: el bucket publico sigue admitiendo solo los tres JSON
+(D-046). La correccion de la base de comparacion es una decision aparte.  
+**Version afectada:** `src/almacenamiento/r2.py`, `src/main.py`,
+`tests/test_almacenamiento_r2.py`, `docs/ARQUITECTURA.md`, `docs/DECISIONES.md`
+
+---
+
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
 
 Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sección 5 cuando se decidan.
@@ -1020,6 +1058,7 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.18 | 2026-12-12 | Añadida D-051 (la web va en un repo nuevo y dedicado, en `datos.maryendigital.com`, sin tocar el Worker `maryendigital`; el CORS se amplía). Se crea `docs/WEB.md` | MCode |
 | 1.12 | 2026-12-10 | Añadidas D-043 (el bloque `cambios_precio` cuenta comparando precios) y D-044 (el precio anterior se busca por id en texto y por el id del catalogo). Pieza 9 cerrada: el gate pasa a 12 chequeos y la suite a 168 tests | MCode |
 | 1.9 | 2026-12-09 | Añadida D-039 (`ORIGENES_CORS` refleja el CORS real del bucket, medida con `wrangler`). Cierra P-007 | MCode |
+| 1.19 | 2026-12-14 | Añadida D-052 (el crudo del bucket privado lleva una clave por corrida: `raw/<origen>/<fecha>/<corrida>.json`). Tres tests nuevos en `tests/test_almacenamiento_r2.py` | MCode |
 
 ---
 

@@ -650,10 +650,10 @@ def correr(
 
         # Crudos inmutables y sus hashes.
         subida_catalogo = cliente_r2.subir_crudo(
-            "catalogo", fecha_efectiva, respuesta_catalogo.cuerpo
+            "catalogo", fecha_efectiva, respuesta_catalogo.cuerpo, id_corrida
         )
         subida_ventas = cliente_r2.subir_crudo(
-            "ventas", fecha_efectiva, respuesta_ventas.cuerpo
+            "ventas", fecha_efectiva, respuesta_ventas.cuerpo, id_corrida
         )
         _actualizar_corrida(cliente_d1, id_corrida, {
             "clave_r2_catalogo": subida_catalogo.clave,
@@ -889,10 +889,10 @@ class _R2Falsa:
         self.fallar_en: Optional[str] = None  # "crudo" | "publicar"
 
     def subir_crudo(self, origen: str, fecha: date,
-                    contenido: bytes) -> Any:
+                    contenido: bytes, id_corrida: str) -> Any:
         if self.fallar_en == "crudo":
             raise RuntimeError("fallo simulado de R2 al subir el crudo")
-        clave = r2.clave_crudo(origen, fecha)
+        clave = r2.clave_crudo(origen, fecha, id_corrida)
         self.crudos[clave] = bytes(contenido)
         return r2.ResultadoSubida(
             clave=clave,

@@ -21,6 +21,7 @@ from src import config  # noqa: E402
 from src.almacenamiento import r2 as r  # noqa: E402
 
 FECHA = date(2026, 12, 10)
+ID_CORRIDA = "corrida-de-prueba"
 
 ACCESO = "AKIDPRUEBA123"
 SECRETO = "secreto-de-prueba"
@@ -60,16 +61,35 @@ class TestClaves(unittest.TestCase):
     """R1 y R2: claves del crudo y del publico."""
 
     def test_clave_crudo_catalogo_y_ventas(self):
-        """1. clave_crudo del catalogo y de ventas con una fecha fija."""
-        self.assertEqual(r.clave_crudo("catalogo", FECHA),
-                         "raw/catalogo/2026-12-10.json")
-        self.assertEqual(r.clave_crudo("ventas", FECHA),
-                         "raw/ventas/2026-12-10.json")
+        """1. clave_crudo del catalogo y de ventas con una fecha fija (D-052)."""
+        self.assertEqual(r.clave_crudo("catalogo", FECHA, ID_CORRIDA),
+                         "raw/catalogo/2026-12-10/corrida-de-prueba.json")
+        self.assertEqual(r.clave_crudo("ventas", FECHA, ID_CORRIDA),
+                         "raw/ventas/2026-12-10/corrida-de-prueba.json")
+
+    def test_dos_corridas_del_mismo_dia_dan_claves_distintas(self):
+        """1b. Dos corridas del mismo dia dan dos claves distintas (D-052)."""
+        self.assertNotEqual(
+            r.clave_crudo("catalogo", FECHA, "corrida-a"),
+            r.clave_crudo("catalogo", FECHA, "corrida-b"),
+        )
+
+    def test_la_clave_nueva_no_cambia_de_bucket(self):
+        """1c. La clave con la corrida sigue yendo al bucket privado (D-052)."""
+        cliente = _cliente(_Transporte())
+        resultado = cliente.subir_crudo("catalogo", FECHA, b'{"data":[]}', "corrida-a")
+        self.assertEqual(resultado.bucket, config.R2_BUCKET_RAW)
+        self.assertTrue(resultado.clave.startswith("raw/"))
 
     def test_clave_crudo_origen_invalido(self):
         """2. clave_crudo con origen invalido -> error."""
         with self.assertRaises(ValueError):
-            r.clave_crudo("otra_cosa", FECHA)
+            r.clave_crudo("otra_cosa", FECHA, ID_CORRIDA)
+
+    def test_clave_crudo_con_id_vacio_es_error(self):
+        """2b. clave_crudo con id de corrida vacio -> error (D-052)."""
+        with self.assertRaises(ValueError):
+            r.clave_crudo("catalogo", FECHA, "  ")
 
     def test_clave_publica_three_names(self):
         """3. clave_publica de los tres nombres; nombre invalido -> error."""
@@ -202,23 +222,23 @@ class TestSubida(unittest.TestCase):
         cliente = _cliente(transporte)
         cuerpo = b"contenido-de-prueba"
         resultado = cliente.subir_bytes(
-            "raw/ventas/2026-12-10.json", cuerpo, "application/json"
+            "raw/ventas/2026-12-10/corrida-de-prueba.json", cuerpo, "application/json"
         )
         self.assertEqual(resultado.sha256, r.sha256_bytes(cuerpo))
         self.assertEqual(resultado.etag, "abc123")
         self.assertEqual(resultado.bytes_subidos, len(cuerpo))
-        self.assertEqual(resultado.clave, "raw/ventas/2026-12-10.json")
+        self.assertEqual(resultado.clave, "raw/ventas/2026-12-10/corrida-de-prueba.json")
         self.assertEqual(resultado.bucket, config.R2_BUCKET_RAW)
 
     def test_subir_crudo_bucket_privado(self):
-        """10. subir_crudo sube a conduce-raw con raw/<origen>/<fecha>.json."""
+        """10. subir_crudo sube a conduce-raw con raw/<origen>/<fecha>/<corrida>.json."""
         transporte = _Transporte()
         cliente = _cliente(transporte)
-        resultado = cliente.subir_crudo("catalogo", FECHA, b'{"data":[]}')
+        resultado = cliente.subir_crudo("catalogo", FECHA, b'{"data":[]}', ID_CORRIDA)
         self.assertEqual(resultado.bucket, config.R2_BUCKET_RAW)
         self.assertEqual(
             transporte.llamadas[0]["url"],
-            ENDPOINT + "/conduce-raw/raw/catalogo/2026-12-10.json",
+            ENDPOINT + "/conduce-raw/raw/catalogo/2026-12-10/corrida-de-prueba.json",
         )
 
     def test_publicar_bucket_publico(self):
@@ -311,9 +331,9 @@ class TestErrorClave(unittest.TestCase):
     def test_error_clave_es_error_r2_y_value_error(self):
         """19. clave_crudo con origen invalido -> error capturable como ErrorR2."""
         with self.assertRaises(r.ErrorR2):
-            r.clave_crudo("otra_cosa", FECHA)
+            r.clave_crudo("otra_cosa", FECHA, ID_CORRIDA)
         with self.assertRaises(ValueError):
-            r.clave_crudo("otra_cosa", FECHA)
+            r.clave_crudo("otra_cosa", FECHA, ID_CORRIDA)
         with self.assertRaises(r.ErrorR2):
             r.clave_publica("otro.json")
 
@@ -356,7 +376,7 @@ class TestErrores(unittest.TestCase):
         transporte = _Transporte(status=403, cuerpo=b"SignatureDoesNotMatch")
         cliente = _cliente(transporte)
         with self.assertRaises(r.ErrorHTTP) as contexto:
-            cliente.subir_crudo("catalogo", FECHA, b"x")
+            cliente.subir_crudo("catalogo", FECHA, b"x", ID_CORRIDA)
         self.assertIn("403", str(contexto.exception))
 
     def test_fallo_de_red_es_error_red(self):
@@ -364,7 +384,7 @@ class TestErrores(unittest.TestCase):
         transporte = _Transporte(error=urllib.error.URLError("sin red"))
         cliente = _cliente(transporte)
         with self.assertRaises(r.ErrorRed):
-            cliente.subir_crudo("catalogo", FECHA, b"x")
+            cliente.subir_crudo("catalogo", FECHA, b"x", ID_CORRIDA)
 
 
 class TestCredenciales(unittest.TestCase):

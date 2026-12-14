@@ -200,20 +200,25 @@ Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
 La Fase 2 lleva 15 piezas de 16; la siguiente es la 16 (la integración web en `datos.maryendigital.com`; detalle en `docs/WEB.md`). Las piezas 14 (`tests/`) y 15 (el workflow) ya están hechas: 295 tests sin red ni credenciales y un workflow configurado para disparar la corrida cada día. Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el desglose con el orden exacto
 de construcción y el criterio de aceptación de cada pieza.
 
-**El pipeline ya corrió en producción, dos veces, y las dos en verde.** El workflow
+**El pipeline ya corrió en producción, tres veces, y las tres en verde.** El workflow
 `reporte-diario` tiene dos corridas del 2026-12-11: una manual (`workflow_dispatch`) a las
-12:50 UTC y otra automática (`schedule`) a las 23:48 UTC. `health.json` responde
-`estado: "ok"` con `ultimo_exito_utc: 2026-12-11T23:49:06Z`, y los tres JSON responden 200 con
-el reporte del 2026-12-11: **4.265 vehículos, 4.200 sin errores, mediana de pedido $26.000 y
-513 ventas reales**. La serie (`history.json`) tiene **un punto**.
+12:50 UTC y otra automática (`schedule`) a las 23:48 UTC (la publicada, corrida `deabc27a`). El
+2026-12-12 hay una corrida manual a las 15:53 UTC (corrida `1abba5bd`): el cron a las 06:30 UTC
+**no disparó**. `health.json` responde `estado: "ok"` con `ultimo_exito_utc: 2026-12-12T15:53:08Z`,
+y los tres JSON responden 200 con el reporte del 2026-12-12: **4.279 vehículos, 4.214 sin errores,
+mediana de pedido $26.000 y 515 ventas reales**. La serie (`history.json`) tiene **dos puntos**
+(["2026-12-11","2026-12-12"]).
 
-Lo que falta no es la primera corrida: es un **segundo día exitoso**. Sin él, `movimiento` va en
-`null` y `cambios_precio` en 0/0. Y falta la pieza 16 (la web), que es la que consumirá los JSON.
+El reporte publicado del 2026-12-11 (corrida `deabc27a` a las 23:48 UTC) tenía: **4.295
+vehículos, 4.230 sin errores, 65 con errores, 1.625 con advertencias, mediana de pedido $26.000,
+mediana de cierre $16.137,50, 514 ventas reales, `base_mediana` 4.229, 21 bajadas y 3 subidas de
+precio**. Con el segundo día (2026-12-12), `movimiento` y `cambios_precio` ya tienen datos
+(2026-12-12: nuevos 1, desaparecidos 57, vendidos 1, retirados 56; cambios 0/0).
 
 **Sobre la automatización diaria:** el cron `30 6 * * *` está configurado, pero su disparo a la
 hora (06:30 UTC = 02:30 VET) **aún no está observado**: la corrida automática del 2026-12-11
-arrancó a las 23:48 UTC, no a las 06:30 UTC. Hasta ver un disparo a su hora, no se puede afirmar
-que la automatización diaria esté verificada.
+arrancó a las 23:48 UTC (no a las 06:30 UTC) y la del 2026-12-12 **no disparó**. Hasta ver un
+disparo a su hora, no se puede afirmar que la automatización diaria esté verificada.
 
 El gate de `scripts/verificar_todo.py` corre 17 chequeos (los catorce módulos con
 autoverificación, el validador del workflow, la suite completa de tests y la coherencia de los

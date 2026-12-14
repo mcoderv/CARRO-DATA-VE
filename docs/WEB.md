@@ -199,22 +199,35 @@ reescriben:
 
 ## 9 · Estado al escribir
 
-**Lo que ya está publicado** (medido con peticiones el **2026-12-11** y el **2026-12-12**):
+**Lo que ya está publicado** (medido con peticiones el **2026-12-12**, consultado en D1 tabla
+`reporte_diario`):
 
 - Los tres JSON responden **HTTP 200** en `https://datosve.maryendigital.com/publico/`.
-- El primer reporte es el del **2026-12-11**: **4.265** vehículos, **4.200** sin errores, **65**
-  con errores, **1.614** con advertencias, mediana de pedido **$26.000**, mediana de cierre
-  **$16.275**, **513** ventas reales y `base_mediana` **4.200**.
-- Desglose de modelos: **Corolla 315 activos** (mediana **$28.500**) y **4Runner 297** (mediana
-  **$75.000**).
-- `movimiento` va en `null` y `cambios_precio` en **0/0**: ese día no había con qué comparar.
-- La serie (`history.json`) tiene **1 punto**.
+- El primer reporte publicado es el del **2026-12-11** (corrida `deabc27a` a las 23:48 UTC):
+  **4.295** vehículos, **4.230** sin errores, **65** con errores, **1.625** con advertencias,
+  mediana de pedido **$26.000**, mediana de cierre **$16.137,50**, **514** ventas reales y
+  `base_mediana` **4.229**, 21 bajadas y 3 subidas de precio.
+- El segundo reporte es el del **2026-12-12** (corrida `1abba5bd` a las 15:53 UTC, manual):
+  **4.279** vehículos, **4.214** sin errores, **65** con errores, **1.617** con advertencias,
+  mediana de pedido **$26.000**, mediana de cierre **$16.000**, **515** ventas reales y
+  `base_mediana` **4.213**, nuevos 1, desaparecidos 57, vendidos 1, retirados 56, cambios 0/0.
+- Desglose de modelos vigilados (2026-12-12): **Corolla 316 activos** (mediana **$28.500**) y
+  **4Runner 295** (mediana **$75.000**).
+- La serie (`history.json`) tiene **2 puntos**: `["2026-12-11","2026-12-12"]`.
 
-**Lo que todavía NO hay:**
+**Lo que todavía NO hay (pendiente de tercer día):**
 
-- Más de un punto en la serie histórica.
-- `movimiento` con datos (hará falta un segundo día exitoso).
-- `cambios_precio` distinto de 0.
+- `movimiento` con datos para 2026-12-13 en adelante.
+- `cambios_precio` distinto de 0 para 2026-12-13 en adelante.
+
+**Notas técnicas medidas el 2026-12-12 (PC del owner):**
+
+- **403 / User-Agent**: `curl`/`urllib` con User-Agent de navegador = 200; User-Agent por defecto
+  de Python = 403; IP de centro de datos = 403 incluso con User-Agent de navegador. El cliente
+  HTTP (`src/extracto/cliente_api.py`) usa UA de navegador.
+- **Cron 2026-12-12 no disparó**: el cron `30 6 * * *` (06:30 UTC = 02:30 VET) configurado en el
+  workflow no ejecutó la corrida del 2026-12-12; la corrida existente es manual (`workflow_dispatch`
+  a las 15:53 UTC).
 
 Las cifras son una **foto** de un día, no un contrato: la fuente es un estado vivo y se mueve.
 Lo que debe reproducirse son las invariantes, no los números.
