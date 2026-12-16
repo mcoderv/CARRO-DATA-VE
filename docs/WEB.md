@@ -3,9 +3,10 @@
 > **Documento de la pieza 16.** La web de CARRO_DATA_VE: qué se construye, dónde vive y contra qué
 > datos. Lo lee quien construya la web, el owner y el auditor.
 >
-> **La pieza 16 es la web.** El pipeline (piezas 1–15, 15 de 16; D-053 aceptada) ya está vivo
-> y publica los tres JSON del contrato v1; el cron está configurado, pero su disparo a las 02:30
-> VET aún no se ha observado. Lo que falta es la página que los lee.
+> **La pieza 16 es la web.** El pipeline (piezas 1–15; D-053 aceptada) ya está vivo y publica los
+> tres JSON del contrato v1; el cron está configurado, pero su disparo a las 02:30 VET aún no se ha
+> observado. La web está activa en `https://datos.maryendigital.com/` (pieza 16 hecha el
+> 2026-12-16; D-054).
 >
 > Se apoya en `docs/CONTRATO-DATOS.md` (los 57 campos y las reglas de lectura) y en las decisiones
 > **D-051** (repo nuevo, subdominio nuevo y ampliación del CORS) y **D-054** (hosting con
@@ -18,7 +19,8 @@
 Este documento describe **la parte web de CARRO_DATA_VE: qué se construye, dónde y contra qué
 datos**. No describe el pipeline: para eso están `docs/ARQUITECTURA.md` y `docs/PENDIENTE.md`.
 
-- **La pieza 16 es la web.** Es la única pieza que falta después de cerrar D-053.
+- **La pieza 16 es la web.** Quedó hecha el 2026-12-16: está activa en
+  `https://datos.maryendigital.com/` y consume los tres JSON del contrato v1.
 - **El pipeline ya está vivo y publica.** Las piezas 1–15 y D-053 están hechas: el workflow
   `reporte-diario` está configurado para las 02:30 VET y escribe `latest.json`, `history.json` y
   `health.json` en el bucket público.
@@ -105,13 +107,16 @@ El bucket `conduce-publico` está conectado a `datosve.maryendigital.com`. Como 
 origen (`https://datos.maryendigital.com`), el navegador aplica **CORS** y el bucket tiene que
 autorizar ese origen.
 
-**CORS real medido el 2026-12-09 (D-039):**
+**CORS real aplicado el 2026-12-16 (D-039 + D-054):**
 
-- Orígenes permitidos en el bucket: `https://maryendigital.com` y `https://www.maryendigital.com`.
+- Orígenes permitidos en el bucket: `https://maryendigital.com`, `https://www.maryendigital.com`
+  y `https://datos.maryendigital.com`.
 - Métodos: solo `GET` y `HEAD`.
-
-El origen de la web nueva, `https://datos.maryendigital.com`, **todavía no está aplicado en el
-bucket**. Hay que añadirlo con `wrangler`; el agente lo documenta, no lo ejecuta.
+- Medido el 2026-12-09 (D-039) con los dos primeros orígenes; el 2026-12-16 el owner añadió
+  `https://datos.maryendigital.com` con `wrangler` y `wrangler r2 bucket cors list` confirmó los
+  tres orígenes con `GET` y `HEAD`.
+- Verificado en vivo: `Access-Control-Allow-Origin: https://datos.maryendigital.com` en 6 de 6
+  peticiones a `latest.json`.
 
 ### 5.1 · Cambio en el código (hecho)
 
@@ -121,12 +126,12 @@ En `src/config.py`, la tupla `ORIGENES_CORS` ya incluye el origen nuevo (D-051, 
 ("https://maryendigital.com", "https://www.maryendigital.com", "https://datos.maryendigital.com")
 ```
 
-La constante es **declarativa**: ningún código la consume. Queda adelantada al bucket hasta que
-el owner aplique el cambio de §5.2.
+La constante es **declarativa**: ningún código la consume. Ya coincide con el CORS aplicado en el
+bucket (§5.2).
 
-### 5.2 · Cambio pendiente en el bucket (lo hace el owner)
+### 5.2 · Cambio en el bucket (aplicado el 2026-12-16)
 
-El owner ejecuta estos comandos (el formato es el de la **API de Workers** de `wrangler`, no el
+El owner aplicó estos comandos (el formato es el de la **API de Workers** de `wrangler`, no el
 `put-bucket-cors` de S3):
 
 ```cmd
@@ -138,8 +143,7 @@ wrangler r2 bucket cors list conduce-publico --env-file .env
 El primer comando escribe `cors.json` en el directorio actual. **Ese archivo no se versiona**:
 ejecuta los comandos desde una carpeta temporal o bórralo después.
 
-El `cors list` final debe mostrar los **tres** orígenes y solo `GET` y `HEAD`. Si falta el origen
-nuevo, la web no funciona aunque el código sea correcto.
+El `cors list` mostró los **tres** orígenes y solo `GET` y `HEAD` (aplicado el 2026-12-16).
 
 ### 5.3 · El síntoma si se olvida
 
@@ -166,9 +170,18 @@ La página muestra **los números del día** que vienen en `latest.json`:
 
 **Criterio de cierre de la pieza 16 (literal):**
 
-- [ ] La web carga `latest.json` sin error de CORS.
-- [ ] Muestra los bloques `mercado`, `modelos` y `calidad` con los números del día.
-- [ ] El aviso de "datos desactualizados" aparece cuando `meta.fecha_reporte` tiene más de 48 h.
+- [x] La web carga `latest.json` sin error de CORS.
+- [x] Muestra los bloques `mercado`, `modelos` y `calidad` con los números del día.
+- [x] El aviso de "datos desactualizados" aparece cuando `meta.fecha_reporte` tiene más de 48 h.
+
+**Evidencia de cierre (2026-12-16):** la web activa en `https://datos.maryendigital.com/`
+respondió HTTP 200 con el título «CARRO_DATA_VE — Mercado automotriz venezolano» (comprobada contra
+DNS público `172.64.80.1` y desde móvil). En el navegador cargó el reporte 2026-12-16 comparado con
+2026-12-15, `rules_v2`, pipeline 1.0.0; `mercado` 4.368 / sin errores 4.304 / con errores 64 /
+advertencias 1.644 / mediana pedido $26.180 / mediana cierre $15.900 / ventas 515 / base mediana
+4.300; movimiento 50 nuevos / 56 desaparecidos (1 vendido, 55 retirados); cambios 32 (26 bajadas,
+6 subidas); Corolla 314 activos y 4Runner 294 activos; bloque `calidad` con R03..R14 y ejemplos
+enlazados; serie de 6 días; `health` ok. Sin error de CORS.
 
 ---
 
@@ -204,6 +217,11 @@ reescriben:
 
 ## 9 · Estado al escribir
 
+**Estado el 2026-12-16:** la pieza 16 está hecha (16 de 16): la web está **activa** en
+`https://datos.maryendigital.com/` (HTTP 200, Worker `carro-data-web-ve` conectado a
+`mcoderv/CARRO_DATA_WEB_VE`, commit `84dae77`, D-054) y el CORS del bucket está aplicado con los
+tres orígenes y solo `GET`/`HEAD` (verificado en vivo en 6 de 6 peticiones a `latest.json`).
+
 **Lo que ya está publicado** (medido con peticiones el **2026-12-16**):
 
 - Los tres JSON responden **HTTP 200** en `https://datosve.maryendigital.com/publico/`.
@@ -214,11 +232,12 @@ reescriben:
   `version_reglas` `rules_v2`, **4.368** vehículos, movimiento **50 nuevos / 56 desaparecidos**
   (1 vendido, 55 retirados), cambios de precio **32** (26 bajadas, 6 subidas). Invariante:
   4.374 (base del 15-dic) + 50 - 56 = 4.368.
-- La serie (`history.json`) tiene **6 días** (del 2026-12-11 al 2026-12-16): 11-dic 4.295 veh
-  (0/0, 21/3); 12-dic 4.293 (35/77, 4/2); 13-dic 4.330 (54/37, 18/1); 14-dic 4.348 (146/128, 33/5);
-  15-dic 4.374 (90/75, 31/3); 16-dic 4.368 (50/56, 26/6).
-- Los días 11 y 12 conservan sus cifras viejas hasta que exista el modo de reproceso (P-004,
-  abierta); no se tocaron.
+- La serie (`history.json`) tiene **6 días** (del 2026-12-11 al 2026-12-16), recalculada con D-053
+  tras el reproceso de D-055: 11-dic 4.295 veh (0/0, 0/0, día 1); 12-dic 4.293 (35/37, 4/2);
+  13-dic 4.330 (55/18, 18/1); 14-dic 4.348 (146/128, 33/5); 15-dic 4.374 (90/64, 31/3); 16-dic
+  4.368 (50/56, 26/6). Los días 11 a 15 se reprocesaron el 2026-12-16 con
+  `python -m src.reproceso 2026-12-11 2026-12-12` y, con el mismo módulo, `13 14 15` porque 13 y 15
+  no cumplían el invariante con las cifras viejas. `latest.json` y `health.json` no cambiaron.
 
 **Notas técnicas medidas el 2026-12-12 (PC del owner):**
 

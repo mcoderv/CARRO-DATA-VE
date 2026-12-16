@@ -1,7 +1,7 @@
 # ESTADO DEL PROYECTO — CARRO_DATA_VE
 
 **Actualizado:** 2026-12-16  
-**Fase actual:** Fase 2 (implementación) — 15 de 16 piezas (D-053 aceptada el 2026-12-16)  
+**Fase actual:** Fase 2 (implementación) — 16 de 16 piezas (D-053 y D-054 aceptadas el 2026-12-16)  
 **Estado vigente:** `docs/PENDIENTE.md` (2026-12-16) — este documento resume, no manda (D-041)  
 **Fuente de las cifras:** mediciones propias sobre `https://conduceapp.com/api/v1/`
 
@@ -12,14 +12,14 @@
 | Entregable | Estado | Validación |
 |---|---|---|
 | `docs/PLAN.md` | ✅ | 15 encabezados `##` (14 secciones numeradas + 1 ejemplo dentro de un bloque de código), 706 líneas |
-| `docs/DECISIONES.md` | ✅ | 53 decisiones (D-001…D-053), versionado |
+| `docs/DECISIONES.md` | ✅ | 54 decisiones (D-001…D-054), versionado |
 | `docs/ARQUITECTURA.md` | ✅ | 18 secciones, esquema D1 campo por campo |
 | `docs/CONTRATO-DATOS.md` | ✅ | 57 campos del contrato v1 |
 | `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida, catálogo `rules_v2` |
 | `docs/TRAMPAS-DE-DATOS.md` | ✅ | 12 trampas medidas por nosotros |
 | `docs/ESTADO.md` (este) | ✅ | — |
 | `docs/PENDIENTE.md` | ✅ | — |
-| `docs/WEB.md` | ✅ | la parte web: repo nuevo, subdominio y CORS (D-051) |
+| `docs/WEB.md` | ✅ | la parte web: repo `mcoderv/CARRO_DATA_WEB_VE`, `datos.maryendigital.com`, Worker `carro-data-web-ve` y CORS aplicado (D-051, D-054) |
 | `docs/HANDOVER-IA.md` | ✅ | memoria de traspaso: qué está hecho, qué falta y cómo se entrega el trabajo |
 | `README.md` | ✅ | punto de entrada |
 | `AGENTS.md` | ✅ | manual de arranque para cualquier IA |
@@ -53,8 +53,9 @@
 | `tests/test_publicacion_reporte.py` | ✅ | 38 tests de los 3 JSON del contrato v1 (sin red, sin credenciales) |
 | `tests/test_idempotencia.py` | ✅ | `python -m unittest discover -s tests -v` → 11 tests de idempotencia: dos corridas del mismo día, cambios de precio y borrado por fecha con el cliente D1 real |
 | `tests/test_integracion.py` | ✅ | `python -m unittest discover -s tests -v` → 4 tests de integración: los 3 JSON del contrato v1 y las 6 tablas de D1 |
+| `tests/test_reproceso.py` | ✅ | 11 tests de D-055: día 1, base 11→12, clave plana, fallos sin escrituras, idempotencia, tablas intactas e history/latest/health |
 | `tests/test_workflow.py` | ✅ | `python -m unittest discover -s tests -v` → 18 tests del workflow (14 del fichero y 4 del validador: indentación rota, clave repetida y `working-directory`) |
-| **Suite completa** | ✅ | **315 tests en 15 ficheros, sin red y sin credenciales** |
+| **Suite completa** | ✅ | **326 tests en 16 ficheros, sin red y sin credenciales** |
 | `scripts/verificar_coherencia.py` | ✅ | 56 comprobaciones, 0 fallos |
 | `scripts/verificar_todo.py` | ✅ | corre los **17 chequeos** (los catorce módulos, el validador del workflow, la suite de tests y la coherencia documental), un único código de salida |
 
@@ -199,14 +200,16 @@ Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
 
 ## 5 · Lo que NO está hecho
 
-La Fase 2 tiene 15 de 16 piezas hechas; D-053 está aceptada desde el 2026-12-16 y el siguiente
-paso es la pieza 16 (la integración web en `datos.maryendigital.com`; detalle en `docs/WEB.md`). Las piezas 14 (`tests/`)
-y 15 (el workflow) ya están hechas: 315 tests sin red ni credenciales y un workflow configurado
+La Fase 2 tiene 16 de 16 piezas hechas; D-053 y D-054 están aceptadas y D-055 implementada desde el
+2026-12-16, y la web está activa en `https://datos.maryendigital.com/` (detalle en `docs/WEB.md`).
+P-004 queda resuelta y cerrada por D-055 (reproceso ejecutado y aceptado);
+P-002 es riesgo aceptado y P-001/P-005 quedan aparcadas. Las piezas 14 (`tests/`)
+y 15 (el workflow) ya están hechas: 326 tests sin red ni credenciales y un workflow configurado
 para disparar la corrida cada día. Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el
 desglose con el orden exacto de construcción y el criterio de aceptación de cada pieza.
 
 **D-053 quedó implementada y aceptada el 2026-12-16.** Gate en `RESUMEN: 17 chequeos | 17
-correctos | 0 fallos` y suite con 315 tests OK (skipped=1). La primera corrida real con D-053 fue
+correctos | 0 fallos` y suite con 326 tests OK. La primera corrida real con D-053 fue
 en local el **2026-12-16**: `CORRIDA OK: 2026-12-16 | 4368 vehiculos | 515 ventas | 2 peticiones`.
 `health.json` responde `{"estado":"ok","fecha_ultimo_reporte":"2026-12-16","version_pipeline":"1.0.0"}`.
 `latest.json` tiene `meta.fecha_comparacion = "2026-12-15"`, `contrato_version` 1,
@@ -219,15 +222,17 @@ La serie (`history.json`) tiene **6 días** (2026-12-11 al 2026-12-16):
 
 | Día | Vehículos | Nuevos / desaparecidos | Bajadas / subidas |
 |---|---|---|---|
-| 2026-12-11 | 4.295 | 0 / 0 | 21 / 3 (cifras viejas) |
-| 2026-12-12 | 4.293 | 35 / 77 | 4 / 2 (cifras viejas) |
-| 2026-12-13 | 4.330 | 54 / 37 | 18 / 1 |
+| 2026-12-11 | 4.295 | 0 / 0 | 0 / 0 (día 1) |
+| 2026-12-12 | 4.293 | 35 / 37 | 4 / 2 |
+| 2026-12-13 | 4.330 | 55 / 18 | 18 / 1 |
 | 2026-12-14 | 4.348 | 146 / 128 | 33 / 5 |
-| 2026-12-15 | 4.374 | 90 / 75 | 31 / 3 |
+| 2026-12-15 | 4.374 | 90 / 64 | 31 / 3 |
 | 2026-12-16 | 4.368 | 50 / 56 | 26 / 6 |
 
-Los días 11 y 12 conservan las cifras viejas hasta que exista el modo de reproceso (P-004,
-abierta); no se tocaron.
+Los días 11 a 15 quedaron recalculados con D-053 al ejecutar el reproceso de D-055 el 2026-12-16
+(`python -m src.reproceso 2026-12-11 2026-12-12` y, con el mismo módulo, `13 14 15` porque 13 y 15
+no cumplían el invariante con las cifras viejas). La serie de 6 días ya no tiene cifras viejas y
+`latest.json` y `health.json` no cambiaron.
 
 **Sobre la automatización diaria:** el cron `30 6 * * *` está configurado, pero su disparo a la
 hora (06:30 UTC = 02:30 VET) **aún no está observado**: la corrida automática del 2026-12-11
@@ -237,7 +242,8 @@ disparo a su hora, no se puede afirmar que la automatización diaria esté verif
 El gate de `scripts/verificar_todo.py` corre 17 chequeos (los catorce módulos con
 autoverificación, el validador del workflow, la suite completa de tests y la coherencia de los
 documentos) y sale en verde: eso dice que el código está sano, **no** que el cron haya disparado
-a su hora. La pieza 16 (la web) es la que consumirá los JSON en producción.
+a su hora. La pieza 16 (la web) ya está activa en `https://datos.maryendigital.com/` y consume los
+JSON en producción.
 
 ---
 
@@ -249,7 +255,7 @@ Todo lo de Cloudflare está **creado y verificado con comandos**:
 |---|---|
 | Cuenta de Cloudflare | `6fd99b0d3e543957292d87d199d7453f` (la que tiene R2 y la zona) |
 | Bucket privado (crudo) | `conduce-raw` |
-| Bucket público (JSON) | `conduce-publico`, con CORS para `https://maryendigital.com` y `https://www.maryendigital.com` |
+| Bucket público (JSON) | `conduce-publico`, con CORS para `https://maryendigital.com`, `https://www.maryendigital.com` y `https://datos.maryendigital.com` (solo `GET`/`HEAD`; tercer origen añadido el 2026-12-16) |
 | Base D1 | `carro-data-ve` · `database_id` `c22f52c7-a092-4cb9-b07a-3a4037c854d0` |
 | Dominio de datos | `https://datosve.maryendigital.com/publico/` (CNAME `datosve` → `conduce-publico`) |
 | Secrets en GitHub | `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_D1_DATABASE_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` |

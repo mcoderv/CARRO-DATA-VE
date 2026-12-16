@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha de creación:** 2026-12-01  
-**Estado:** En ejecución - Fase 2 (código) · 15 de 16 piezas (D-053 y D-054 aceptadas el 2026-12-16)  
+**Estado:** En ejecución - Fase 2 (código) · 16 de 16 piezas (D-053, D-054 y D-055 el 2026-12-16)
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 **Documentos relacionados:** `docs/PLAN.md`, `docs/ARQUITECTURA.md`, `docs/CONTRATO-DATOS.md`, `docs/REGLAS-CALIDAD.md`
@@ -117,7 +117,8 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-051 | La web va en un repo nuevo y dedicado (`mcoderv/CARRO-DATA-WEB`), en `datos.maryendigital.com`, sin tocar el Worker `maryendigital`; el CORS se amplía | 2026-12-12 | `docs/WEB.md`, `PLAN.md`, `ARQUITECTURA.md`, `CONTRATO-DATOS.md`, `README.md`, `AGENTS.md`, `HANDOVER-IA.md`, `PENDIENTE.md`, skill |
 | D-052 | El crudo del bucket privado lleva una clave por corrida: `raw/<origen>/<fecha>/<corrida>.json` | 2026-12-14 | `src/almacenamiento/r2.py`, `src/main.py`, `tests/test_almacenamiento_r2.py`, `docs/ARQUITECTURA.md` |
 | D-053 | La base de comparación es el reporte publicado del día de referencia (report-to-report). Decidida el 2026-12-15; implementada y aceptada el 2026-12-16 | 2026-12-15 | `src/main.py`, `src/almacenamiento/d1.py`, `src/almacenamiento/r2.py`, `docs/ARQUITECTURA.md`, `docs/PENDIENTE.md` |
-| D-054 | La web estática se sirve con un Cloudflare Worker `carro-data-web-ve` (Workers Assets/Builds) conectado al repo `mcoderv/CARRO_DATA_WEB_VE`; sustituye el hosting de D-051 | 2026-12-16 | `docs/WEB.md`, `docs/PENDIENTE.md`, `src/config.py`, repo `mcoderv/CARRO_DATA_WEB_VE` |
+| D-054 | La web estática se sirve con un Cloudflare Worker `carro-data-web-ve` (Workers Assets/Builds) conectado al repo `mcoderv/CARRO_DATA_WEB_VE`; sustituye el hosting de D-051. Implementada y aceptada el 2026-12-16 | 2026-12-16 | `docs/WEB.md`, `docs/PENDIENTE.md`, `src/config.py`, repo `mcoderv/CARRO_DATA_WEB_VE` |
+| D-055 | Reproceso puntual de días pasados desde los crudos de R2 con la lógica vigente (D-053). Ejecutada y aceptada el 2026-12-16 sobre 2026-12-11 a 2026-12-15 | 2026-12-16 | `src/reproceso.py`, `tests/test_reproceso.py`, `docs/PENDIENTE.md`, `docs/ARQUITECTURA.md` |
 
 ---
 
@@ -1062,7 +1063,8 @@ declara.
   aparece en la serie (es lo correcto, no un bug).
 - Corrección asumida: al reejecutar el 2026-12-12 el movimiento pasa de 1/57 a 1/17 y la fila del
   11 en `history.json` pasa de 21/3 a 0/0. Reejecutar días pasados exige un modo de reproceso
-  desde crudos que aún no existe (P-004, abierta). Tras la primera corrida real con D-053 hace
+  desde crudos que aún no existe (P-004; entonces sin mecanismo, resuelta por D-055 el
+  2026-12-16). Tras la primera corrida real con D-053 hace
   falta una segunda pasada de cifras en `README.md`, `docs/ESTADO.md` y `docs/WEB.md`.
 **Versión afectada:** `src/main.py`, `src/almacenamiento/d1.py`, `src/almacenamiento/r2.py`,
 `src/metricas/presencia.py`, `src/metricas/cambios_precio.py`, `tests/`,
@@ -1072,14 +1074,39 @@ declara.
 
 ### D-054: La web estática se sirve con un Cloudflare Worker con Assets/Builds conectado a Git
 **Fecha:** 2026-12-16  
+**Estado:** Implementada y aceptada el 2026-12-16: web activa en `https://datos.maryendigital.com/` (HTTP 200), Worker `carro-data-web-ve` conectado a `mcoderv/CARRO_DATA_WEB_VE`, CORS aplicado con 3 orígenes y solo `GET`/`HEAD`  
 **Contexto:** D-051 designó Cloudflare Pages para publicar la web en `datos.maryendigital.com`. El owner creó un Worker conectado a Git llamado `carro-data-web-ve`, enlazado al repositorio público `mcoderv/CARRO_DATA_WEB_VE` (rama `main`), con el asistente de "Comando de compilación" vacío y deploy `npx wrangler deploy`. El asistente de Cloudflare ya no ofrece Pages; el hosting debe usar Workers Assets/Builds.  
 **Opciones:**  
 1. Mantener Cloudflare Pages y buscar otro flujo de alta.  
 2. Servir la web estática con el Worker `carro-data-web-ve` (Workers Assets/Builds) conectado al repo `mcoderv/CARRO_DATA_WEB_VE`.  
 **Decisión:** Opción 2.  
 **Justificación:** El Worker ya existe, está conectado a Git y despliega con `npx wrangler deploy`; los archivos estáticos viven en `./public` y se publican sin backend ni pagos. Sustituye solo la parte de hosting de D-051 (Cloudflare Pages); el resto de D-051 sigue vigente: repo nuevo y dedicado, dominio `datos.maryendigital.com`, CORS ampliado y sin tocar `maryendigital`.  
-**Consecuencias:** El repo de la web es `mcoderv/CARRO_DATA_WEB_VE` (público, rama `main`), con `wrangler.jsonc` (`name: carro-data-web-ve`, `assets.directory: ./public`) y la página en `public/index.html`. La URL de la web sigue siendo `https://datos.maryendigital.com`; no se toca el Worker `maryendigital`, ni `maryendigital_page`, ni `r2.dev`; sin pagos. El CORS del bucket `conduce-publico` sigue pendiente de aplicación por el owner; `ORIGENES_CORS` en `src/config.py` ya incluye `https://datos.maryendigital.com`.  
+**Consecuencias:** El repo de la web es `mcoderv/CARRO_DATA_WEB_VE` (público, rama `main`), con `wrangler.jsonc` (`name: carro-data-web-ve`, `assets.directory: ./public`) y la página en `public/index.html`. La URL de la web sigue siendo `https://datos.maryendigital.com`; no se toca el Worker `maryendigital`, ni `maryendigital_page`, ni `r2.dev`; sin pagos. El CORS del bucket `conduce-publico` quedó pendiente al decidir y el owner lo aplicó el 2026-12-16 (3 orígenes, solo `GET` y `HEAD`); `ORIGENES_CORS` en `src/config.py` ya incluye `https://datos.maryendigital.com`.  
 **Versión afectada:** `docs/WEB.md`, `docs/PENDIENTE.md`, `src/config.py`, `mcoderv/CARRO_DATA_WEB_VE` (`public/index.html`, `wrangler.jsonc`, `README.md`)
+
+---
+
+### D-055: Reproceso puntual de los días 2026-12-11 y 2026-12-12 desde los crudos de R2 con la lógica vigente (D-053)
+**Fecha:** 2026-12-16  
+**Estado:** Implementada, ejecutada y aceptada el 2026-12-16 (gate 17/17 con tests nuevos). Ejecución real del owner: reproceso de 2026-12-11 y 2026-12-12 primero, y de 2026-12-13 a 2026-12-15 después porque 13 y 15 no cumplían el invariante con las cifras viejas; serie de 6 días recalculada y cuadrada en `history.json`
+**Contexto:** D-053 cambió la base de comparación a report-to-report y retiró el mecanismo de precios previos de D-049. Los días 2026-12-11 y 2026-12-12 quedaron en `history.json` con cifras viejas (movimiento y cambios de precio calculados con la lógica anterior). P-004 preguntaba qué hacer con esos días; el owner aprobó reprocesarlos desde los crudos ya existentes en R2 con la lógica vigente.  
+**Opciones:**  
+1. Dejar los días 11 y 12 con cifras viejas y documentar la diferencia.  
+2. Reprocesar los días 11 y 12 desde los crudos de R2 con la lógica vigente (D-053), sin crear crudos ni corridas nuevas.  
+3. Borrar los días 11 y 12 de la serie.  
+**Decisión:** Opción 2. Reproceso puntual limitado a los días 2026-12-11 y 2026-12-12 (u otros que se pasen como argumento), procesados en orden ascendente.  
+**Justificación:** Los crudos de R2 son inmutables y conservan todo lo necesario para recalcular las métricas con las mismas reglas `rules_v2` y los mismos módulos puros que la corrida diaria. Reprocesar conserva la serie de 6 días y la hace coherente con D-053 sin inventar datos ni tocar `latest.json` ni `health.json`.  
+**Consecuencias:**  
+- **Alcance:** solo los días pedidos, en orden ascendente. Los crudos de R2 no se modifican, ni se crean crudos nuevos, ni se toca `corridas`.  
+- **Fuente:** crudos ya existentes en R2, con clave plana heredada (`raw/<origen>/<fecha>.json`) o clave por corrida de D-052, leídos con `leer_bytes`. Si falta un crudo o no se puede leer, se aborta **antes** de escribir nada y no se publica.  
+- **Cálculo:** mismas reglas `rules_v2` y mismos módulos puros que la corrida diaria (`evaluador`, `diarias`, `presencia`, `cambios_precio`, `reporte`). Día sin reporte anterior en la serie o con comparación previa inexistente: día 1, `movimiento` null y cambios 0. Cada día posterior compara contra el crudo del reporte del día anterior (report-to-report, D-053) y guarda `id_corrida_base`; el `id_corrida` de `reporte_diario` se conserva (no se inventan corridas).  
+- **Verificación:** invariante `total_ayer + nuevos - desaparecidos = total_hoy` antes de escribir o publicar.  
+- **Escritura:** reescribe de forma idempotente (borrar por fecha + upsert) solo las filas derivadas de esas fechas en D1: `reporte_diario`, `metricas_modelo`, `reglas_diarias` y `cambios_precio`. NO toca `vehiculos_vistos` (historia acumulada y ya no es la base de comparación), ni `ventas_reales`, ni `corridas`, ni los crudos.  
+- **Publicación:** actualiza solo `history.json`; no altera el contenido de `latest.json` del 2026-12-16 ni `health.json`. El contrato v1 no cambia (57 campos, aditivo).  
+- **Comando:** `python -m src.reproceso 2026-12-11 2026-12-12`, implementado en `src/reproceso.py`, reutilizando la lógica de `src/main.py` sin duplicarla.  
+- **Aceptación:** gate 17/17 con tests nuevos y ejecución real del owner el 2026-12-16 con salida 0. Primero se reprocesaron 2026-12-11 y 2026-12-12; al revisar la serie, 13 y 15 no cumplían el invariante con las cifras viejas (`4293 + 54 - 37 != 4330` y `4348 + 90 - 75 != 4374`), así que el owner pasó el mismo módulo, sin código nuevo, a 2026-12-13, 2026-12-14 y 2026-12-15. La serie de 6 días resultante cumple el invariante y no conserva cifras viejas.  
+- **Resultado real (2026-12-16, `history.json`):** 11-dic total 4.295 (0 nuevos / 0 desaparecidos; 0 bajadas / 0 subidas; día 1); 12-dic total 4.293 (35/37; 4/2; base `deabc27a-62cf-454f-aa0a-57284fac1512`); 13-dic total 4.330 (55/18; 18/1; base `e9e819d1-f90b-427f-9a15-2a440124a481`); 14-dic total 4.348 (146/128; 33/5; base `f662b349-f1da-4195-a666-be667aec82fc`); 15-dic total 4.374 (90/64; 31/3; base `a6899669-068e-4fc4-bd92-527eb3af260f`); 16-dic total 4.368 (50/56; 26/6; sin cambios). `latest.json` no cambió (generado 2026-12-16T21:03:24Z, total 4.368, movimiento 50/56, cambios 26/6) y `health.json` tampoco (ok, fecha 2026-12-16, último éxito 2026-12-16T21:04:01Z). El contrato v1 y los 57 campos siguen intactos.  
+**Versión afectada:** `src/reproceso.py` (nuevo), `tests/test_reproceso.py` (nuevo), `docs/PENDIENTE.md`, `docs/ARQUITECTURA.md`, `docs/ESTADO.md`, `README.md`, `docs/HANDOVER-IA.md`, `docs/WEB.md`, `docs/PLAN.md`, `docs/CONTRATO-DATOS.md`, `docs/REGLAS-CALIDAD.md`
 
 ---
 
@@ -1091,11 +1118,11 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 
 | ID provisional | Pregunta | Depende de | Impacto si se pospone |
 |---|---|---|---|
-| P-001 | ¿Reglas de calidad propias para el feed `/sale-prices` (v2 de `rules_v1`)? | D-022 | Las anomalías del feed (Lancer $70, Tucson 1.400.000 km) se filtran a mano al analizar |
-| P-002 | ¿Mitigación del cron caído en silencio (heartbeat externo)? | D-008, D-024 | Riesgo residual aceptado: un fallo que impide *ejecutar* el pipeline no genera alerta |
-| P-004 | ¿Qué ocurre con el backlog de días fallidos al reprocesar? | D-024 | Hoy no hay reprocesado; el hueco queda visible |
-| P-005 | ¿Se implementa validación efectiva de imágenes (descargar y verificar)? | D-016 | Afecta la detección de fichas publicables |
-| P-007 | ~~¿Cuál es el CORS realmente aplicado en el bucket `conduce-publico`?~~ | D-009, D-011 | **Resuelta el 2026-12-09 por D-039**: el bucket tiene `https://maryendigital.com` y `https://www.maryendigital.com`, solo `GET` y `HEAD`; `ORIGENES_CORS` ya lo refleja |
+| P-001 | ¿Reglas de calidad propias para el feed `/sale-prices` (v2 de `rules_v1`)? | D-022 | **Aparcada el 2026-12-16 por decisión del owner:** sin plan activo; se retoma si se monetiza el feed |
+| P-002 | ¿Mitigación del cron caído en silencio (heartbeat externo)? | D-008, D-024 | **Riesgo aceptado explícitamente por el owner el 2026-12-16:** sin mitigación por ahora; se revisa si el cron vuelve a fallar |
+| P-004 | ~~¿Qué ocurre con el backlog de días fallidos al reprocesar?~~ | D-024 | **Resuelta y cerrada el 2026-12-16 por D-055:** reproceso puntual ejecutado y aceptado sobre 11 a 15; la serie de 6 días ya no tiene cifras viejas |
+| P-005 | ¿Se implementa validación efectiva de imágenes (descargar y verificar)? | D-016 | **Aparcada el 2026-12-16 por decisión del owner:** sin plan activo; se retoma si se añaden imágenes |
+| P-007 | ~~¿Cuál es el CORS realmente aplicado en el bucket `conduce-publico`?~~ | D-009, D-011 | **Resuelta el 2026-12-09 por D-039**: el bucket tiene `https://maryendigital.com` y `https://www.maryendigital.com`, solo `GET` y `HEAD`; `ORIGENES_CORS` ya lo refleja. **Actualizada el 2026-12-16 (D-054)**: se añadió `https://datos.maryendigital.com` y siguen solo `GET` y `HEAD` |
 | P-008 | ~~¿La clave de gemelo (R12) debe incluir `country_id`?~~ | D-027, D-036 | **Resuelta el 2026-12-09 por D-036**: la clave NO incluye el país; `rules_v2` se queda congelado |
 
 > La lista completa de preguntas abiertas vive en `docs/PENDIENTE.md` (fuente de verdad, D-041).
@@ -1129,8 +1156,11 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.20 | 2026-12-15 | Añadida D-053 (la base de comparación es el reporte publicado del día de referencia: report-to-report). Decidida, pendiente de implementar; el mecanismo de precios previos de D-049 queda obsoleto | Qwen3.7 |
 | 1.21 | 2026-12-16 | D-053 implementada y aceptada: gate 17/17, primera corrida real (2026-12-16) con movimiento report-to-report e invariante cuadrado, migración 18 -> 19 aplicada en D1. Segunda pasada de cifras en README, ESTADO y WEB | Dev CARRO-DATA-VE |
 | 1.22 | 2026-12-16 | Añadida D-054: la web estática se sirve con el Cloudflare Worker `carro-data-web-ve` (Workers Assets/Builds) conectado al repo `mcoderv/CARRO_DATA_WEB_VE`; sustituye solo el hosting de D-051. Se actualiza `ORIGENES_CORS` con `https://datos.maryendigital.com` | Dev CARRO-DATA-VE |
+| 1.23 | 2026-12-16 | D-054 implementada y aceptada y pieza 16 cerrada (16 de 16): web activa en `https://datos.maryendigital.com/`, CORS del bucket aplicado con los 3 orígenes y solo `GET`/`HEAD` | Dev CARRO-DATA-VE |
+| 1.24 | 2026-12-16 | Añadida D-055 (reproceso puntual de 2026-12-11 y 2026-12-12 desde los crudos de R2 con la lógica D-053, implementado en `src/reproceso.py`); P-004 resuelta, P-002 aceptada como riesgo, P-001 y P-005 aparcadas | Dev CARRO-DATA-VE |
+| 1.25 | 2026-12-16 | D-055 ejecutada y aceptada: reproceso real de 2026-12-11 a 2026-12-15 (11-12 primero; 13-15 porque 13 y 15 no cuadraban el invariante con las cifras viejas); serie de 6 días cuadrada, `latest.json` y `health.json` intactos | Dev CARRO-DATA-VE |
 
 ---
 
 **Fin del documento DECISIONES.md**  
-**Próximo paso:** cerrar la pieza 16 (la web en `datos.maryendigital.com`): el owner aplica el CORS del bucket `conduce-publico` con `wrangler`, hace commit/push de la web en `mcoderv/CARRO_DATA_WEB_VE` y verifica que `latest.json` carga sin error de CORS y que la página muestra los bloques del contrato v1 (detalle en `docs/WEB.md`). El estado completo está en `docs/PENDIENTE.md`.
+**Próximo paso:** las 16 piezas están cerradas y la web está activa en `https://datos.maryendigital.com/`; D-055 está ejecutada y aceptada (serie de 6 días cuadrada en `history.json`). P-002 queda como riesgo aceptado; P-001 y P-005 quedan aparcadas. El estado completo está en `docs/PENDIENTE.md`.

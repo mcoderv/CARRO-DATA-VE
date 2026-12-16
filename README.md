@@ -11,7 +11,7 @@ Generar un histórico confiable de precios, disponibilidad y calidad de fichas d
 - **Base de Datos Analítica (Silver/Gold):** Cloudflare D1 (métricas diarias, presencia de vehículos y ventas reales)
 - **Publicación:** JSON estáticos (`latest.json`, `history.json`, `health.json`) servidos vía Cloudflare R2 (bucket público `conduce-publico` conectado a `datosve.maryendigital.com`)
 - **Monitoreo:** UptimeRobot (alertas por keyword "fallo" en health.json cada 5 minutos)
-- **Web:** Cloudflare Pages en `datos.maryendigital.com` (repo nuevo y dedicado, ver `docs/WEB.md`) consumiendo los JSON públicos
+- **Web:** Cloudflare Worker `carro-data-web-ve` (Workers Assets/Builds) en `datos.maryendigital.com` (repo nuevo y dedicado `mcoderv/CARRO_DATA_WEB_VE`, ver `docs/WEB.md`) consumiendo los JSON públicos
 
 ## Estructura del Proyecto
 ```text
@@ -35,7 +35,7 @@ CARRO_DATA_VE/
 │   ├── almacenamiento/       # Adapters para R2 (S3 API) y D1 (REST API)
 │   ├── publicacion/          # Generador de latest.json / history.json / health.json
 │   └── main.py               # Orquestador idempotente (pieza 13)
-├── tests/                    # Suite completa: 15 ficheros, 315 tests, sin red y sin credenciales
+├── tests/                    # Suite completa: 16 ficheros, 326 tests, sin red y sin credenciales
 ├── data/                     # Snapshots crudos locales para desarrollo y pruebas
 ├── scripts/                  # Scripts auxiliares (uno por tarea, no código de producción)
 │   └── verificar_coherencia.py  # Comprueba que los documentos de docs/ sean coherentes
@@ -140,7 +140,7 @@ Autoverifica los conteos binarios, las dos medianas, `base_mediana` y el desglos
 ```cmd
 python -m unittest discover -s tests -v
 ```
-Corre la suite completa (15 ficheros, 315 tests), sin red y sin credenciales.
+Corre la suite completa (16 ficheros, 326 tests), sin red y sin credenciales.
 
 ```cmd
 python scripts\verificar_coherencia.py
@@ -167,8 +167,12 @@ corrida real con D-053 fue el **2026-12-16** (en local): `CORRIDA OK: 2026-12-16
 4.374 (base del 15-dic) + 50 - 56 = 4.368. `health.json` responde `estado: "ok"` con
 `fecha_ultimo_reporte: "2026-12-16"`.
 
-Los días 11 y 12 conservan sus cifras viejas en `history.json` hasta que exista el modo de
-reproceso (P-004, abierta); no se tocaron.
+La serie de 6 días está recalculada con D-053 tras el reproceso de D-055 (ejecutado el
+2026-12-16 con `python -m src.reproceso 2026-12-11 2026-12-12` y ampliado con el mismo módulo a
+13, 14 y 15 porque 13 y 15 no cumplían el invariante con las cifras viejas): 11-dic 4.295
+(0/0; 0/0), 12-dic 4.293 (35/37; 4/2), 13-dic 4.330 (55/18; 18/1), 14-dic 4.348 (146/128; 33/5),
+15-dic 4.374 (90/64; 31/3) y 16-dic 4.368 (50/56; 26/6). `latest.json` y `health.json` no
+cambiaron. Ya no hay cifras viejas en la serie.
 
 ## Auditoría y Trazabilidad
 - Cada snapshot crudo en R2 es inmutable y tiene su SHA-256 registrado en la tabla `corridas` de D1.
@@ -183,13 +187,13 @@ https://github.com/mcoderv/CARRO-DATA-VE — privado, rama `main`.
 El estado **vive en `docs/PENDIENTE.md`** (fuente de verdad, D-041): la lista pieza a pieza con
 su criterio de aceptación. Este README no lo repite para que no se quede viejo.
 
-- **15 de 16 piezas hechas** (consultado el 2026-12-16; la 16, la web, pendiente; D-053 aceptada el 2026-12-16): configuración y entorno, utilidades, cliente HTTP, fuentes, las 14 reglas de calidad, el evaluador, las métricas diarias, la presencia, los cambios de precio, el cliente de R2, el cliente de D1, el módulo de publicación, el orquestador y el workflow de GitHub Actions. D-053 es una decisión, no una pieza.
-- **La siguiente es la pieza 16:** la web en `datos.maryendigital.com` (repo nuevo y dedicado; detalle en `docs/WEB.md`), que consume `latest.json`.
+- **16 de 16 piezas hechas** (consultado el 2026-12-16; D-053 y D-054 aceptadas el 2026-12-16): configuración y entorno, utilidades, cliente HTTP, fuentes, las 14 reglas de calidad, el evaluador, las métricas diarias, la presencia, los cambios de precio, el cliente de R2, el cliente de D1, el módulo de publicación, el orquestador, el workflow de GitHub Actions y la web. D-053 es una decisión, no una pieza.
+- **La web está activa** en `https://datos.maryendigital.com/` (repo `mcoderv/CARRO_DATA_WEB_VE`, Cloudflare Worker `carro-data-web-ve`, detalle en `docs/WEB.md`), que consume `latest.json`. P-004 queda resuelta y cerrada por D-055 (reproceso ejecutado y aceptado); P-002 es riesgo aceptado y P-001/P-005 quedan aparcadas.
 - **Contrato de datos:** v1 ✅ aprobado (57 campos)
 - **Reglas de calidad:** `rules_v2` ✅ aprobadas
 - **Esquema D1:** ✅ implementado (7 tablas; el DDL vive en `src/almacenamiento/d1.py`)
 - **Fase 1 (documentación):** ✅ cerrada y verificada
-- **Fase 2 (código):** 🚧 en curso — 315 tests en verde (1 skipped), gate con 17 chequeos
+- **Fase 2 (código):** ✅ 16 de 16 piezas — 326 tests en verde, gate con 17 chequeos
 
 ---
 *Proyecto desarrollado bajo principios de Ingeniería de Datos: Idempotencia, Trazabilidad, Evolución Aditiva y Separación Bronze/Silver/Gold.*

@@ -97,7 +97,7 @@ Cuatro reglas gobiernan todo el diseño. Si una implementación las contradice, 
 | Almacenamiento crudo | Cloudflare R2 (`conduce-raw`) | Snapshots inmutables | 10 GB | <1 GB/año |
 | Base analítica | Cloudflare D1 | Métricas, presencia, ventas | 500 MB/DB, 100k writes/día | ~3.700 writes/día |
 | Publicación | Cloudflare R2 (`conduce-publico`) | 3 JSON para la web | 10 GB, egress gratis | <1 MB |
-| Web | Cloudflare Pages | `datos.maryendigital.com` (repo nuevo, ver `docs/WEB.md`) | Ilimitado | N/A |
+| Web | Cloudflare Worker `carro-data-web-ve` | `datos.maryendigital.com` (repo `mcoderv/CARRO_DATA_WEB_VE`, ver `docs/WEB.md`) | Ilimitado | N/A |
 | Monitoreo | UptimeRobot | Alertas de fallo | 50 monitores, 5 min | 1 monitor |
 | Dominios | Cloudflare DNS | `datosve.maryendigital.com` | Gratuito | N/A |
 
@@ -118,6 +118,7 @@ CARRO_DATA_VE/
 │   ├── entorno.py                 Carga el `.env` local (el entorno real manda)
 │   ├── utilidades.py              Funciones puras compartidas (texto, números, modelos)
 │   ├── main.py                    Orquestador idempotente
+│   ├── reproceso.py               Reproceso puntual desde crudos de R2 (D-055)
 │   ├── extracto/
 │   │   ├── __init__.py
 │   │   ├── cliente_api.py         Cliente HTTP: rate-limit, reintentos, timeout
@@ -182,6 +183,7 @@ CARRO_DATA_VE/
 | `almacenamiento/d1.py` | Filas / SQL | Filas / confirmación | Lecturas y escrituras por lotes vía REST, con reintentos | Conocer reglas de negocio |
 | `publicacion/reporte.py` | Métricas + config | 3 dicts | Armar `latest.json`, `history.json`, `health.json` respetando el contrato v1 | Escribir en D1 ni en R2 |
 | `main.py` | Config | Ejecución | Orquestar, garantizar idempotencia, cerrar la corrida | Implementar reglas de negocio |
+| `reproceso.py` | Fechas + clientes D1/R2 | `history.json` actualizado | Recalcular días pasados desde los crudos de R2 con la lógica D-053, validar en memoria antes de escribir y reescribir solo las 4 tablas derivadas (D-055) | Tocar crudos, `corridas`, `vehiculos_vistos` o `ventas_reales`; publicar `latest.json` o `health.json` |
 
 **Regla de dependencia:** las capas se hablan hacia abajo y hacia atrás. `calidad` no sabe nada de `almacenamiento`; `metricas` no sabe nada de R2; `publicacion` solo produce estructuras. `utilidades` es la capa base: solo funciones puras, sin estado y sin E/S. Esto es lo que permite reprocesar el histórico con otro módulo de salida sin tocar el resto.
 
@@ -247,6 +249,30 @@ DESPUÉS:
 ```
 
 `vehiculos_vistos` y `ventas_reales` son **acumulativos**: nunca se borran, se actualizan. Por eso no se listingan en el borrado diario.
+
+### Reproceso puntual (D-055)
+
+`src/reproceso.py` recalcula uno o varios días ya publicados usando los crudos existentes de R2
+(clave por corrida o clave plana heredada) y la misma lógica de D-053. Comando:
+
+```cmd
+python -m src.reproceso 2026-12-11 2026-12-12
+```
+
+- Procesa las fechas en orden ascendente. Día sin reporte anterior: día 1 (`movimiento` null y
+  cambios 0). Cada día posterior compara contra el crudo del reporte del día anterior y guarda
+  `id_corrida_base`; el `id_corrida` de `reporte_diario` se conserva.
+- Antes de escribir, lee y valida todos los crudos, calcula todo en memoria y comprueba el
+  invariante aditivo. Si falta un crudo, es inválido, falta la corrida o el invariante no cuadra,
+  sale con error claro (código distinto de 0) sin escribir ni publicar.
+- Si todo es válido, borra por fecha y reescribe solo `reporte_diario`, `metricas_modelo`,
+  `reglas_diarias` y `cambios_precio` de las fechas pedidas. No toca `vehiculos_vistos`,
+  `ventas_reales`, `corridas` ni los crudos de R2.
+- Publica solo `history.json`; `latest.json` del último reporte y `health.json` no cambian. El
+  contrato v1 (57 campos) no cambia.
+- **Ejecución real (2026-12-16):** D-055 se ejecutó primero sobre `2026-12-11 2026-12-12`; como 13
+  y 15 no cumplían el invariante con las cifras viejas, el owner pasó el mismo módulo a `2026-12-13
+  2026-12-14 2026-12-15`. La serie de 6 días quedó cuadrada y sin cifras viejas.
 
 ---
 
@@ -314,7 +340,7 @@ DESPUÉS:
 | `publico/history.json` | Serie histórica compacta | La web (gráficas futuras) |
 | `publico/health.json` | Estado del pipeline | UptimeRobot |
 
-Conectado al dominio **datosve.maryendigital.com** (no `r2.dev`), con CORS limitado a `maryendigital.com` y `www.maryendigital.com` (medido el 2026-12-09, D-039). El origen de la web nueva, `https://datos.maryendigital.com`, está pendiente de añadir: ver `docs/WEB.md`.
+Conectado al dominio **datosve.maryendigital.com** (no `r2.dev`), con CORS limitado a `maryendigital.com`, `www.maryendigital.com` y `https://datos.maryendigital.com` (solo `GET` y `HEAD`; tercer origen aplicado el 2026-12-16, D-039 y D-054). Ver `docs/WEB.md`.
 
 **Este bucket solo contiene estos tres archivos.** Si aparece algo más, es un error de configuración.
 
@@ -705,4 +731,4 @@ se cumple desde la pieza 13.
 ---
 
 **Fin del documento ARQUITECTURA.md**  
-**Próximo paso:** la pieza 16, la web en `datos.maryendigital.com` (la web consume `latest.json` y avisa si el reporte tiene más de 48 h). El detalle está en `docs/WEB.md` y el estado completo en `docs/PENDIENTE.md`.
+**Próximo paso:** las 16 piezas están cerradas y la web está activa en `https://datos.maryendigital.com/` (pieza 16, 2026-12-16); D-055 (reproceso de 2026-12-11 a 2026-12-15) está ejecutada y aceptada y la serie de 6 días no tiene cifras viejas; P-002 es riesgo aceptado y P-001/P-005 quedan aparcadas. El detalle está en `docs/WEB.md` y el estado completo en `docs/PENDIENTE.md`.

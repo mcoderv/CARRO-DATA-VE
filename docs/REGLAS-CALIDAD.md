@@ -427,4 +427,4 @@ Impacto:       Cuántos vehículos activa hoy (aprox.)
 ---
 
 **Fin del documento REGLAS-CALIDAD.md**  
-**Próximo paso:** la pieza 16, la web en `datos.maryendigital.com` (la web consume `latest.json` y avisa si el reporte tiene más de 48 h). El detalle está en `docs/WEB.md` y el estado completo en `docs/PENDIENTE.md`.
+**Próximo paso:** las 16 piezas están cerradas y la web está activa en `https://datos.maryendigital.com/` (pieza 16, 2026-12-16); D-055 (reproceso de 2026-12-11 a 2026-12-15) está ejecutada y aceptada y la serie de 6 días no tiene cifras viejas; P-002 es riesgo aceptado y P-001/P-005 quedan aparcadas. El detalle está en `docs/WEB.md` y el estado completo en `docs/PENDIENTE.md`.

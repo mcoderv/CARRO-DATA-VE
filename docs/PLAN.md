@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha de aprobación:** 2026-12-01  
-**Estado:** En ejecución - Fase 2 (código) · 15 de 16 piezas  
+**Estado:** En ejecución - Fase 2 (código) · 16 de 16 piezas  
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 
@@ -104,7 +104,7 @@ Construir y operar un pipeline de datos diario que genere un histórico confiabl
 - ✅ `history.json` - Serie histórica compacta (1 fila por día exitoso)
 - ✅ `health.json` - Estado del pipeline para monitoreo
 - ✅ Dominio: `https://datosve.maryendigital.com/publico/`
-- ✅ CORS configurado para `maryendigital.com` y `www.maryendigital.com`; el origen de la web nueva (`https://datos.maryendigital.com`) está pendiente de añadir (ver `docs/WEB.md`)
+- ✅ CORS configurado con `maryendigital.com`, `www.maryendigital.com` y `https://datos.maryendigital.com` (aplicado el 2026-12-16; solo `GET`/`HEAD`, ver `docs/WEB.md`)
 
 #### Automatización
 - ✅ GitHub Actions - Cron configurado `30 6 * * *` (06:30 UTC = 02:30 VET); su disparo a la hora aún no está observado (ver `docs/ESTADO.md` §5)
@@ -119,9 +119,9 @@ Construir y operar un pipeline de datos diario que genere un histórico confiabl
 - ✅ Riesgo residual documentado: cron caído silencioso (mitigación futura)
 
 #### Web (`datos.maryendigital.com`, ver `docs/WEB.md`)
-- **Decidido (D-051):** la web vive en `datos.maryendigital.com`, en un repositorio nuevo y dedicado; consumirá `latest.json` y avisará si el reporte tiene más de 48 h.
-- **Decidido:** español (MVP). El bilingüe ES/EN no está decidido en D-051.
-- ⬜ **Pendiente:** crear el repositorio y el proyecto de Pages, y construir la página (hoy no existe).
+- ✅ **Hecho (D-051, D-054):** la web vive en `datos.maryendigital.com`, en el repo `mcoderv/CARRO_DATA_WEB_VE`; consume `latest.json` y avisa si el reporte tiene más de 48 h.
+- ✅ **Decidido:** español (MVP). El bilingüe ES/EN no está decidido en D-051.
+- ✅ **Hecho 2026-12-16:** web activa en `https://datos.maryendigital.com/` con el Worker `carro-data-web-ve` y CORS aplicado.
 - ⬜ **Pendiente:** gráficas de tendencias desde `history.json` (futuro; no forman parte del criterio de cierre de la pieza 16).
 
 ### 4.2 NO INCLUYE (Por ahora - Roadmap futuro)
@@ -206,7 +206,7 @@ Construir y operar un pipeline de datos diario que genere un histórico confiabl
                          │
                          ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│              CLOUDFLARE PAGES (datos.maryendigital.com)          │
+│        CLOUDFLARE WORKER (datos.maryendigital.com)               │
 │              Web estática consume JSON vía fetch()               │
 └─────────────────────────────────────────────────────────────────┘
 
@@ -225,7 +225,7 @@ Construir y operar un pipeline de datos diario que genere un histórico confiabl
 | **Almacenamiento Crudo** | Cloudflare R2 | Snapshots inmutables (Bronze) | 10 GB | <1 GB/año |
 | **Base de Datos** | Cloudflare D1 | Métricas + presencia (Silver/Gold) | 500 MB/DB, 100k writes/día | ~3.700 writes/día |
 | **Publicación** | Cloudflare R2 | JSON estáticos para web | 10 GB | <1 MB |
-| **Web** | Cloudflare Pages | Sitio estático `datos.maryendigital.com` (repo nuevo, ver `docs/WEB.md`) | Ilimitado | N/A |
+| **Web** | Cloudflare Worker (`carro-data-web-ve`) | Sitio estático `datos.maryendigital.com` (repo `mcoderv/CARRO_DATA_WEB_VE`, ver `docs/WEB.md`) | Ilimitado | N/A |
 | **Monitoreo** | UptimeRobot | Alertas de fallo | 50 monitores, 5 min | 1 monitor |
 | **Dominio** | Cloudflare DNS | datosve.maryendigital.com | Gratuito | N/A |
 
@@ -396,20 +396,20 @@ Todos los diseños y implementaciones deben cumplir:
 
 ---
 
-### FASE 4: Integración Web ⏳ (Pendiente)
+### FASE 4: Integración Web ✅ (Hecha 2026-12-16)
 **Objetivo:** Conectar la web nueva (`datos.maryendigital.com`) con los JSON publicados. El detalle está en `docs/WEB.md`.
 
 **Entregables:**
-- ⏳ Modificación de index.html para mostrar métricas del día
-- ⏳ Modificación de script.js para fetch de latest.json
-- ⏳ Formato de números con locale es-VE (separador de miles)
-- ⏳ Banner de "datos desactualizados" si fecha_reporte >48h
-- ⏳ Manejo de null en medianas (mostrar "—")
-- ⏳ Selector ES/EN actual permanece intacto (reporte solo ES por ahora)
+- ✅ Página estática en `public/index.html` con métricas del día
+- ✅ Fetch de latest.json, history.json y health.json
+- ✅ Formato de números con locale es-VE (separador de miles)
+- ✅ Banner de "datos desactualizados" si fecha_reporte >48h
+- ✅ Manejo de null en medianas (mostrar "—")
+- ✅ Idioma español (MVP; el bilingüe ES/EN no está decidido en D-051)
 
 **Dependencias:**
-- Fase 3 completada (JSON publicados en producción)
-- CORS del bucket ampliado con `https://datos.maryendigital.com` (ver `docs/WEB.md`)
+- ✅ Fase 3 completada (JSON publicados en producción)
+- ✅ CORS del bucket ampliado con `https://datos.maryendigital.com` (aplicado el 2026-12-16, ver `docs/WEB.md`)
 
 **Criterio de éxito:**
 - `datos.maryendigital.com` muestra métricas del último día exitoso
@@ -703,4 +703,4 @@ Todas las decisiones técnicas se documentan en `docs/DECISIONES.md` con:
 ---
 
 **Fin del documento PLAN.md**  
-**Próximo paso:** la pieza 16, la web en `datos.maryendigital.com` (la web consume `latest.json` y avisa si el reporte tiene más de 48 h). El detalle está en `docs/WEB.md` y el estado completo en `docs/PENDIENTE.md`.
+**Próximo paso:** las 16 piezas están cerradas y la web está activa en `https://datos.maryendigital.com/` (pieza 16, 2026-12-16). D-055 (reproceso con `python -m src.reproceso`, ejecutado sobre 2026-12-11 a 2026-12-15) está ejecutada y aceptada: la serie de 6 días cuadra y no tiene cifras viejas; P-002 es riesgo aceptado y P-001/P-005 quedan aparcadas. El detalle está en `docs/WEB.md` y el estado completo en `docs/PENDIENTE.md`.

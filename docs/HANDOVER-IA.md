@@ -7,7 +7,7 @@
 > Se actualiza al cerrar cada sesion. Si el repositorio y este documento se contradicen, gana
 > `docs/DECISIONES.md`; si los tres se contradicen, pregunta antes de actuar.
 
-Ultima actualizacion: **2026-12-16**. Piezas terminadas: **15 de 16** (D-053 aceptada).
+Ultima actualizacion: **2026-12-16**. Piezas terminadas: **16 de 16** (D-053 y D-054 aceptadas; web activa).
 
 > El estado completo, pieza a pieza, esta en `docs/PENDIENTE.md` (fuente de verdad, D-041).
 > Este documento lo resume; no lo repita aqui, o las cifras envejecen solas.
@@ -44,7 +44,7 @@ confiable para tendencias y contenido de mercado.
 
 ---
 
-## 3 · Estado: 15 de 16 piezas
+## 3 · Estado: 16 de 16 piezas
 
 | # | Pieza | Estado |
 |---|---|---|
@@ -61,20 +61,23 @@ confiable para tendencias y contenido de mercado.
 | 11 | `src/almacenamiento/d1.py` | HECHO — REST D1, lotes de 200, reintentos; el DDL de las 7 tablas vive aqui (D-047) |
 | 12 | `src/publicacion/reporte.py` | HECHO — arma los 3 JSON del contrato v1 (57 campos) y comprueba sus invariantes; es puro (D-048) |
 | 13 | `src/main.py` | HECHO — orquestador idempotente: base report-to-report desde el crudo del último reporte publicado, guarda `id_corrida_base` y verifica el invariante antes de publicar (D-053); sube los crudos con su SHA-256, borra y reescribe las 4 tablas del día en D1, actualiza las 2 acumulativas y publica los 3 JSON; `health.json` se escribe siempre (D-049); los crudos van con clave por corrida (D-052) |
-| 14 | `tests/` | HECHO — 315 tests en 15 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion, cambios de precio, R2, D1, publicacion, idempotencia, integracion, D-053 y workflow), sin red y sin credenciales; la suite corre dentro del gate |
+| 14 | `tests/` | HECHO — 326 tests en 16 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion, cambios de precio, R2, D1, publicacion, idempotencia, integracion, D-053, reproceso y workflow), sin red y sin credenciales; la suite corre dentro del gate |
 | 15 | `.github/workflows/reporte-diario.yml` | HECHO — cron `30 6 * * *` (UTC = 02:30 VET) + `workflow_dispatch`, corre `python -m src.main` desde la raiz y sin `continue-on-error` (D-050) |
-| 16 | Integracion web en `datos.maryendigital.com` | PENDIENTE — la web consume `latest.json` y avisa si tiene mas de 48 h. Detalle en `docs/WEB.md` | **es la siguiente** |
+| 16 | Integracion web en `datos.maryendigital.com` | HECHO 2026-12-16 — web activa en `https://datos.maryendigital.com/` (HTTP 200), repo `mcoderv/CARRO_DATA_WEB_VE`, Cloudflare Worker `carro-data-web-ve` (D-054), CORS aplicado con 3 orígenes y solo `GET`/`HEAD`; consume `latest.json` y avisa si tiene mas de 48 h. Detalle en `docs/WEB.md` |
 
-> **D-052 y D-053 están implementadas y D-053 está aceptada (2026-12-16).** Gate en 17/17 y 315
-> tests OK. La primera corrida real con D-053 fue el 2026-12-16 (en local): `CORRIDA OK:
+> **D-052, D-053 y D-054 están implementadas; D-053 y D-054 están aceptadas (2026-12-16).** Gate
+> en 17/17 y 326 tests OK. La primera corrida real con D-053 fue el 2026-12-16 (en local): `CORRIDA OK:
 > 2026-12-16 | 4368 vehiculos | 515 ventas | 2 peticiones`, con `movimiento` 50 nuevos / 56
 > desaparecidos (1 vendido, 55 retirados), `cambios_precio` 32 (26 bajadas, 6 subidas) e
 > invariante 4.374 + 50 - 56 = 4.368. La serie publicada tiene 6 días (2026-12-11 al 2026-12-16);
-> los días 11 y 12 conservan cifras viejas hasta el reproceso (P-004, abierta). D-053 es una
-> decisión, no una pieza: el conteo sigue en 15 de 16 y la web es la pieza 16.
+> los días 11 a 15 quedaron recalculados con D-053 al ejecutar el reproceso de D-055 (`python -m
+> src.reproceso 2026-12-11 2026-12-12` y, con el mismo módulo, `13 14 15` porque 13 y 15 no
+> cumplían el invariante con las cifras viejas). La serie de 6 días ya no tiene cifras viejas. La web cargó en
+> el navegador el reporte 2026-12-16 sin error de CORS (mercado 4.368, movimiento 50/56, cambios
+> 26/6, Corolla 314 activos, 4Runner 294 activos, calidad R03..R14 y serie de 6 días).
 
 La pieza 16 tiene documento propio: **`docs/WEB.md`** (dónde vive la web, de dónde salen los
-datos y el CORS pendiente de ampliar).
+datos y el CORS ya aplicado).
 
 **Herramientas:** `scripts/verificar_coherencia.py` (56 comprobaciones en 9 grupos) y
 `scripts/verificar_todo.py` (corredor de 17 chequeos: los catorce modulos, el validador del workflow, la suite completa de
@@ -227,10 +230,13 @@ en `datos.maryendigital.com`, sin tocar el Worker `maryendigital`; el detalle es
 con clave plana no se borran ni se migran · D-053 la base de comparación es el reporte publicado
 del día de referencia (report-to-report), leída del crudo en R2 por la cadena
 `reporte_diario.id_corrida` -> `corridas.clave_r2_catalogo`; si no se lee, la corrida falla; el
-mecanismo de D-049 queda retirado (**implementada y aceptada el 2026-12-16**).
+mecanismo de D-049 queda retirado (**implementada y aceptada el 2026-12-16**) · D-054 el hosting de
+la web es el Cloudflare Worker `carro-data-web-ve` conectado al repo `mcoderv/CARRO_DATA_WEB_VE`
+(sustituye solo el hosting de D-051; **implementada y aceptada el 2026-12-16**).
 
-Pendientes: P-001 reglas propias del feed de ventas · P-002 mitigacion del cron caido en silencio ·
-P-004 que hacer con los dias fallidos al reprocesar · P-005 validacion efectiva de imagenes.
+P-004 queda resuelta y cerrada por D-055 (reproceso puntual de 11 a 15 ejecutado y aceptado el
+2026-12-16). P-002 es riesgo aceptado explicitamente por el dueno (sin mitigacion por ahora).
+P-001 (feed) y P-005 (imagenes) quedan aparcadas por decision del dueno.
 Aplazado por el dueno: vigilar `Corolla Cross` como tercer modelo (no bloquea).
 
 ---
@@ -284,27 +290,20 @@ que se procese primero en mi pc local y luego yo lo suba a github"*. Aplica a to
 
 ## 10 · Primeras tres acciones para quien siga
 
-1. **Pedir la orden "haz codigo" para la pieza 16: la web.** D-053 ya está implementada y
-   aceptada (2026-12-16). La web NO va en este repositorio,
-   va en uno nuevo y dedicado (`mcoderv/CARRO-DATA-WEB`, publico) y se publica en
-   `datos.maryendigital.com`; el detalle completo esta en `docs/WEB.md` y la decision en D-051.
-   Criterio de cierre: la web carga `latest.json` sin error de CORS, muestra los bloques
-   `mercado`, `modelos` y `calidad` con los numeros del dia, y avisa visiblemente cuando
-   `meta.fecha_reporte` tiene mas de 48 h. Antes de escribirla, el dueno tiene que ampliar el
-   CORS del bucket `conduce-publico` con `https://datos.maryendigital.com` (sin ese origen el
-   navegador bloquea el `fetch()` y la pagina sale vacia sin error visible), crear el repositorio
-   y el proyecto de Pages, y apuntar el CNAME `datos`. Las piezas 7 a 15 ya estan hechas y
-   commiteadas; este repositorio queda como pipeline.
+1. **Las 16 piezas estan cerradas (2026-12-16).** La web se publica en
+   `https://datos.maryendigital.com/` desde el repo `mcoderv/CARRO_DATA_WEB_VE` (rama `main`,
+   commit `84dae77`) con el Cloudflare Worker `carro-data-web-ve` (D-054); el CORS del bucket
+   `conduce-publico` esta aplicado con los 3 origenes y solo `GET`/`HEAD`, verificado en vivo. El
+   detalle completo esta en `docs/WEB.md`. D-055 (reproceso de los dias 11 a 15 con
+   `python -m src.reproceso`) esta ejecutada y aceptada: la serie de 6 dias cuadra y no tiene
+   cifras viejas. P-002 es riesgo aceptado; P-001 y P-005 quedan aparcadas
+   (ver `docs/PENDIENTE.md`).
 2. **Medir antes de afirmar.** La linea base de R01...R14 esta en `docs/REGLAS-CALIDAD.md` (medida
    el 30-nov-2026) y hay deriva medida (03-dic-2026). Si una cifra no sale de un comando, no se escribe.
-3. **Lo que depende del dueno: la web no puede empezar hasta que el CORS este ampliado.** La
-   infraestructura de Cloudflare del pipeline esta **creada y verificada** (2026-12-08): buckets
-   `conduce-raw` (privado) y `conduce-publico` (publico, con CORS), base D1 `carro-data-ve`,
-   dominio `datosve.maryendigital.com` (no `r2.dev`) y los 5 secrets cargados en GitHub:
-   `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CF_ACCOUNT_ID`, `CF_API_TOKEN`,
-   `CF_D1_DATABASE_ID`. Desde D-051 hay **tres** acciones del dueno pendientes (las tres en
-   `docs/PENDIENTE.md` §4): crear el repositorio de la web y el proyecto de Pages, apuntar el
-   CNAME `datos`, y ampliar el CORS del bucket publico con `https://datos.maryendigital.com`
-   (el `ORIGENES_CORS` de `src/config.py` espera la orden "haz codigo").
+3. **Infraestructura de Cloudflare creada y verificada** (2026-12-08): buckets `conduce-raw`
+   (privado) y `conduce-publico` (publico, con CORS aplicado el 2026-12-16), base D1
+   `carro-data-ve`, dominio `datosve.maryendigital.com` (no `r2.dev`) y los 5 secrets cargados en
+   GitHub: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CF_ACCOUNT_ID`, `CF_API_TOKEN`,
+   `CF_D1_DATABASE_ID`. No hay acciones del dueno pendientes de la pieza web.
 4. **El commit actual no se escribe en ningun documento**: envejece solo, y el unico HEAD que habia
    quedo desfasado en el mismo commit que lo actualizo. Se lee con `git log --oneline -1`.
