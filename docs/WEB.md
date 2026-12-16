@@ -174,6 +174,8 @@ La página muestra **los números del día** que vienen en `latest.json`:
 - [x] Muestra los bloques `mercado`, `modelos` y `calidad` con los números del día.
 - [x] El aviso de "datos desactualizados" aparece cuando `meta.fecha_reporte` tiene más de 48 h.
 
+**Descripciones de reglas R01-R14:** la página muestra, junto a cada código R, un texto corto de qué detecta (diccionario `DESCRIPCIONES_CALIDAD` embebido en `public/index.html`, sin cambio de contrato de datos v1). Los códigos desconocidos (p. ej. R15 futuro) se muestran solo como código, sin romper ni inventar texto. Título tipo "R03 · Año imposible" y debajo nivel + vehículos afectados + ejemplos enlazados.
+
 **Evidencia de cierre (2026-12-16):** la web activa en `https://datos.maryendigital.com/`
 respondió HTTP 200 con el título «CARRO_DATA_VE — Mercado automotriz venezolano» (comprobada contra
 DNS público `172.64.80.1` y desde móvil). En el navegador cargó el reporte 2026-12-16 comparado con
@@ -219,7 +221,7 @@ reescriben:
 
 **Estado el 2026-12-16:** la pieza 16 está hecha (16 de 16): la web está **activa** en
 `https://datos.maryendigital.com/` (HTTP 200, Worker `carro-data-web-ve` conectado a
-`mcoderv/CARRO_DATA_WEB_VE`, commit `84dae77`, D-054) y el CORS del bucket está aplicado con los
+`mcoderv/CARRO_DATA_WEB_VE`, commit `84dae77` y `cd311cc`, D-054) y el CORS del bucket está aplicado con los
 tres orígenes y solo `GET`/`HEAD` (verificado en vivo en 6 de 6 peticiones a `latest.json`).
 
 **Lo que ya está publicado** (medido con peticiones el **2026-12-16**):
