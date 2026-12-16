@@ -79,6 +79,7 @@ __all__ = [
     "ErrorR2",
     "ErrorRed",
     "RespuestaR2",
+    "ResultadoLectura",
     "ResultadoSubida",
     "clave_crudo",
     "clave_publica",
@@ -156,6 +157,17 @@ class ResultadoSubida:
     bytes_subidos: int
     sha256: str
     etag: Optional[str]
+    status: int
+
+
+@dataclass(frozen=True)
+class ResultadoLectura:
+    """Resultado de leer un objeto de R2 (D-053)."""
+
+    clave: str
+    bucket: str
+    contenido: bytes
+    sha256: str
     status: int
 
 
@@ -555,6 +567,55 @@ class ClienteR2:
             clave_crudo(origen, fecha, id_corrida), contenido, TIPO_CONTENIDO_JSON
         )
 
+    def leer_bytes(self, clave: str) -> ResultadoLectura:
+        """Lee un objeto con GET firmado (D-053).
+
+        Acepta tanto la clave por corrida (`raw/<origen>/<fecha>/<id>.json`,
+        D-052) como la clave plana heredada (`raw/<origen>/<fecha>.json`).
+        El bucket se deduce del prefijo, igual que al subir: solo se lee del
+        bucket privado `conduce-raw`. Un 4xx/5xx o un fallo de red aborta la
+        corrida; el orquestador decide que hacer con el error.
+        """
+        bucket = self._bucket_de_clave(clave)
+        url = self._url(bucket, clave)
+
+        amz_date = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        cuerpo_sha = sha256_bytes(b"")
+        cabeceras = {
+            "x-amz-content-sha256": cuerpo_sha,
+            "x-amz-date": amz_date,
+        }
+        cabeceras_finales = firmar_peticion(
+            "GET", url, cabeceras, b"",
+            self.access_key_id, self.secret_access_key, amz_date,
+            self.region, SERVICIO_POR_DEFECTO,
+        )
+
+        try:
+            respuesta = self._transportador(
+                "GET", url, cabeceras_finales, b""
+            )
+        except (urllib.error.URLError, socket.timeout, TimeoutError, OSError) as error:
+            raise ErrorRed(
+                "fallo de red leyendo " + clave + ": "
+                + type(error).__name__ + ": " + str(error)
+            ) from error
+
+        if not (200 <= respuesta.status < 300):
+            raise ErrorHTTP(
+                "R2 respondio " + str(respuesta.status) + " al leer " + clave
+                + ": " + self._cuerpo_legible(respuesta.cuerpo)
+            )
+
+        contenido = bytes(respuesta.cuerpo)
+        return ResultadoLectura(
+            clave=clave,
+            bucket=bucket,
+            contenido=contenido,
+            sha256=sha256_bytes(contenido),
+            status=respuesta.status,
+        )
+
     def publicar(self, nombre: str, datos: Any) -> ResultadoSubida:
         """Serializa y publica uno de los tres JSON publicos (R2, R6)."""
         return self.subir_bytes(clave_publica(nombre), serializar_json(datos),
@@ -802,6 +863,44 @@ def _autoverificar() -> List[str]:
         problemas.append("ResultadoSubida.bytes_subidos incorrecto")
     if resultado.status != 200:
         problemas.append("ResultadoSubida.status incorrecto")
+
+    # f-bis) GET firmado de una clave por corrida y de una clave plana (D-053).
+    capturado_get: Dict[str, Any] = {}
+
+    def transporte_get(
+        metodo: str, url: str, cabeceras: Mapping[str, str], cuerpo: bytes
+    ) -> RespuestaR2:
+        capturado_get["metodo"] = metodo
+        capturado_get["url"] = url
+        capturado_get["cabeceras"] = dict(cabeceras)
+        capturado_get["cuerpo"] = cuerpo
+        return RespuestaR2(200, {}, b'{"data":[]}')
+
+    cliente_get = ClienteR2(
+        "AKIDPRUEBA", "secreto-de-prueba", "cuenta-de-prueba",
+        endpoint="https://cuenta-de-prueba.r2.cloudflarestorage.com",
+        transportador=transporte_get,
+    )
+    clave_get = "raw/catalogo/2026-12-10/test-corrida-123.json"
+    leido = cliente_get.leer_bytes(clave_get)
+    if capturado_get.get("metodo") != "GET":
+        problemas.append("leer_bytes no usa el metodo GET")
+    if capturado_get.get("url") != esperado_url:
+        problemas.append("leer_bytes no usa la URL estilo ruta esperada")
+    if "Authorization" not in capturado_get.get("cabeceras", {}):
+        problemas.append("leer_bytes no firma la peticion GET")
+    elif ";x-amz-content-sha256;" not in capturado_get["cabeceras"]["Authorization"]:
+        problemas.append("la firma del GET no incluye x-amz-content-sha256")
+    if capturado_get.get("cuerpo") != b"":
+        problemas.append("el GET no lleva el cuerpo vacio que se firmo")
+    if leido.contenido != b'{"data":[]}' or leido.bucket != config.R2_BUCKET_RAW:
+        problemas.append("leer_bytes no devuelve el contenido del bucket privado")
+    cliente_get.leer_bytes("raw/catalogo/2026-12-10.json")
+    if capturado_get.get("url") != (
+        "https://cuenta-de-prueba.r2.cloudflarestorage.com/"
+        "conduce-raw/raw/catalogo/2026-12-10.json"
+    ):
+        problemas.append("leer_bytes no acepta la clave plana heredada")
 
     # f) Un 403 produce ErrorHTTP.
     def transporte_403(

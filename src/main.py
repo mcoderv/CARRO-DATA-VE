@@ -80,7 +80,10 @@ except ImportError:  # Ejecucion directa: python src\main.py
 __all__ = [
     "ErrorCorrida",
     "ResultadoCorrida",
+    "SQL_BASE_DIA",
     "SQL_CATALOGO_AYER",
+    "SQL_FECHA_COMPARACION_BASE",
+    "SQL_CLAVE_CORRIDA_BASE",
     "SQL_DIAS",
     "SQL_FECHA_COMPARACION",
     "SQL_MODELOS_HISTORIA",
@@ -116,6 +119,22 @@ SQL_FECHA_COMPARACION = (
     "SELECT fecha_reporte FROM reporte_diario "
     "WHERE fecha_reporte < ? ORDER BY fecha_reporte DESC LIMIT 1"
 )
+SQL_BASE_DIA = (
+    "SELECT fecha_reporte, id_corrida, fecha_comparacion, id_corrida_base "
+    "FROM reporte_diario WHERE fecha_reporte = ?"
+)
+"""Fila ya publicada de HOY, para reutilizar su base en una reejecucion."""
+
+SQL_FECHA_COMPARACION_BASE = (
+    "SELECT id_corrida FROM reporte_diario WHERE fecha_reporte = ?"
+)
+"""Corrida que genero el reporte del dia de referencia."""
+
+SQL_CLAVE_CORRIDA_BASE = (
+    "SELECT clave_r2_catalogo FROM corridas WHERE id_corrida = ?"
+)
+"""Clave del crudo base, por la cadena reporte_diario -> corridas (D-053)."""
+
 SQL_DIAS = "SELECT * FROM reporte_diario ORDER BY fecha_reporte"
 SQL_MODELOS_HISTORIA = (
     "SELECT * FROM metricas_modelo ORDER BY fecha_reporte, marca, modelo"
@@ -128,9 +147,6 @@ SQL_CATALOGO_AYER = (
 )
 SQL_PRECIOS_PREVIOS = (
     "SELECT id_vehiculo, ultimo_precio_usd FROM vehiculos_vistos"
-)
-SQL_PRECIOS_PREVIOS_HOY = (
-    "SELECT id_vehiculo, precio_anterior FROM cambios_precio WHERE fecha = ?"
 )
 SQL_CAMBIOS_DEL_DIA = (
     "SELECT * FROM cambios_precio WHERE fecha = ?"
@@ -240,44 +256,98 @@ def _fecha_ultimo_reporte(cliente_d1: Any, fecha_str: str) -> Optional[str]:
     return respuesta.filas[0].get("fecha_reporte")
 
 
-def _catalogo_ayer(
-    cliente_d1: Any,
-    fecha_comparacion: Optional[str],
-) -> Optional[List[Dict[str, Any]]]:
-    """El catalogo del ultimo dia con reporte, o None si no hay ninguno.
+@dataclass(frozen=True)
+class BaseReporte:
+    """La base report-to-report de una corrida (D-053).
 
-    La consulta usa primera_vista/ultima_vista para que una REEJECUCION del
-    mismo dia obtenga el mismo "ayer": los vehiculos que sobrevivieron ya
-    tienen ultima_vista = hoy, y los desaparecidos conservan ultima_vista =
-    ayer; los nuevos de hoy quedan fuera por primera_vista.
+    `id_corrida_base` es la corrida del reporte publicado contra el que se
+    compara. Es None solo el primer dia (sin reporte previo). `catalogo` y
+    `precios` salen del crudo de ESA corrida, no de la union de corridas del
+    dia (D-053).
     """
-    if fecha_comparacion is None:
-        return None
-    respuesta = cliente_d1.leer(
-        SQL_CATALOGO_AYER, [fecha_comparacion, fecha_comparacion]
-    )
-    return [_vehiculo_desde_visto(fila) for fila in respuesta.filas]
+
+    id_corrida_base: Optional[str]
+    fecha_comparacion: Optional[str]
+    catalogo: Optional[List[Dict[str, Any]]]
+    precios: Dict[str, Any]
 
 
-def _precios_previos(cliente_d1: Any, fecha_str: str) -> Dict[str, Any]:
-    """El precio de referencia de cada vehiculo, por id.
+def _catalogo_del_crudo(contenido: bytes) -> List[Dict[str, Any]]:
+    """Los vehiculos del crudo crudo de `/landing/catalog` (verbatim)."""
+    datos = json.loads(contenido.decode("utf-8"))
+    vehiculos = datos["data"]
+    if not isinstance(vehiculos, list):
+        raise ValueError("el crudo base no trae una lista en data")
+    return [vehiculo for vehiculo in vehiculos if isinstance(vehiculo, dict)]
 
-    Es el de ANTES de la corrida de hoy. Si hoy ya se detecto un cambio para
-    el vehiculo, la fila de `cambios_precio` de hoy guarda su
-    `precio_anterior`: se usa ese, para que una reejecucion del mismo dia
-    vuelva a comparar contra el mismo precio y el resultado converja. Si no
-    hay fila, se usa `vehiculos_vistos.ultimo_precio_usd`.
-    """
+
+def _precios_del_catalogo(catalogo: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    """Precios de la base, indexados por id (texto y valor crudo)."""
     precios: Dict[str, Any] = {}
-    for fila in cliente_d1.leer(SQL_PRECIOS_PREVIOS).filas:
-        identificador = fila.get("id_vehiculo")
-        if identificador is not None:
-            precios[str(identificador)] = fila.get("ultimo_precio_usd")
-    for fila in cliente_d1.leer(SQL_PRECIOS_PREVIOS_HOY, [fecha_str]).filas:
-        identificador = fila.get("id_vehiculo")
-        if identificador is not None:
-            precios[str(identificador)] = fila.get("precio_anterior")
+    for vehiculo in catalogo:
+        identificador = _id_de(vehiculo)
+        if identificador is None:
+            continue
+        precio = ut.a_numero(vehiculo.get("price"))
+        if precio is None or precio <= 0:
+            continue
+        precios[identificador] = precio
+        crudo = vehiculo.get("id")
+        if crudo is not None:
+            precios[crudo] = precio  # compatibilidad con id numerico (D-044)
     return precios
+
+
+def _base_reporte(
+    cliente_d1: Any,
+    cliente_r2: Any,
+    fecha_str: str,
+) -> BaseReporte:
+    """Resuelve y lee la base report-to-report (D-053).
+
+    En una reejecucion del mismo dia se reutiliza la base ya guardada en la
+    fila de `reporte_diario` de hoy: es lo que mantiene la idempotencia (la
+    comparacion contra el mismo "ayer" en la primera y la segunda pasada).
+    Si hoy aun no hay fila, se usa el ultimo dia exitoso anterior.
+
+    Si hay dia previo pero el crudo no se puede leer, se propaga el error:
+    la corrida falla y no se publican cifras inventadas.
+    """
+    fila_hoy = cliente_d1.leer(SQL_BASE_DIA, [fecha_str]).filas
+    fila = fila_hoy[0] if fila_hoy else None
+    id_base = fila.get("id_corrida_base") if fila is not None else None
+    if id_base is not None:
+        # Reejecucion: se reutiliza la base guardada, sin recalcularla.
+        fecha_base = fila.get("fecha_comparacion")
+    else:
+        # Sin fila de hoy, o fila de hoy sin base (dia 1 o anterior a D-053):
+        # base = el ultimo reporte con fecha_reporte < hoy.
+        fecha_base = _fecha_ultimo_reporte(cliente_d1, fecha_str)
+        if fecha_base is None:
+            return BaseReporte(None, None, None, {})
+        filas_previas = cliente_d1.leer(
+            SQL_FECHA_COMPARACION_BASE, [fecha_base]
+        ).filas
+        if not filas_previas or not filas_previas[0].get("id_corrida"):
+            raise ErrorCorrida(
+                "no se encontro la corrida del reporte base " + str(fecha_base)
+            )
+        id_base = filas_previas[0].get("id_corrida")
+
+    filas_clave = cliente_d1.leer(SQL_CLAVE_CORRIDA_BASE, [id_base]).filas
+    if not filas_clave or not filas_clave[0].get("clave_r2_catalogo"):
+        raise ErrorCorrida(
+            "la corrida base " + str(id_base) + " no tiene clave_r2_catalogo"
+        )
+    clave = str(filas_clave[0]["clave_r2_catalogo"])
+    contenido = cliente_r2.leer_bytes(clave).contenido
+    catalogo = _catalogo_del_crudo(contenido)
+    return BaseReporte(
+        id_corrida_base=str(id_base),
+        fecha_comparacion=fecha_base,
+        catalogo=catalogo,
+        precios=_precios_del_catalogo(catalogo),
+    )
 
 
 def _filas_diario(cliente_d1: Any) -> List[Dict[str, Any]]:
@@ -350,8 +420,9 @@ def _fila_reporte_diario(
     movimiento: Optional[Mapping[str, Any]],
     bloque_cambios: Mapping[str, Any],
     fecha_comparacion: Optional[str],
+    id_corrida_base: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Una fila de reporte_diario con las 18 columnas del esquema."""
+    """Una fila de reporte_diario con las 19 columnas del esquema (D-053)."""
     mov = (
         movimiento
         if movimiento is not None
@@ -376,6 +447,7 @@ def _fila_reporte_diario(
         "version_reglas": config.VERSION_REGLAS,
         "id_corrida": id_corrida,
         "generado_utc": generado,
+        "id_corrida_base": id_corrida_base,
     }
 
 
@@ -478,6 +550,32 @@ def _verificar_cambios(
                     "el cambio de precio de " + identificador
                     + " no coincide con D1 en " + campo
                 )
+
+
+def _verificar_invariante(
+    catalogo_base: Optional[Sequence[Dict[str, Any]]],
+    mercado: Mapping[str, Any],
+    movimiento: Optional[Mapping[str, Any]],
+) -> None:
+    """`total_ayer + nuevos - desaparecidos = total_hoy` (D-053).
+
+    Solo se puede comprobar cuando hay base: el total de ayer es el numero
+    de vehiculos con id del crudo del reporte anterior. Si no cuadra, la
+    corrida falla antes de publicar: no se inventan cifras.
+    """
+    if catalogo_base is None or movimiento is None:
+        return
+    total_ayer = len({_id_de(vehiculo) for vehiculo in catalogo_base
+                      if _id_de(vehiculo) is not None})
+    total_hoy = int(mercado["total_vehiculos"])
+    nuevos = int(movimiento["nuevos"])
+    desaparecidos = int(movimiento["desaparecidos"])
+    if total_ayer + nuevos - desaparecidos != total_hoy:
+        raise ErrorCorrida(
+            "invariante rota: total_ayer (" + str(total_ayer) + ") + nuevos ("
+            + str(nuevos) + ") - desaparecidos (" + str(desaparecidos)
+            + ") != total_hoy (" + str(total_hoy) + ")"
+        )
 
 
 def _filas_vehiculos_vistos(
@@ -621,9 +719,11 @@ def correr(
     peticiones_inicio = int(getattr(cliente_api, "peticiones", 0) or 0)
     corrida_abierta = False
     fecha_comparacion: Optional[str] = None
+    base: Optional[BaseReporte] = None
 
     try:
         cliente_d1.crear_tablas()
+        cliente_d1.asegurar_columna_id_corrida_base()
         _actualizar_corrida(cliente_d1, id_corrida, {
             "fecha_reporte": fecha_str,
             "inicio_utc": generado,
@@ -633,10 +733,12 @@ def correr(
         })
         corrida_abierta = True
 
-        # Estado que hay que leer ANTES de escribir el dia.
-        fecha_comparacion = _fecha_ultimo_reporte(cliente_d1, fecha_str)
-        catalogo_ayer = _catalogo_ayer(cliente_d1, fecha_comparacion)
-        precios_previos = _precios_previos(cliente_d1, fecha_str)
+        # Estado que hay que leer ANTES de escribir el dia (D-053): la base
+        # es el crudo del ultimo reporte publicado, no la union de corridas.
+        base = _base_reporte(cliente_d1, cliente_r2, fecha_str)
+        fecha_comparacion = base.fecha_comparacion
+        catalogo_ayer = base.catalogo
+        precios_previos = base.precios
         filas_diario = _filas_diario(cliente_d1)
         filas_modelo = _filas_modelo(cliente_d1)
         existentes = _vehiculos_vistos(cliente_d1)
@@ -680,9 +782,11 @@ def correr(
         movimiento = presencia.bloque_movimiento()
 
         # Filas de D1.
+        _verificar_invariante(catalogo_ayer, metricas.mercado(), movimiento)
         fila_diario = _fila_reporte_diario(
             fecha_str, id_corrida, generado, metricas.mercado(),
             movimiento, bloque_cambios, fecha_comparacion,
+            base.id_corrida_base,
         )
         filas_modelos = _filas_metricas_modelo(fecha_str, presencia)
         filas_reglas = _filas_reglas_diarias(fecha_str, metricas)
@@ -886,7 +990,8 @@ class _R2Falsa:
     def __init__(self) -> None:
         self.crudos: Dict[str, bytes] = {}
         self.publicados: Dict[str, Dict[str, Any]] = {}
-        self.fallar_en: Optional[str] = None  # "crudo" | "publicar"
+        self.fallar_en: Optional[str] = None  # "crudo" | "publicar" | "leer"
+        self.fallar_leer_clave: Optional[str] = None
 
     def subir_crudo(self, origen: str, fecha: date,
                     contenido: bytes, id_corrida: str) -> Any:
@@ -900,6 +1005,20 @@ class _R2Falsa:
             bytes_subidos=len(contenido),
             sha256=hashlib.sha256(contenido).hexdigest(),
             etag=None,
+            status=200,
+        )
+
+    def leer_bytes(self, clave: str) -> Any:
+        if self.fallar_en == "leer" and self.fallar_leer_clave in (None, clave):
+            raise RuntimeError("fallo simulado de R2 al leer el crudo base")
+        if clave not in self.crudos:
+            raise RuntimeError("crudo base no encontrado: " + clave)
+        contenido = self.crudos[clave]
+        return r2.ResultadoLectura(
+            clave=clave,
+            bucket=config.R2_BUCKET_RAW,
+            contenido=contenido,
+            sha256=hashlib.sha256(contenido).hexdigest(),
             status=200,
         )
 
@@ -948,7 +1067,33 @@ class _D1Falsa:
     def leer(self, sql: str, params: Sequence[Any] = ()) -> Any:
         consulta = " ".join(sql.split())
         valores = list(params)
-        if consulta == SQL_FECHA_COMPARACION:
+        if consulta == d1.SQL_COLUMNAS_REPORTE_DIARIO:
+            filas = [{"name": nombre}
+                     for nombre in d1.ESQUEMA["reporte_diario"]]
+        elif consulta == SQL_BASE_DIA:
+            filas = [
+                {
+                    "fecha_reporte": fila.get("fecha_reporte"),
+                    "id_corrida": fila.get("id_corrida"),
+                    "fecha_comparacion": fila.get("fecha_comparacion"),
+                    "id_corrida_base": fila.get("id_corrida_base"),
+                }
+                for fila in self.tablas["reporte_diario"]
+                if fila.get("fecha_reporte") == valores[0]
+            ]
+        elif consulta == SQL_FECHA_COMPARACION_BASE:
+            filas = [
+                {"id_corrida": fila.get("id_corrida")}
+                for fila in self.tablas["reporte_diario"]
+                if fila.get("fecha_reporte") == valores[0]
+            ]
+        elif consulta == SQL_CLAVE_CORRIDA_BASE:
+            filas = [
+                {"clave_r2_catalogo": fila.get("clave_r2_catalogo")}
+                for fila in self.tablas["corridas"]
+                if fila.get("id_corrida") == valores[0]
+            ]
+        elif consulta == SQL_FECHA_COMPARACION:
             fechas = sorted(
                 fila["fecha_reporte"]
                 for fila in self.tablas["reporte_diario"]
@@ -994,15 +1139,6 @@ class _D1Falsa:
                 }
                 for fila in self.tablas["vehiculos_vistos"]
             ]
-        elif consulta == SQL_PRECIOS_PREVIOS_HOY:
-            filas = [
-                {
-                    "id_vehiculo": fila.get("id_vehiculo"),
-                    "precio_anterior": fila.get("precio_anterior"),
-                }
-                for fila in self.tablas["cambios_precio"]
-                if fila.get("fecha") == valores[0]
-            ]
         elif consulta == SQL_CAMBIOS_DEL_DIA:
             filas = [
                 dict(fila)
@@ -1028,6 +1164,19 @@ class _D1Falsa:
             errores=(),
             meta={},
         )
+
+    def ejecutar(self, sql: str, params: Sequence[Any] = ()) -> Any:
+        """El D1 falso acepta el ALTER de la migracion (D-053)."""
+        if "ALTER TABLE" in sql:
+            return d1.RespuestaD1(
+                status=200, exito=True, filas=(), columnas=(),
+                filas_listas=(), errores=(), meta={},
+            )
+        return self.leer(sql, params)
+
+    def asegurar_columna_id_corrida_base(self) -> bool:
+        """El D1 falso ya tiene la columna en el esquema (D-053)."""
+        return True
 
     def escribir_filas(self, tabla: str, columnas: Sequence[str],
                        filas: Sequence[Mapping[str, Any]],
@@ -1151,7 +1300,8 @@ def _instantanea(cliente: _D1Falsa) -> Dict[str, Any]:
     """Las 6 tablas de datos sin las columnas que cambian en cada corrida."""
     return {
         "reporte_diario": _canonico(
-            cliente.tablas["reporte_diario"], ("id_corrida", "generado_utc")
+            cliente.tablas["reporte_diario"],
+            ("id_corrida", "generado_utc", "id_corrida_base"),
         ),
         "metricas_modelo": _canonico(cliente.tablas["metricas_modelo"]),
         "reglas_diarias": _canonico(cliente.tablas["reglas_diarias"]),

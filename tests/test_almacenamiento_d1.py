@@ -29,7 +29,7 @@ URL_QUERY = config.D1_API_BASE.format(
 URL_RAW = config.D1_API_BASE.format(
     account_id=CUENTA, database_id=BASE) + "/raw"
 
-COLUMNAS18 = list(d1.ESQUEMA["reporte_diario"])
+COLUMNAS19 = list(d1.ESQUEMA["reporte_diario"])
 
 
 def _respuesta(datos, status=200):
@@ -41,9 +41,9 @@ def _respuesta(datos, status=200):
     return RespuestaR2(status=status, cabeceras={}, cuerpo=cuerpo)
 
 
-def _fila18(indice):
-    """Fila completa de reporte_diario (18 columnas)."""
-    return {columna: indice for columna in COLUMNAS18}
+def _fila19(indice):
+    """Fila completa de reporte_diario (19 columnas)."""
+    return {columna: indice for columna in COLUMNAS19}
 
 
 class _Transporte:
@@ -244,19 +244,19 @@ class TestErrores(unittest.TestCase):
 class TestTroceado(unittest.TestCase):
     """R3, R4 y R5: filas por sentencia y lotes."""
 
-    def test_18_columnas_cinco_filas(self):
-        """12. escribir_filas con 18 columnas hace sentencias de 5 filas (R3)."""
+    def test_19_columnas_cinco_filas(self):
+        """12. escribir_filas con 19 columnas hace sentencias de 5 filas (R3)."""
         transporte = _Transporte([
             _respuesta({"success": True, "result": []}),
         ])
         cliente = _cliente(transporte)
-        cliente.escribir_filas("reporte_diario", COLUMNAS18,
-                                [_fila18(i) for i in range(10)])
+        cliente.escribir_filas("reporte_diario", COLUMNAS19,
+                                [_fila19(i) for i in range(10)])
         cuerpo = json.loads(transporte.llamadas[0]["cuerpo"])
         sentencias = cuerpo["batch"]
         self.assertEqual(len(sentencias), 2)
-        self.assertEqual(len(sentencias[0]["params"]), 5 * 18)
-        self.assertEqual(len(sentencias[1]["params"]), 5 * 18)
+        self.assertEqual(len(sentencias[0]["params"]), 5 * 19)
+        self.assertEqual(len(sentencias[1]["params"]), 5 * 19)
 
     def test_2_columnas_50_filas(self):
         """13. escribir_filas con 2 columnas hace sentencias de 50 filas (R3)."""
@@ -279,7 +279,7 @@ class TestTroceado(unittest.TestCase):
         ])
         cliente = _cliente(transporte)
         escritas = cliente.escribir_filas(
-            "reporte_diario", COLUMNAS18, [_fila18(i) for i in range(200)])
+            "reporte_diario", COLUMNAS19, [_fila19(i) for i in range(200)])
         self.assertEqual(escritas, 200)
         self.assertEqual(len(transporte.llamadas), 1)
         cuerpo = json.loads(transporte.llamadas[0]["cuerpo"])
@@ -294,7 +294,7 @@ class TestTroceado(unittest.TestCase):
         ])
         cliente = _cliente(transporte)
         escritas = cliente.escribir_filas(
-            "reporte_diario", COLUMNAS18, [_fila18(i) for i in range(450)])
+            "reporte_diario", COLUMNAS19, [_fila19(i) for i in range(450)])
         self.assertEqual(escritas, 450)
         self.assertEqual(len(transporte.llamadas), 3)
         tamanos = [
@@ -351,7 +351,7 @@ class TestSql(unittest.TestCase):
             _respuesta({"success": True, "result": []}),
         ])
         cliente = _cliente(transporte)
-        cliente.escribir_filas("reporte_diario", COLUMNAS18, [_fila18(0)])
+        cliente.escribir_filas("reporte_diario", COLUMNAS19, [_fila19(0)])
         sql = json.loads(transporte.llamadas[0]["cuerpo"])["batch"][0]["sql"]
         self.assertIn("ON CONFLICT (fecha_reporte)", sql)
         self.assertIn("DO UPDATE SET", sql)
@@ -377,12 +377,12 @@ class TestSql(unittest.TestCase):
 
     def test_sin_clave_y_sin_columna_pk_es_error(self):
         """26. sin la columna de la PK y sin clave -> ValueError, sin peticion."""
-        columnas_sin_pk = [c for c in COLUMNAS18 if c != "fecha_reporte"]
+        columnas_sin_pk = [c for c in COLUMNAS19 if c != "fecha_reporte"]
         transporte = _Transporte([])
         cliente = _cliente(transporte)
         with self.assertRaises(ValueError):
             cliente.escribir_filas("reporte_diario", columnas_sin_pk,
-                                    [_fila18(0)])
+                                    [_fila19(0)])
         self.assertEqual(transporte.llamadas, [])
 
     def test_clave_primaria_distinta_del_esquema_es_error(self):
@@ -390,8 +390,8 @@ class TestSql(unittest.TestCase):
         transporte = _Transporte([])
         cliente = _cliente(transporte)
         with self.assertRaises(ValueError) as contexto:
-            cliente.escribir_filas("reporte_diario", COLUMNAS18,
-                                    [_fila18(0)],
+            cliente.escribir_filas("reporte_diario", COLUMNAS19,
+                                    [_fila19(0)],
                                     clave_primaria=["id_corrida"])
         self.assertIn("no coincide con la del esquema",
                       str(contexto.exception))
@@ -429,6 +429,49 @@ class TestBorradoYEsquema(unittest.TestCase):
         self.assertEqual(len(cuerpo["batch"]), 7)
         for sentencia in cuerpo["batch"]:
             self.assertIn("CREATE TABLE IF NOT EXISTS", sentencia["sql"])
+
+
+class TestMigracionIdCorridaBase(unittest.TestCase):
+    """D-053: migracion idempotente de 18 a 19 columnas."""
+
+    def _columnas(self, n):
+        return [{"name": nombre} for nombre in COLUMNAS19[:n]]
+
+    def test_migracion_18_a_19_hace_un_alter(self):
+        """Detecta la columna ausente y lanza un solo ALTER TABLE."""
+        transporte = _Transporte([
+            _respuesta({"success": True,
+                        "result": [{"results": self._columnas(18)}]}),
+            _respuesta({"success": True, "result": []}),
+        ])
+        cliente = _cliente(transporte)
+        self.assertTrue(cliente.asegurar_columna_id_corrida_base())
+        self.assertEqual(len(transporte.llamadas), 2)
+        sql = json.loads(transporte.llamadas[1]["cuerpo"])["batch"][0]["sql"]
+        self.assertEqual(sql, d1.SQL_ALTER_ID_CORRIDA_BASE)
+
+    def test_segunda_pasada_no_hace_alter(self):
+        """Con la columna presente, solo consulta: no vuelve a migrar."""
+        transporte = _Transporte([
+            _respuesta({"success": True,
+                        "result": [{"results": self._columnas(19)}]}),
+        ])
+        cliente = _cliente(transporte)
+        self.assertTrue(cliente.asegurar_columna_id_corrida_base())
+        self.assertEqual(len(transporte.llamadas), 1)
+
+    def test_duplicate_column_name_se_tolera(self):
+        """Un ALTER concurrente con 'duplicate column name' no falla."""
+        transporte = _Transporte([
+            _respuesta({"success": True,
+                        "result": [{"results": self._columnas(18)}]}),
+            _respuesta({"success": False, "result": [],
+                        "errors": [{"code": 1,
+                                    "message": "duplicate column name: id_corrida_base"}]},
+                       status=400),
+        ])
+        cliente = _cliente(transporte)
+        self.assertTrue(cliente.asegurar_columna_id_corrida_base())
 
 
 class TestTokenYCredenciales(unittest.TestCase):

@@ -97,6 +97,8 @@ __all__ = [
     "ErrorRed",
     "ErrorSQL",
     "RespuestaD1",
+    "SQL_COLUMNAS_REPORTE_DIARIO",
+    "SQL_ALTER_ID_CORRIDA_BASE",
     "cliente_desde_entorno",
 ]
 
@@ -113,6 +115,19 @@ JITTER: float = 0.25
 """Fraccion aleatoria que se suma al backoff para no sincronizar reintentos."""
 
 TIPO_CONTENIDO: str = "application/json"
+
+SQL_COLUMNAS_REPORTE_DIARIO: str = (
+    "SELECT name FROM pragma_table_info('reporte_diario')"
+)
+"""Columnas actuales de reporte_diario, para detectar la migracion (D-053)."""
+
+SQL_ALTER_ID_CORRIDA_BASE: str = (
+    "ALTER TABLE reporte_diario ADD COLUMN id_corrida_base TEXT NULL"
+)
+"""Anade la columna de la base report-to-report (D-053)."""
+
+NOMBRE_ID_BASE: str = "id_corrida_base"
+"""Nombre de la columna anadida por D-053."""
 
 
 # ---------------------------------------------------------------------------
@@ -132,6 +147,7 @@ ESQUEMA: Dict[str, Tuple[str, ...]] = {
         "base_mediana", "nuevos", "desaparecidos", "desaparecidos_vendidos",
         "desaparecidos_retirados", "cambios_bajadas", "cambios_subidas",
         "fecha_comparacion", "version_reglas", "id_corrida", "generado_utc",
+        "id_corrida_base",
     ),
     "metricas_modelo": (
         "fecha_reporte", "marca", "modelo", "activos", "nuevos",
@@ -206,7 +222,8 @@ DDL_TABLAS: Tuple[str, ...] = (
         fecha_comparacion TEXT NULL,
         version_reglas TEXT,
         id_corrida TEXT,
-        generado_utc TEXT
+        generado_utc TEXT,
+        id_corrida_base TEXT NULL
     )
     """,
     """
@@ -664,9 +681,10 @@ class ClienteD1:
         sql: str,
         params: Sequence[Any] = (),
     ) -> RespuestaD1:
-        """Ejecuta una sentencia suelta (idempotente por contrato del llamador)."""
+        """Ejecuta una sentencia suelta (idempotente por contrato del llamador).
+        Usa /raw (batch) para que DDL como ALTER TABLE funcionen."""
         return self._peticion(
-            RECURSO_LECTURA, {"sql": sql, "params": list(params)}
+            RECURSO_LOTE, {"batch": [{"sql": sql, "params": list(params)}]}
         )
 
     # -- Escritura por lotes ------------------------------------------------
@@ -788,6 +806,36 @@ class ClienteD1:
         self._peticion(RECURSO_LOTE, {"batch": sentencias})
         return len(DDL_TABLAS)
 
+    def asegurar_columna_id_corrida_base(self) -> bool:
+        """Asegura `reporte_diario.id_corrida_base` (D-053, idempotente).
+
+        `CREATE TABLE IF NOT EXISTS` no anade columnas a una tabla que ya
+        existe. Se consultan las columnas reales con `pragma_table_info` y se
+        lanza el `ALTER TABLE` solo si falta. Si dos corridas llegan a la vez,
+        D1 puede devolver "duplicate column name": se tolera porque el estado
+        final deseado (la columna existe) ya se cumplio.
+
+        Devuelve True si la columna ya estaba o se pudo anadir; False solo si
+        la consulta de columnas no dio informacion (no se lanza un falso
+        fallo por una respuesta rara de la API).
+        """
+        respuesta = self.leer(SQL_COLUMNAS_REPORTE_DIARIO)
+        nombres = {
+            str(fila.get("name"))
+            for fila in respuesta.filas
+            if isinstance(fila, Mapping) and fila.get("name") is not None
+        }
+        if not nombres:
+            return False
+        if NOMBRE_ID_BASE in nombres:
+            return True
+        try:
+            self.ejecutar(SQL_ALTER_ID_CORRIDA_BASE)
+        except (ErrorSQL, ErrorHTTP) as error:
+            if "duplicate column name" not in str(error).lower():
+                raise
+        return True
+
 
 def cliente_desde_entorno(
     environ: Optional[Mapping[str, str]] = None,
@@ -895,14 +943,16 @@ def _autoverificar() -> List[str]:
     if b"token-de-prueba" in llamadas[0]["cuerpo"]:
         problemas.append("el token viaja dentro del cuerpo de la peticion")
 
-    # c) Troceado: 18 columnas -> 5 filas por sentencia; 2 columnas -> 50.
-    columnas18 = list(ESQUEMA["reporte_diario"])
-    filas18 = [dict(zip(columnas18, range(len(columnas18)))) for _ in range(10)]
-    sentencias = cliente.lote_para(filas18, "reporte_diario", columnas18)
+    # c) Troceado: 19 columnas -> 5 filas por sentencia; 2 columnas -> 50.
+    columnas19 = list(ESQUEMA["reporte_diario"])
+    if len(columnas19) != 19 or columnas19[-1] != NOMBRE_ID_BASE:
+        problemas.append("reporte_diario deberia tener 19 columnas con id_corrida_base")
+    filas19 = [dict(zip(columnas19, range(len(columnas19)))) for _ in range(10)]
+    sentencias = cliente.lote_para(filas19, "reporte_diario", columnas19)
     if len(sentencias) != 2:
-        problemas.append("10 filas de 18 columnas deberian dar 2 sentencias")
-    elif len(sentencias[0]["params"]) != 5 * 18:
-        problemas.append("con 18 columnas deberian entrar 5 filas por sentencia")
+        problemas.append("10 filas de 19 columnas deberian dar 2 sentencias")
+    elif len(sentencias[0]["params"]) != 5 * 19:
+        problemas.append("con 19 columnas deberian entrar 5 filas por sentencia")
     columnas2 = ["slug", "precio_usd"]
     filas2 = [{"slug": "s" + str(i), "precio_usd": i} for i in range(100)]
     sentencias2 = cliente.lote_para(filas2, "ventas_reales", columnas2)
@@ -912,19 +962,19 @@ def _autoverificar() -> List[str]:
         problemas.append("con 2 columnas deberian entrar 50 filas por sentencia")
 
     # d) 200 filas caben en UNA peticion con varias sentencias (R4).
-    filas200 = [dict(zip(columnas18, range(len(columnas18)))) for _ in range(200)]
+    filas200 = [dict(zip(columnas19, range(len(columnas19)))) for _ in range(200)]
     cliente200, llamadas200 = _cliente_con(
         [_respuesta({"success": True, "result": []})], token, cuenta, base
     )
     escritas = cliente200.escribir_filas(
-        "reporte_diario", columnas18, filas200
+        "reporte_diario", columnas19, filas200
     )
     if escritas != 200:
         problemas.append("escribir_filas no devuelve las 200 filas")
     if len(llamadas200) != 1:
         problemas.append("200 filas deberian ir en UNA sola peticion a /raw")
     elif len(json.loads(llamadas200[0]["cuerpo"])["batch"]) != 40:
-        problemas.append("200 filas con 18 columnas deberian ser 40 sentencias")
+        problemas.append("200 filas con 19 columnas deberian ser 40 sentencias")
 
     # e) Un 429 se reintenta; un 400 no.
     esperas: List[float] = []
@@ -987,6 +1037,37 @@ def _autoverificar() -> List[str]:
             esperado = "PRIMARY KEY (" + ", ".join(clave) + ")"
         if not any(esperado in ddl for ddl in DDL_TABLAS):
             problemas.append("el DDL no declara la clave primaria de " + tabla)
+
+    # h) Migracion idempotente de id_corrida_base (D-053), sin red.
+    filas_columnas = [
+        {"name": nombre} for nombre in ESQUEMA["reporte_diario"][:-1]
+    ]
+    migrar, llamadas_migrar = _cliente_con(
+        [
+            _respuesta({"success": True,
+                        "result": [{"results": filas_columnas}]}),
+            _respuesta({"success": True, "result": []}),
+        ],
+        token, cuenta, base,
+    )
+    if not migrar.asegurar_columna_id_corrida_base():
+        problemas.append("la migracion no detecto que falta la columna")
+    if len(llamadas_migrar) != 2:
+        problemas.append("la migracion deberia consultar y hacer un ALTER")
+    elif "ALTER TABLE reporte_diario ADD COLUMN id_corrida_base" not in str(
+            llamadas_migrar[1]["cuerpo"]):
+        problemas.append("la migracion no lanzo el ALTER TABLE esperado")
+
+    ya, llamadas_ya = _cliente_con(
+        [_respuesta({"success": True, "result": [{"results": [
+            {"name": nombre} for nombre in ESQUEMA["reporte_diario"]
+        ]}]})],
+        token, cuenta, base,
+    )
+    if not ya.asegurar_columna_id_corrida_base():
+        problemas.append("la migracion con la columna presente deberia dar True")
+    if len(llamadas_ya) != 1:
+        problemas.append("la segunda pasada de la migracion no debe hacer ALTER")
 
     return problemas
 

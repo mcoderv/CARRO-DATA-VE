@@ -202,20 +202,33 @@ Cada paso indica qué se escribe y en qué almacén. La corrida **nunca** public
 
 | # | Módulo | Acción | Artefacto producido | Escritura |
 |---|---|---|---|---|
-| 1 | `main` | Calcula `fecha_reporte` en hora VET y abre la corrida | `id_corrida` | `D1.corridas` (estado=iniciando) |
-| 2 | `main` | Extrae catálogo | `list[dict]` en memoria | — |
-| 3 | `main` | Extrae precios de cierre | `list[dict]` en memoria | — |
-| 4 | `almacenamiento/r2` | Sube ambos crudos **verbatim** con su clave de corrida (D-052) | `raw/catalogo/AAAA-MM-DD/<id_corrida>.json`, `raw/ventas/AAAA-MM-DD/<id_corrida>.json` | `R2 conduce-raw` |
-| 5 | `almacenamiento/r2` | Calcula y guarda SHA-256 de cada crudo | 2 hashes | `D1.corridas` |
-| 6 | `calidad/evaluador` | Evalúa cada vehículo contra `rules_v2` | Veredicto por vehículo | — |
-| 7 | `metricas/diarias` | Agrega total, binario y medianas | Agregados del día | — |
-| 8 | `metricas/presencia` | Lee `vehiculos_vistos` de D1 y calcula nuevos / desaparecidos | Conteos de movimiento | — |
-| 9 | `metricas/presencia` | Cruza con `/sale-prices` para separar vendidos de retirados | `desaparecidos_vendidos` / `_retirados` | — |
-| 10 | `metricas/cambios_precio` | Compara con el último precio conocido | Eventos de cambio | — |
-| 11 | `main` | Escribe en D1 por lotes, **eliminando antes** la fila de la fecha si existe | 7 tablas | `D1` (batch) |
-| 12 | `publicacion/reporte` | Arma los 3 JSON con el contrato v1 | 3 dicts | — |
-| 13 | `almacenamiento/r2` | Publica los 3 JSON | `publico/*.json` | `R2 conduce-publico` |
-| 14 | `main` | Cierra la corrida | estado=ok, duracion, conteos | `D1.corridas` |
+| 1 | `main` | Calcula `fecha_reporte` en hora VET, crea/migra el esquema (`id_corrida_base`, D-053) y abre la corrida | `id_corrida` | `D1.corridas` (estado=iniciando) |
+| 2 | `main` | Resuelve la base report-to-report (D-053): en reejecución reutiliza el `id_corrida_base` guardado en la fila de hoy; si no, busca el último `reporte_diario` con `fecha_reporte < hoy` | `id_corrida_base`, `fecha_comparacion`, catálogo y precios base | — |
+| 3 | `almacenamiento/r2` | Lee el crudo base con GET firmado del bucket privado usando la cadena `reporte_diario.id_corrida` → `corridas.clave_r2_catalogo` (acepta clave por corrida y clave plana heredada, D-052) | `list[dict]` base y precios base | `R2 conduce-raw` (lectura) |
+| 4 | `main` | Extrae catálogo | `list[dict]` en memoria | — |
+| 5 | `main` | Extrae precios de cierre | `list[dict]` en memoria | — |
+| 6 | `almacenamiento/r2` | Sube ambos crudos **verbatim** con su clave de corrida (D-052) | `raw/catalogo/AAAA-MM-DD/<id_corrida>.json`, `raw/ventas/AAAA-MM-DD/<id_corrida>.json` | `R2 conduce-raw` |
+| 7 | `almacenamiento/r2` | Calcula y guarda SHA-256 de cada crudo | 2 hashes | `D1.corridas` |
+| 8 | `calidad/evaluador` | Evalúa cada vehículo contra `rules_v2` | Veredicto por vehículo | — |
+| 9 | `metricas/diarias` | Agrega total, binario y medianas | Agregados del día | — |
+| 10 | `metricas/presencia` | Recibe el catálogo base y calcula nuevos / desaparecidos (deja de leer `vehiculos_vistos` para comparar) | Conteos de movimiento | — |
+| 11 | `metricas/presencia` | Cruza con `/sale-prices` para separar vendidos de retirados | `desaparecidos_vendidos` / `_retirados` | — |
+| 12 | `metricas/cambios_precio` | Recibe los precios base del crudo del reporte anterior y compara | Eventos de cambio | — |
+| 13 | `main` | Verifica el invariante aditivo antes de publicar: `total_ayer + nuevos - desaparecidos = total_hoy`; si no cuadra, falla la corrida | — | — |
+| 14 | `main` | Escribe en D1 por lotes, **eliminando antes** la fila de la fecha si existe; guarda `id_corrida_base` en la fila del día | 7 tablas | `D1` (batch) |
+| 15 | `publicacion/reporte` | Arma los 3 JSON con el contrato v1 | 3 dicts | — |
+| 16 | `almacenamiento/r2` | Publica los 3 JSON | `publico/*.json` | `R2 conduce-publico` |
+| 17 | `main` | Cierra la corrida | estado=ok, duracion, conteos | `D1.corridas` |
+
+### Base report-to-report (D-053)
+
+La comparación de presencia y de precios se hace contra el **último reporte publicado**, no contra la unión de corridas del día. La base se lee del crudo del catálogo en `conduce-raw` por la cadena `reporte_diario.id_corrida` → `corridas.clave_r2_catalogo`.
+
+- **Reejecución del mismo día:** si la fila de `reporte_diario` de hoy ya tiene `id_corrida_base`, se reutiliza esa base (misma `fecha_comparacion`, mismo crudo). La base nunca es la corrida de hoy. Si la base guardada apunta a una corrida inexistente o su crudo no se puede leer, la corrida **falla** (`health.json` = `fallo`, sin `latest.json`), sin caer a otra base ni a día 1.
+- **Sin fila de hoy, o fila anterior a D-053:** se usa el `reporte_diario` más reciente con `fecha_reporte < hoy` y se guarda su `id_corrida` como `id_corrida_base`. Si no hay ninguno: día 1, `id_corrida_base` NULL, `movimiento` null y cambios 0, sin fallo.
+- **Migración del esquema:** `reporte_diario` pasa de 18 a 19 columnas con `id_corrida_base TEXT NULL`. El pipeline consulta `SELECT name FROM pragma_table_info('reporte_diario')` y solo lanza `ALTER TABLE` si falta; tolera `duplicate column name` en un ALTER concurrente. La columna queda también en el DDL de `CREATE TABLE IF NOT EXISTS`.
+- **Módulos puros:** `presencia.py` y `cambios_precio.py` reciben el catálogo y los precios base como entrada; `vehiculos_vistos` se conserva como historia, pero ya no alimenta la comparación. El mecanismo `SQL_PRECIOS_PREVIOS_HOY` de D-049 queda retirado.
+- **Invariante:** antes de publicar se comprueba `total_ayer + nuevos - desaparecidos = total_hoy` sobre los vehículos con id; si no cuadra, la corrida falla y no publica cifras inventadas.
 
 ### Punto de control de idempotencia
 
@@ -346,10 +359,13 @@ Conectado al dominio **datosve.maryendigital.com** (no `r2.dev`), con CORS limit
 | `desaparecidos_retirados` | INTEGER | Desaparecidos sin venta confirmada |
 | `cambios_bajadas` | INTEGER | Vehículos que bajaron de precio |
 | `cambios_subidas` | INTEGER | Vehículos que subieron de precio |
-| `fecha_comparacion` | TEXT NULL | El "ayer" real usado (último día exitoso) |
+| `fecha_comparacion` | TEXT NULL | El "ayer" real usado (último día exitoso publicado) |
 | `version_reglas` | TEXT | Reglas aplicadas ese día |
 | `id_corrida` | TEXT | Corrida que generó la fila |
 | `generado_utc` | TEXT | Instante de generación |
+| `id_corrida_base` | TEXT NULL | Corrida del reporte base contra el que se comparó (NULL en día 1); añadida por D-053 |
+
+`id_corrida_base` se añadió con migración idempotente (18 → 19 columnas): el pipeline consulta `pragma_table_info('reporte_diario')` y lanza `ALTER TABLE ... ADD COLUMN id_corrida_base TEXT NULL` solo si falta, tolerando `duplicate column name`. La migración corre al arrancar cada corrida.
 
 #### `metricas_modelo` — 1 fila por modelo vigilado por día
 
