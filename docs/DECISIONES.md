@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha de creación:** 2026-12-01  
-**Estado:** En ejecución - Fase 2 (código) · 15 de 16 piezas (D-053 aceptada el 2026-12-16)  
+**Estado:** En ejecución - Fase 2 (código) · 15 de 16 piezas (D-053 y D-054 aceptadas el 2026-12-16)  
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 **Documentos relacionados:** `docs/PLAN.md`, `docs/ARQUITECTURA.md`, `docs/CONTRATO-DATOS.md`, `docs/REGLAS-CALIDAD.md`
@@ -117,6 +117,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-051 | La web va en un repo nuevo y dedicado (`mcoderv/CARRO-DATA-WEB`), en `datos.maryendigital.com`, sin tocar el Worker `maryendigital`; el CORS se amplía | 2026-12-12 | `docs/WEB.md`, `PLAN.md`, `ARQUITECTURA.md`, `CONTRATO-DATOS.md`, `README.md`, `AGENTS.md`, `HANDOVER-IA.md`, `PENDIENTE.md`, skill |
 | D-052 | El crudo del bucket privado lleva una clave por corrida: `raw/<origen>/<fecha>/<corrida>.json` | 2026-12-14 | `src/almacenamiento/r2.py`, `src/main.py`, `tests/test_almacenamiento_r2.py`, `docs/ARQUITECTURA.md` |
 | D-053 | La base de comparación es el reporte publicado del día de referencia (report-to-report). Decidida el 2026-12-15; implementada y aceptada el 2026-12-16 | 2026-12-15 | `src/main.py`, `src/almacenamiento/d1.py`, `src/almacenamiento/r2.py`, `docs/ARQUITECTURA.md`, `docs/PENDIENTE.md` |
+| D-054 | La web estática se sirve con un Cloudflare Worker `carro-data-web-ve` (Workers Assets/Builds) conectado al repo `mcoderv/CARRO_DATA_WEB_VE`; sustituye el hosting de D-051 | 2026-12-16 | `docs/WEB.md`, `docs/PENDIENTE.md`, `src/config.py`, repo `mcoderv/CARRO_DATA_WEB_VE` |
 
 ---
 
@@ -1069,6 +1070,19 @@ declara.
 
 ---
 
+### D-054: La web estática se sirve con un Cloudflare Worker con Assets/Builds conectado a Git
+**Fecha:** 2026-12-16  
+**Contexto:** D-051 designó Cloudflare Pages para publicar la web en `datos.maryendigital.com`. El owner creó un Worker conectado a Git llamado `carro-data-web-ve`, enlazado al repositorio público `mcoderv/CARRO_DATA_WEB_VE` (rama `main`), con el asistente de "Comando de compilación" vacío y deploy `npx wrangler deploy`. El asistente de Cloudflare ya no ofrece Pages; el hosting debe usar Workers Assets/Builds.  
+**Opciones:**  
+1. Mantener Cloudflare Pages y buscar otro flujo de alta.  
+2. Servir la web estática con el Worker `carro-data-web-ve` (Workers Assets/Builds) conectado al repo `mcoderv/CARRO_DATA_WEB_VE`.  
+**Decisión:** Opción 2.  
+**Justificación:** El Worker ya existe, está conectado a Git y despliega con `npx wrangler deploy`; los archivos estáticos viven en `./public` y se publican sin backend ni pagos. Sustituye solo la parte de hosting de D-051 (Cloudflare Pages); el resto de D-051 sigue vigente: repo nuevo y dedicado, dominio `datos.maryendigital.com`, CORS ampliado y sin tocar `maryendigital`.  
+**Consecuencias:** El repo de la web es `mcoderv/CARRO_DATA_WEB_VE` (público, rama `main`), con `wrangler.jsonc` (`name: carro-data-web-ve`, `assets.directory: ./public`) y la página en `public/index.html`. La URL de la web sigue siendo `https://datos.maryendigital.com`; no se toca el Worker `maryendigital`, ni `maryendigital_page`, ni `r2.dev`; sin pagos. El CORS del bucket `conduce-publico` sigue pendiente de aplicación por el owner; `ORIGENES_CORS` en `src/config.py` ya incluye `https://datos.maryendigital.com`.  
+**Versión afectada:** `docs/WEB.md`, `docs/PENDIENTE.md`, `src/config.py`, `mcoderv/CARRO_DATA_WEB_VE` (`public/index.html`, `wrangler.jsonc`, `README.md`)
+
+---
+
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
 
 Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sección 5 cuando se decidan.
@@ -1114,8 +1128,9 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.19 | 2026-12-14 | Añadida D-052 (el crudo del bucket privado lleva una clave por corrida: `raw/<origen>/<fecha>/<corrida>.json`). Tres tests nuevos en `tests/test_almacenamiento_r2.py` | MCode |
 | 1.20 | 2026-12-15 | Añadida D-053 (la base de comparación es el reporte publicado del día de referencia: report-to-report). Decidida, pendiente de implementar; el mecanismo de precios previos de D-049 queda obsoleto | Qwen3.7 |
 | 1.21 | 2026-12-16 | D-053 implementada y aceptada: gate 17/17, primera corrida real (2026-12-16) con movimiento report-to-report e invariante cuadrado, migración 18 -> 19 aplicada en D1. Segunda pasada de cifras en README, ESTADO y WEB | Dev CARRO-DATA-VE |
+| 1.22 | 2026-12-16 | Añadida D-054: la web estática se sirve con el Cloudflare Worker `carro-data-web-ve` (Workers Assets/Builds) conectado al repo `mcoderv/CARRO_DATA_WEB_VE`; sustituye solo el hosting de D-051. Se actualiza `ORIGENES_CORS` con `https://datos.maryendigital.com` | Dev CARRO-DATA-VE |
 
 ---
 
 **Fin del documento DECISIONES.md**  
-**Próximo paso:** la pieza 16, la web en `datos.maryendigital.com` (consume `latest.json` y avisa si el reporte tiene más de 48 h; detalle en `docs/WEB.md`). El estado completo está en `docs/PENDIENTE.md`.
+**Próximo paso:** cerrar la pieza 16 (la web en `datos.maryendigital.com`): el owner aplica el CORS del bucket `conduce-publico` con `wrangler`, hace commit/push de la web en `mcoderv/CARRO_DATA_WEB_VE` y verifica que `latest.json` carga sin error de CORS y que la página muestra los bloques del contrato v1 (detalle en `docs/WEB.md`). El estado completo está en `docs/PENDIENTE.md`.

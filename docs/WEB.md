@@ -7,8 +7,9 @@
 > y publica los tres JSON del contrato v1; el cron está configurado, pero su disparo a las 02:30
 > VET aún no se ha observado. Lo que falta es la página que los lee.
 >
-> Se apoya en `docs/CONTRATO-DATOS.md` (los 57 campos y las reglas de lectura) y en la decisión
-> **D-051** de `docs/DECISIONES.md` (repo nuevo, subdominio nuevo y ampliación del CORS).
+> Se apoya en `docs/CONTRATO-DATOS.md` (los 57 campos y las reglas de lectura) y en las decisiones
+> **D-051** (repo nuevo, subdominio nuevo y ampliación del CORS) y **D-054** (hosting con
+> Cloudflare Worker `carro-data-web-ve` conectado a Git).
 
 ---
 
@@ -28,19 +29,24 @@ datos**. No describe el pipeline: para eso están `docs/ARQUITECTURA.md` y `docs
 
 ## 2 · Decisión y su fecha
 
-**Fecha de la decisión: 2026-12-12 (VET).** Queda registrada como **D-051** en
-`docs/DECISIONES.md`.
+**Fecha de la decisión: 2026-12-12 (VET) para D-051 y 2026-12-16 para D-054.** Quedan
+registradas en `docs/DECISIONES.md`.
 
 La decisión es esta:
 
-1. La web vive en un **repositorio nuevo y dedicado**, creado para esto. No se reutiliza
-   `maryendigital_page` (el landing "en construcción" de la agencia) ni se mete dentro de
-   CARRO_DATA_VE, que queda solo como pipeline.
+1. La web vive en un **repositorio nuevo y dedicado**, creado para esto: `mcoderv/CARRO_DATA_WEB_VE`
+   (público, rama `main`). No se reutiliza `maryendigital_page` (el landing "en construcción" de
+   la agencia) ni se mete dentro de CARRO_DATA_VE, que queda solo como pipeline.
 2. La web se publica en un **subdominio nuevo** del dominio de la agencia:
    `https://datos.maryendigital.com`. Es un origen **distinto** del de los JSON
    (`https://datosve.maryendigital.com`), así que el CORS del bucket hay que **ampliarlo**.
 3. El Worker `maryendigital` (que sirve `maryendigital.com`) **no se toca**. Tampoco se usa
    `r2.dev`.
+4. **D-054 (2026-12-16):** el hosting es el **Cloudflare Worker `carro-data-web-ve`** con
+   Workers Assets/Builds conectado a Git y al repo `mcoderv/CARRO_DATA_WEB_VE` (rama `main`),
+   con el asistente de "Comando de compilación" vacío, deploy `npx wrangler deploy` y carpeta de
+   assets `./public`. Sustituye solo la parte de hosting de D-051 (Cloudflare Pages); el resto de
+   D-051 sigue vigente. Sin pagos.
 
 Antes de esta decisión, varios documentos decían que la web iba en `maryendigital.com`. Eso ya no
 es cierto: la web va en `datos.maryendigital.com` y los documentos remiten aquí.
@@ -51,15 +57,17 @@ es cierto: la web va en `datos.maryendigital.com` y los documentos remiten aquí
 
 | Dato | Valor |
 |---|---|
-| Repositorio | `mcoderv/CARRO-DATA-WEB` |
+| Repositorio | `mcoderv/CARRO_DATA_WEB_VE` |
 | Visibilidad | **público** |
+| Rama | `main` |
 | Quién lo crea | **El owner.** El agente no crea repositorios ni escribe en GitHub |
-| Despliegue | **Cloudflare Pages**, conectado a ese repositorio |
+| Despliegue | **Cloudflare Worker `carro-data-web-ve`** (Workers Assets/Builds) conectado a Git; build command vacío, deploy `npx wrangler deploy` |
+| Carpeta de assets | `./public` (configurada en `wrangler.jsonc`) |
 | URL de la web | `https://datos.maryendigital.com` |
 
-El owner crea el repositorio nuevo, conecta Cloudflare Pages y apunta el subdominio
-`datos.maryendigital.com` a ese proyecto de Pages. El agente le entrega los archivos con su ruta
-exacta y su sha256; el commit y el push los hace el owner.
+El owner creó el Worker conectado al repositorio y apunta el subdominio `datos.maryendigital.com`
+a ese Worker. El agente le entrega los archivos con su ruta exacta y su sha256; el commit y el
+push los hace el owner.
 
 **NO se toca:**
 
@@ -99,27 +107,24 @@ autorizar ese origen.
 
 **CORS real medido el 2026-12-09 (D-039):**
 
-- Orígenes permitidos: `https://maryendigital.com` y `https://www.maryendigital.com`.
+- Orígenes permitidos en el bucket: `https://maryendigital.com` y `https://www.maryendigital.com`.
 - Métodos: solo `GET` y `HEAD`.
-- `ORIGENES_CORS` en `src/config.py` refleja exactamente esa lista.
 
-El origen de la web nueva, `https://datos.maryendigital.com`, **no está en esa lista**. Hay que
-añadirlo. Es un cambio de **código + infraestructura** y exige la orden del owner; el agente lo
-documenta, no lo ejecuta.
+El origen de la web nueva, `https://datos.maryendigital.com`, **todavía no está aplicado en el
+bucket**. Hay que añadirlo con `wrangler`; el agente lo documenta, no lo ejecuta.
 
-### 5.1 · Cambio pendiente en el código
+### 5.1 · Cambio en el código (hecho)
 
-En `src/config.py`, añadir el origen nuevo a la tupla `ORIGENES_CORS` para que la constante siga
-reflejando el CORS real (D-039):
+En `src/config.py`, la tupla `ORIGENES_CORS` ya incluye el origen nuevo (D-051, D-054):
 
 ```text
 ("https://maryendigital.com", "https://www.maryendigital.com", "https://datos.maryendigital.com")
 ```
 
-La constante es **declarativa**: ningún código la consume. Aun así se mantiene alineada con el
-bucket para que la documentación y la infraestructura no se contradigan.
+La constante es **declarativa**: ningún código la consume. Queda adelantada al bucket hasta que
+el owner aplique el cambio de §5.2.
 
-### 5.2 · Cambio pendiente en el bucket
+### 5.2 · Cambio pendiente en el bucket (lo hace el owner)
 
 El owner ejecuta estos comandos (el formato es el de la **API de Workers** de `wrangler`, no el
 `put-bucket-cors` de S3):

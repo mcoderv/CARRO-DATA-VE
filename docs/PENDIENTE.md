@@ -8,7 +8,7 @@
 > `docs/HANDOVER-IA.md` y `.opencode/skills/carro-data-ve.md` — **remiten aquí** en lugar de
 > repetir cifras. Si dos documentos dan dos números distintos, **gana esta tabla**.
 >
-> Última actualización: **2026-12-16**.
+> Última actualización: **2026-12-16** (D-054 y pieza 16 en curso).
 
 ---
 
@@ -33,7 +33,7 @@ El número de piezas no cambia: son 16, con el mismo orden de siempre. Cambia cu
 | 13 | `src/main.py` | 3–12 | Orquestador idempotente: corre dos veces el mismo día y el resultado es el mismo | ✅ HECHO — base report-to-report desde el crudo del último reporte publicado, `id_corrida_base` guardado, invariante antes de publicar (D-053), `health.json` siempre y los 3 JSON sin parcial (D-049); crudos con clave por corrida (D-052) |
 | 14 | `tests/` | 3–13 | Todas las pruebas pasan **sin red y sin credenciales** | ✅ HECHO — 315 tests en 15 ficheros, sin red ni credenciales, dentro del gate |
 | 15 | `.github/workflows/reporte-diario.yml` | 13 | Dispara el cron y acepta reejecución manual | ✅ HECHO — cron `30 6 * * *` (06:30 UTC = 02:30 VET), `workflow_dispatch`, sin `continue-on-error`; el gate lo valida (D-050) |
-| 16 | Integración web en `datos.maryendigital.com` (repo nuevo `mcoderv/CARRO-DATA-WEB`; detalle en `docs/WEB.md`) | 12 | La web consume `latest.json` y avisa si el reporte tiene más de 48 h | ⬜ PENDIENTE |
+| 16 | Integración web en `datos.maryendigital.com` (repo nuevo `mcoderv/CARRO_DATA_WEB_VE`; detalle en `docs/WEB.md`) | 12 | La web consume `latest.json` y avisa si el reporte tiene más de 48 h | ⬜ PENDIENTE — archivos web preparados localmente (D-054); faltan commit/push, deploy y CORS del bucket |
 
 **Resumen:** 15 de 16 piezas hechas; D-053 aceptada el 2026-12-16 (ver §1.1). El siguiente paso es la pieza 16: la web en `datos.maryendigital.com` (detalle en `docs/WEB.md`).
 
@@ -63,6 +63,20 @@ Decidida el 2026-12-15 (cuerpo en `docs/DECISIONES.md` §5); **implementada y ac
   hasta que exista el modo de reproceso (P-004, abierta).
 - Segunda pasada de cifras hecha en `README.md`, `docs/ESTADO.md` y `docs/WEB.md`.
 
+### 1.2 · D-054 aceptada: hosting de la web con Cloudflare Worker
+
+Decidida y aceptada el 2026-12-16 (cuerpo en `docs/DECISIONES.md` §5). Sustituye solo el hosting
+de D-051 (Cloudflare Pages). La web estática vive en `mcoderv/CARRO_DATA_WEB_VE` (rama `main`)
+y se sirve con el Cloudflare Worker `carro-data-web-ve` (Workers Assets/Builds conectado a Git),
+build command vacío, deploy `npx wrangler deploy`, assets en `./public`, dominio
+`https://datos.maryendigital.com`. Sin pagos; no se toca el Worker `maryendigital`, ni
+`maryendigital_page`, ni `r2.dev`.
+
+- Archivos preparados en el repo de la web: `public/index.html`, `wrangler.jsonc` y `README.md`.
+- `ORIGENES_CORS` en `src/config.py` ya incluye `https://datos.maryendigital.com`.
+- **Pendiente del owner:** aplicar el CORS del bucket `conduce-publico` con `wrangler` (§4 fila
+  9), hacer commit/push de la web y verificar la carga de `latest.json` sin error de CORS.
+
 ### Cómo se comprueba lo que está hecho
 
 Un solo comando, sin red y sin credenciales:
@@ -90,7 +104,7 @@ coherencia de los documentos. El resultado esperado es
 | Dominio `datosve.maryendigital.com` conectado | ✅ CNAME `datosve` → `conduce-publico` |
 | Base D1 creada | ✅ `carro-data-ve` · `c22f52c7-a092-4cb9-b07a-3a4037c854d0` |
 | 5 secrets en GitHub | ✅ los 5 cargados el 2026-12-08 |
-| Orden "haz código" | ✅ dada para las piezas 7, 8, 9, 10, 11, 12 y 13 y para el cargador de `.env` (`src/entorno.py`); y el 2026-12-15 para implementar D-053 y cerrar su documentación |
+| Orden "haz código" | ✅ dada para las piezas 7, 8, 9, 10, 11, 12 y 13 y para el cargador de `.env` (`src/entorno.py`); el 2026-12-15 para implementar D-053 y cerrar su documentación; y el 2026-12-16 para D-054 y la pieza 16 (web) |
 
 ---
 
@@ -118,17 +132,19 @@ coherencia de los documentos. El resultado esperado es
 | 4 | ~~Decidir el techo de R03~~ | **Resuelto** el 03-dic-2026: se queda en +1 (D-028) |
 | 5 | ~~Siguiente pieza de la Fase 2~~ | **Hecho** el 2026-12-10 (piezas 7, 8, 9, 10, 11, 12, 13 y 15); la siguiente es la pieza 16 (la web en `datos.maryendigital.com`, detalle en `docs/WEB.md`) |
 | 6 | ~~Leer el CORS real del bucket y alinear `ORIGENES_CORS`~~ | **Hecho** el 2026-12-09 (D-039): medido con `wrangler`; el bucket ya era correcto y `src/config.py` se alineó con él |
-| 7 | Crear el repositorio nuevo de la web (`mcoderv/CARRO-DATA-WEB`, público) | Owner |
-| 8 | Apuntar el CNAME `datos` de `maryendigital.com` al proyecto de Cloudflare Pages de la web | Owner |
-| 9 | Ampliar el CORS del bucket `conduce-publico` con `https://datos.maryendigital.com` (y el ajuste declarativo de `ORIGENES_CORS` en `src/config.py`) | Owner — el CORS del bucket se hace con `wrangler`; `src/config.py` espera la orden "haz código" (ver `docs/WEB.md`) |
+| 7 | ~~Crear el repositorio nuevo de la web~~ | **Hecho** el 2026-12-16: `mcoderv/CARRO_DATA_WEB_VE` (público), Worker `carro-data-web-ve` conectado a Git (D-054) |
+| 8 | Apuntar `datos.maryendigital.com` al Worker `carro-data-web-ve` (ya no Pages) | Owner — verificar el dominio personalizado del Worker |
+| 9 | Ampliar el CORS del bucket `conduce-publico` con `https://datos.maryendigital.com` | Owner — el CORS del bucket se hace con `wrangler` (ver `docs/WEB.md` §5.2); `ORIGENES_CORS` en `src/config.py` ya está actualizado |
 
 ---
 
 ## 5 · Regla del proyecto
 
 **No se escribe código sin la orden explícita del owner ("haz código").** D-053 está cerrada
-(ver §1.1); lo siguiente es **la pieza 16 de la lista** (la web en `datos.maryendigital.com`,
-detalle en `docs/WEB.md`); se entrega con su comando de validación, un paso a la vez.
+(ver §1.1) y D-054 está aceptada (ver §1.2). Lo siguiente es cerrar **la pieza 16 de la lista**
+(la web en `datos.maryendigital.com`, detalle en `docs/WEB.md`): el owner aplica el CORS del
+bucket, hace commit/push de `mcoderv/CARRO_DATA_WEB_VE` y verifica la página; se entrega con su
+comando de validación, un paso a la vez.
 
 **GitHub es de SOLO LECTURA para el agente.** El owner hace el commit y el push; el agente le
 entrega los archivos con su ruta exacta de destino y su sha256 (ver `docs/HANDOVER-IA.md` §9).

@@ -317,12 +317,15 @@ DOMINIO_PUBLICO: Final[str] = "https://datosve.maryendigital.com/publico/"
 ORIGENES_CORS: Final[tuple[str, ...]] = (
     "https://maryendigital.com",
     "https://www.maryendigital.com",
+    "https://datos.maryendigital.com",
 )
 """Origenes CORS que puede usar la web para leer los JSON publicos.
 
-Refleja el CORS REALMENTE APLICADO en el bucket `conduce-publico`, medido
-el 2026-12-09 con `wrangler r2 bucket cors list`: esos dos origenes y solo
-GET y HEAD (D-039, cierra P-007).
+Incluye los dos origenes medidos el 2026-12-09 en el bucket
+`conduce-publico` (D-039, cierra P-007) y el origen de la web nueva
+`https://datos.maryendigital.com` (D-051, D-054). El bucket se amplia a
+mano con `wrangler`; hasta que el owner lo aplique, la web fallara el
+fetch por CORS aunque la constante ya lo declare.
 
 Es una constante DECLARATIVA: ningun codigo la consume, porque ningun paso
 del pipeline configura el bucket (eso se hace a mano con wrangler). Si el
