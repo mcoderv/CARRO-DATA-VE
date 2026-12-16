@@ -35,7 +35,7 @@ CARRO_DATA_VE/
 │   ├── almacenamiento/       # Adapters para R2 (S3 API) y D1 (REST API)
 │   ├── publicacion/          # Generador de latest.json / history.json / health.json
 │   └── main.py               # Orquestador idempotente (pieza 13)
-├── tests/                    # Suite completa: 14 ficheros, 295 tests, sin red y sin credenciales
+├── tests/                    # Suite completa: 15 ficheros, 315 tests, sin red y sin credenciales
 ├── data/                     # Snapshots crudos locales para desarrollo y pruebas
 ├── scripts/                  # Scripts auxiliares (uno por tarea, no código de producción)
 │   └── verificar_coherencia.py  # Comprueba que los documentos de docs/ sean coherentes
@@ -140,7 +140,7 @@ Autoverifica los conteos binarios, las dos medianas, `base_mediana` y el desglos
 ```cmd
 python -m unittest discover -s tests -v
 ```
-Corre la suite completa (14 ficheros, 295 tests), sin red y sin credenciales.
+Corre la suite completa (15 ficheros, 315 tests), sin red y sin credenciales.
 
 ```cmd
 python scripts\verificar_coherencia.py
@@ -158,12 +158,17 @@ La automatización diaria está **configurada** (no verificada a su hora): el wo
 - El paso del pipeline **no** lleva `continue-on-error`: si la corrida falla, el job queda rojo y GitHub avisa por email (D-050).
 - El gate lo valida antes de cada commit: `python scripts\verificar_workflow.py` (sin PyYAML ni red).
 
-El diseño completo está en `docs/ARQUITECTURA.md` §12. El pipeline **ya corrió en producción**:
-el 2026-12-11 se publicó el primer reporte (4.295 vehículos, corrida `deabc27a` a las 23:48 UTC) y
-la serie tiene dos puntos (2026-12-11 y 2026-12-12). El 2026-12-12 hay reporte (4.279 vehículos,
-corrida `1abba5bd` a las 15:53 UTC, manual: el cron a las 06:30 UTC **no disparó**). Con dos días
-exitosos, `movimiento` y `cambios_precio` ya tienen datos (2026-12-12: nuevos 1, desaparecidos 57,
-vendidos 1, retirados 56; cambios 0/0).
+El diseño completo está en `docs/ARQUITECTURA.md` §12. El pipeline **ya corrió en producción** y
+la serie publicada en `history.json` tiene **6 días** (del 2026-12-11 al 2026-12-16). La primera
+corrida real con D-053 fue el **2026-12-16** (en local): `CORRIDA OK: 2026-12-16 | 4368 vehiculos
+| 515 ventas | 2 peticiones`. El último reporte es del **2026-12-16**: **4.368 vehículos**,
+`meta.fecha_comparacion = "2026-12-15"`, movimiento 50 nuevos / 56 desaparecidos (1 vendido,
+55 retirados), cambios de precio 32 (26 bajadas, 6 subidas). El invariante cuadra:
+4.374 (base del 15-dic) + 50 - 56 = 4.368. `health.json` responde `estado: "ok"` con
+`fecha_ultimo_reporte: "2026-12-16"`.
+
+Los días 11 y 12 conservan sus cifras viejas en `history.json` hasta que exista el modo de
+reproceso (P-004, abierta); no se tocaron.
 
 ## Auditoría y Trazabilidad
 - Cada snapshot crudo en R2 es inmutable y tiene su SHA-256 registrado en la tabla `corridas` de D1.
@@ -178,14 +183,14 @@ https://github.com/mcoderv/CARRO-DATA-VE — privado, rama `main`.
 El estado **vive en `docs/PENDIENTE.md`** (fuente de verdad, D-041): la lista pieza a pieza con
 su criterio de aceptación. Este README no lo repite para que no se quede viejo.
 
-- **15 de 16 piezas hechas** (consultado el 2026-12-12): configuración y entorno, utilidades, cliente HTTP, fuentes, las 14 reglas de calidad, el evaluador, las métricas diarias, la presencia, los cambios de precio, el cliente de R2, el cliente de D1, el módulo de publicación, el orquestador y el workflow de GitHub Actions.
+- **15 de 16 piezas hechas** (consultado el 2026-12-16; la 16, la web, pendiente; D-053 aceptada el 2026-12-16): configuración y entorno, utilidades, cliente HTTP, fuentes, las 14 reglas de calidad, el evaluador, las métricas diarias, la presencia, los cambios de precio, el cliente de R2, el cliente de D1, el módulo de publicación, el orquestador y el workflow de GitHub Actions. D-053 es una decisión, no una pieza.
 - **La siguiente es la pieza 16:** la web en `datos.maryendigital.com` (repo nuevo y dedicado; detalle en `docs/WEB.md`), que consume `latest.json`.
 - **Contrato de datos:** v1 ✅ aprobado (57 campos)
 - **Reglas de calidad:** `rules_v2` ✅ aprobadas
 - **Esquema D1:** ✅ implementado (7 tablas; el DDL vive en `src/almacenamiento/d1.py`)
 - **Fase 1 (documentación):** ✅ cerrada y verificada
-- **Fase 2 (código):** 🚧 en curso — 295 tests en verde, gate con 17 chequeos
+- **Fase 2 (código):** 🚧 en curso — 315 tests en verde (1 skipped), gate con 17 chequeos
 
 ---
 *Proyecto desarrollado bajo principios de Ingeniería de Datos: Idempotencia, Trazabilidad, Evolución Aditiva y Separación Bronze/Silver/Gold.*
-*Última actualización de este README: 2026-12-12*
+*Última actualización de este README: 2026-12-16*

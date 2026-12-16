@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha de creación:** 2026-12-01  
-**Estado:** En ejecución - Fase 2 (código) · 15 de 16 piezas  
+**Estado:** En ejecución - Fase 2 (código) · 15 de 16 piezas (D-053 aceptada el 2026-12-16)  
 **Propietario:** Maryen Digital  
 **Ingeniero/Auditor:** Qwen3.8  
 **Documentos relacionados:** `docs/PLAN.md`, `docs/ARQUITECTURA.md`, `docs/CONTRATO-DATOS.md`, `docs/REGLAS-CALIDAD.md`
@@ -116,7 +116,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-050 | El cron del workflow va en UTC (`30 6 * * *`) y el paso del pipeline no lleva `continue-on-error` | 2026-12-10 | `.github/workflows/reporte-diario.yml` |
 | D-051 | La web va en un repo nuevo y dedicado (`mcoderv/CARRO-DATA-WEB`), en `datos.maryendigital.com`, sin tocar el Worker `maryendigital`; el CORS se amplía | 2026-12-12 | `docs/WEB.md`, `PLAN.md`, `ARQUITECTURA.md`, `CONTRATO-DATOS.md`, `README.md`, `AGENTS.md`, `HANDOVER-IA.md`, `PENDIENTE.md`, skill |
 | D-052 | El crudo del bucket privado lleva una clave por corrida: `raw/<origen>/<fecha>/<corrida>.json` | 2026-12-14 | `src/almacenamiento/r2.py`, `src/main.py`, `tests/test_almacenamiento_r2.py`, `docs/ARQUITECTURA.md` |
-| D-053 | La base de comparación es el reporte publicado del día de referencia (report-to-report) | 2026-12-15 | `src/main.py`, `src/almacenamiento/d1.py`, `src/almacenamiento/r2.py`, `docs/ARQUITECTURA.md`, `docs/PENDIENTE.md` |
+| D-053 | La base de comparación es el reporte publicado del día de referencia (report-to-report). Decidida el 2026-12-15; implementada y aceptada el 2026-12-16 | 2026-12-15 | `src/main.py`, `src/almacenamiento/d1.py`, `src/almacenamiento/r2.py`, `docs/ARQUITECTURA.md`, `docs/PENDIENTE.md` |
 
 ---
 
@@ -1018,7 +1018,8 @@ el nuevo. La clave publica no cambia: el bucket publico sigue admitiendo solo lo
 ---
 
 ### D-053: La base de comparación es el reporte publicado del día de referencia (report-to-report)
-**Fecha:** 2026-12-15
+**Fecha:** 2026-12-15  
+**Estado:** Decidida el 2026-12-15; implementada y aceptada el 2026-12-16 (gate 17/17, primera corrida real con movimiento report-to-report e invariante cuadrado, migración 18 -> 19 aplicada en D1).
 **Contexto:** La comparación de presencia y de precios se alimentaba de la unión de todas las
 corridas del día (`vehiculos_vistos` y el último precio conocido), no del reporte publicado.
 Medido: el 2026-12-12 publicó "1 nuevo / 57 desaparecidos" (56 retirados + 1 vendido) porque la
@@ -1112,8 +1113,9 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.9 | 2026-12-09 | Añadida D-039 (`ORIGENES_CORS` refleja el CORS real del bucket, medida con `wrangler`). Cierra P-007 | MCode |
 | 1.19 | 2026-12-14 | Añadida D-052 (el crudo del bucket privado lleva una clave por corrida: `raw/<origen>/<fecha>/<corrida>.json`). Tres tests nuevos en `tests/test_almacenamiento_r2.py` | MCode |
 | 1.20 | 2026-12-15 | Añadida D-053 (la base de comparación es el reporte publicado del día de referencia: report-to-report). Decidida, pendiente de implementar; el mecanismo de precios previos de D-049 queda obsoleto | Qwen3.7 |
+| 1.21 | 2026-12-16 | D-053 implementada y aceptada: gate 17/17, primera corrida real (2026-12-16) con movimiento report-to-report e invariante cuadrado, migración 18 -> 19 aplicada en D1. Segunda pasada de cifras en README, ESTADO y WEB | Dev CARRO-DATA-VE |
 
 ---
 
 **Fin del documento DECISIONES.md**  
-**Próximo paso:** implementar D-053 (base de comparación report-to-report) antes de la pieza 16. Después, la web en `datos.maryendigital.com` (consume `latest.json` y avisa si el reporte tiene más de 48 h; detalle en `docs/WEB.md`). El estado completo está en `docs/PENDIENTE.md`.
+**Próximo paso:** la pieza 16, la web en `datos.maryendigital.com` (consume `latest.json` y avisa si el reporte tiene más de 48 h; detalle en `docs/WEB.md`). El estado completo está en `docs/PENDIENTE.md`.

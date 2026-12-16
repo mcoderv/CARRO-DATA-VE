@@ -8,7 +8,7 @@
 > `docs/HANDOVER-IA.md` y `.opencode/skills/carro-data-ve.md` — **remiten aquí** en lugar de
 > repetir cifras. Si dos documentos dan dos números distintos, **gana esta tabla**.
 >
-> Última actualización: **2026-12-15**.
+> Última actualización: **2026-12-16**.
 
 ---
 
@@ -27,35 +27,41 @@ El número de piezas no cambia: son 16, con el mismo orden de siempre. Cambia cu
 | 7 | `src/metricas/diarias.py` | 6 | Total, `sin_errores`, `con_errores`, `con_advertencias`, las dos medianas y `base_mediana` | ✅ HECHO |
 | 8 | `src/metricas/presencia.py` | 4, 6, 7 | Nuevos, desaparecidos, vendidos vs retirados, desglose de Corolla y 4Runner | ✅ HECHO |
 | 9 | `src/metricas/cambios_precio.py` | 7 | Bajadas y subidas frente al último precio conocido | ✅ HECHO |
-| 10 | `src/almacenamiento/r2.py` | 1 | Sube crudo inmutable con SHA-256 y clave por corrida `raw/<origen>/<fecha>/<id_corrida>.json` (`id_corrida` obligatorio, D-052); publica los 3 JSON | ✅ HECHO — D-052 commiteado, sin corrida real todavía |
+| 10 | `src/almacenamiento/r2.py` | 1 | Sube crudo inmutable con SHA-256 y clave por corrida `raw/<origen>/<fecha>/<id_corrida>.json` (`id_corrida` obligatorio, D-052); publica los 3 JSON; lee el crudo base con GET firmado (D-053) | ✅ HECHO — primera corrida real con D-052 y D-053 el 2026-12-16 |
 | 11 | `src/almacenamiento/d1.py` | 1 | Lee y escribe por REST, con lotes de 200 y reintentos | ✅ HECHO |
 | 12 | `src/publicacion/reporte.py` | 7, 8, 9 | Arma los 3 JSON cumpliendo el contrato v1 (57 campos) y sus invariantes | ✅ HECHO |
-| 13 | `src/main.py` | 3–12 | Orquestador idempotente: corre dos veces el mismo día y el resultado es el mismo | ✅ HECHO — corrida completa de 14 pasos, idempotente por fecha, `health.json` siempre y los 3 JSON sin parcial (D-049); crudos con clave por corrida (D-052) |
-| 14 | `tests/` | 3–13 | Todas las pruebas pasan **sin red y sin credenciales** | ✅ HECHO — 298 tests en 14 ficheros, sin red ni credenciales, dentro del gate (295 + 3 de D-052) |
+| 13 | `src/main.py` | 3–12 | Orquestador idempotente: corre dos veces el mismo día y el resultado es el mismo | ✅ HECHO — base report-to-report desde el crudo del último reporte publicado, `id_corrida_base` guardado, invariante antes de publicar (D-053), `health.json` siempre y los 3 JSON sin parcial (D-049); crudos con clave por corrida (D-052) |
+| 14 | `tests/` | 3–13 | Todas las pruebas pasan **sin red y sin credenciales** | ✅ HECHO — 315 tests en 15 ficheros, sin red ni credenciales, dentro del gate |
 | 15 | `.github/workflows/reporte-diario.yml` | 13 | Dispara el cron y acepta reejecución manual | ✅ HECHO — cron `30 6 * * *` (06:30 UTC = 02:30 VET), `workflow_dispatch`, sin `continue-on-error`; el gate lo valida (D-050) |
 | 16 | Integración web en `datos.maryendigital.com` (repo nuevo `mcoderv/CARRO-DATA-WEB`; detalle en `docs/WEB.md`) | 12 | La web consume `latest.json` y avisa si el reporte tiene más de 48 h | ⬜ PENDIENTE |
 
-**Resumen:** 15 de 16 piezas hechas. Antes de la pieza 16 falta implementar **D-053** (base de comparación report-to-report, ver §1.1). La pieza 16 sigue siendo la web en `datos.maryendigital.com` (detalle en `docs/WEB.md`).
+**Resumen:** 15 de 16 piezas hechas; D-053 aceptada el 2026-12-16 (ver §1.1). El siguiente paso es la pieza 16: la web en `datos.maryendigital.com` (detalle en `docs/WEB.md`).
 
-### 1.1 · D-053 pendiente: base de comparación report-to-report
+### 1.1 · D-053 aceptada: base de comparación report-to-report
 
-Decidida el 2026-12-15 (cuerpo en `docs/DECISIONES.md` §5). **Falta implementarla.**
+Decidida el 2026-12-15 (cuerpo en `docs/DECISIONES.md` §5); **implementada y aceptada el
+2026-12-16**. Gate en `RESUMEN: 17 chequeos | 17 correctos | 0 fallos`; suite con 315 tests OK.
 
 - Base = el catálogo crudo del reporte publicado del día de referencia, leído de R2 con GET
   firmado por la cadena `reporte_diario.id_corrida` -> `corridas.clave_r2_catalogo` (D-052).
 - Si el crudo base no se puede leer, la corrida falla: `health.json` = "fallo" y no se publica
   `latest.json`. Día 1 sin previo: `movimiento` null y cambios 0, sin fallo.
 - Migración idempotente: `id_corrida_base TEXT NULL` en `reporte_diario` (18 -> 19 columnas),
-  detectada con `pragma_table_info` y `ALTER TABLE` solo si falta.
+  detectada con `pragma_table_info` y `ALTER TABLE` solo si falta. **Aplicada en D1** en la primera
+  corrida real.
 - `presencia.py` y `cambios_precio.py` siguen puros; `vehiculos_vistos` se conserva como historia;
-  el mecanismo de D-049 queda obsoleto.
+  el mecanismo de D-049 queda retirado.
 - Invariante aditivo: `total_ayer + nuevos - desaparecidos = total_hoy`.
-- Se acepta cuando: el gate da 17/17 con los tests nuevos; la primera corrida real publica
-  movimiento report-to-report y el invariante cuadra; y se hace la segunda pasada de cifras en
-  `README.md`, `docs/ESTADO.md` y `docs/WEB.md`.
-
-**Aún no se ha hecho ninguna corrida real con D-052 ni con D-053.** La reejecución de los días
-11 y 12 para corregir la serie depende del modo de reproceso (P-004, abierta).
+- **Primera corrida real con D-053 (2026-12-16, en local):** `CORRIDA OK: 2026-12-16 | 4368
+  vehiculos | 515 ventas | 2 peticiones`. `health.json`: `estado: "ok"`,
+  `fecha_ultimo_reporte: "2026-12-16"`. `latest.json`:
+  `meta.fecha_comparacion = "2026-12-15"`, movimiento 50 nuevos / 56 desaparecidos (1 vendido,
+  55 retirados), cambios de precio 32 (26 bajadas, 6 subidas) y total 4.368. Invariante:
+  4.374 (base del 15-dic) + 50 - 56 = 4.368.
+- La serie publicada en `history.json` tiene **6 días** (2026-12-11 al 2026-12-16). Los días
+  11 y 12 conservan sus cifras viejas (movimiento y precios calculados con el mecanismo anterior)
+  hasta que exista el modo de reproceso (P-004, abierta).
+- Segunda pasada de cifras hecha en `README.md`, `docs/ESTADO.md` y `docs/WEB.md`.
 
 ### Cómo se comprueba lo que está hecho
 
@@ -84,7 +90,7 @@ coherencia de los documentos. El resultado esperado es
 | Dominio `datosve.maryendigital.com` conectado | ✅ CNAME `datosve` → `conduce-publico` |
 | Base D1 creada | ✅ `carro-data-ve` · `c22f52c7-a092-4cb9-b07a-3a4037c854d0` |
 | 5 secrets en GitHub | ✅ los 5 cargados el 2026-12-08 |
-| Orden "haz código" | ✅ dada para las piezas 7, 8, 9, 10, 11, 12 y 13 y para el cargador de `.env` (`src/entorno.py`); y el 2026-12-15 para el bloque de documentación de D-053 |
+| Orden "haz código" | ✅ dada para las piezas 7, 8, 9, 10, 11, 12 y 13 y para el cargador de `.env` (`src/entorno.py`); y el 2026-12-15 para implementar D-053 y cerrar su documentación |
 
 ---
 
@@ -120,10 +126,9 @@ coherencia de los documentos. El resultado esperado es
 
 ## 5 · Regla del proyecto
 
-**No se escribe código sin la orden explícita del owner ("haz código").** Cuando la haya, lo
-siguiente es **implementar D-053** (ver §1.1) y después **la pieza 16 de la lista** (la web en
-`datos.maryendigital.com`, detalle en `docs/WEB.md`); se entrega con su
-comando de validación, un paso a la vez.
+**No se escribe código sin la orden explícita del owner ("haz código").** D-053 está cerrada
+(ver §1.1); lo siguiente es **la pieza 16 de la lista** (la web en `datos.maryendigital.com`,
+detalle en `docs/WEB.md`); se entrega con su comando de validación, un paso a la vez.
 
 **GitHub es de SOLO LECTURA para el agente.** El owner hace el commit y el push; el agente le
 entrega los archivos con su ruta exacta de destino y su sha256 (ver `docs/HANDOVER-IA.md` §9).

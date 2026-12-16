@@ -1,8 +1,8 @@
 # ESTADO DEL PROYECTO — CARRO_DATA_VE
 
-**Actualizado:** 2026-12-12  
-**Fase actual:** Fase 2 (implementación) — 15 de 16 piezas  
-**Estado vigente:** `docs/PENDIENTE.md` (2026-12-12) — este documento resume, no manda (D-041)  
+**Actualizado:** 2026-12-16  
+**Fase actual:** Fase 2 (implementación) — 15 de 16 piezas (D-053 aceptada el 2026-12-16)  
+**Estado vigente:** `docs/PENDIENTE.md` (2026-12-16) — este documento resume, no manda (D-041)  
 **Fuente de las cifras:** mediciones propias sobre `https://conduceapp.com/api/v1/`
 
 ---
@@ -12,7 +12,7 @@
 | Entregable | Estado | Validación |
 |---|---|---|
 | `docs/PLAN.md` | ✅ | 15 encabezados `##` (14 secciones numeradas + 1 ejemplo dentro de un bloque de código), 706 líneas |
-| `docs/DECISIONES.md` | ✅ | 51 decisiones (D-001…D-051), versionado |
+| `docs/DECISIONES.md` | ✅ | 53 decisiones (D-001…D-053), versionado |
 | `docs/ARQUITECTURA.md` | ✅ | 18 secciones, esquema D1 campo por campo |
 | `docs/CONTRATO-DATOS.md` | ✅ | 57 campos del contrato v1 |
 | `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida, catálogo `rules_v2` |
@@ -54,7 +54,7 @@
 | `tests/test_idempotencia.py` | ✅ | `python -m unittest discover -s tests -v` → 11 tests de idempotencia: dos corridas del mismo día, cambios de precio y borrado por fecha con el cliente D1 real |
 | `tests/test_integracion.py` | ✅ | `python -m unittest discover -s tests -v` → 4 tests de integración: los 3 JSON del contrato v1 y las 6 tablas de D1 |
 | `tests/test_workflow.py` | ✅ | `python -m unittest discover -s tests -v` → 18 tests del workflow (14 del fichero y 4 del validador: indentación rota, clave repetida y `working-directory`) |
-| **Suite completa** | ✅ | **295 tests en 14 ficheros, sin red y sin credenciales** |
+| **Suite completa** | ✅ | **315 tests en 15 ficheros, sin red y sin credenciales** |
 | `scripts/verificar_coherencia.py` | ✅ | 56 comprobaciones, 0 fallos |
 | `scripts/verificar_todo.py` | ✅ | corre los **17 chequeos** (los catorce módulos, el validador del workflow, la suite de tests y la coherencia documental), un único código de salida |
 
@@ -181,7 +181,7 @@ Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
 | D-037 | `docs/ESTADO.md` era la fuente de verdad del estado | sustituida por D-041 |
 | D-038 | `base_mediana` entra en el bloque `mercado` del contrato v1 | `src/metricas/diarias.py`; el JSON declara el tamaño de la muestra |
 | D-039 | `ORIGENES_CORS` refleja el CORS real del bucket | medido el 2026-12-09: `maryendigital.com` y `www.maryendigital.com`, solo GET y HEAD |
-| D-040 | El gate único incluye las reglas, el evaluador y la suite completa | `scripts/verificar_todo.py` corre 16 chequeos (catorce módulos, suite y coherencia) |
+| D-040 | El gate único incluye las reglas, el evaluador y la suite completa | `scripts/verificar_todo.py` corre 17 chequeos (catorce módulos, validador del workflow, suite y coherencia) |
 | D-041 | El estado del proyecto vive solo en `docs/PENDIENTE.md` | los demás documentos remiten con fecha |
 | D-042 | Las tildes del código Python solo donde están declaradas | 3 ficheros declarados y un check que falla si entra un cuarto |
 | D-043 | El bloque `cambios_precio` cuenta comparando precios | `total` = `bajadas` + `subidas` por construcción |
@@ -192,28 +192,42 @@ Land Cruiser 140 · **Corolla Cross 111** · Hilux 104 · Yaris 76 · RAV4 69
 | D-048 | La publicación se parte en dos: el módulo arma los dicts y el orquestador los sube | `src/publicacion/reporte.py` es puro: sin red, sin disco, sin R2 ni D1 |
 | D-049 | El orquestador borra cada tabla diaria con su propia columna de fecha, y el precio de referencia es el de antes de la corrida | la idempotencia se sostiene también en la reejecución del mismo día |
 | D-050 | El cron del workflow va en UTC (`30 6 * * *`) y el paso del pipeline no lleva `continue-on-error` | la corrida sale a las 02:30 VET y el job queda rojo si el pipeline falla |
+| D-052 | El crudo del bucket privado lleva una clave por corrida | `raw/<origen>/<fecha>/<corrida>.json`; dos corridas del mismo día no se pisan |
+| D-053 | La base de comparación es el crudo del último reporte publicado (report-to-report) | `reporte_diario.id_corrida_base` (19 columnas); invariante `total_ayer + nuevos - desaparecidos = total_hoy` antes de publicar |
 
 ---
 
 ## 5 · Lo que NO está hecho
 
-La Fase 2 lleva 15 piezas de 16; la siguiente es la 16 (la integración web en `datos.maryendigital.com`; detalle en `docs/WEB.md`). Las piezas 14 (`tests/`) y 15 (el workflow) ya están hechas: 295 tests sin red ni credenciales y un workflow configurado para disparar la corrida cada día. Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el desglose con el orden exacto
-de construcción y el criterio de aceptación de cada pieza.
+La Fase 2 tiene 15 de 16 piezas hechas; D-053 está aceptada desde el 2026-12-16 y el siguiente
+paso es la pieza 16 (la integración web en `datos.maryendigital.com`; detalle en `docs/WEB.md`). Las piezas 14 (`tests/`)
+y 15 (el workflow) ya están hechas: 315 tests sin red ni credenciales y un workflow configurado
+para disparar la corrida cada día. Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el
+desglose con el orden exacto de construcción y el criterio de aceptación de cada pieza.
 
-**El pipeline ya corrió en producción, tres veces, y las tres en verde.** El workflow
-`reporte-diario` tiene dos corridas del 2026-12-11: una manual (`workflow_dispatch`) a las
-12:50 UTC y otra automática (`schedule`) a las 23:48 UTC (la publicada, corrida `deabc27a`). El
-2026-12-12 hay una corrida manual a las 15:53 UTC (corrida `1abba5bd`): el cron a las 06:30 UTC
-**no disparó**. `health.json` responde `estado: "ok"` con `ultimo_exito_utc: 2026-12-12T15:53:08Z`,
-y los tres JSON responden 200 con el reporte del 2026-12-12: **4.279 vehículos, 4.214 sin errores,
-mediana de pedido $26.000 y 515 ventas reales**. La serie (`history.json`) tiene **dos puntos**
-(["2026-12-11","2026-12-12"]).
+**D-053 quedó implementada y aceptada el 2026-12-16.** Gate en `RESUMEN: 17 chequeos | 17
+correctos | 0 fallos` y suite con 315 tests OK (skipped=1). La primera corrida real con D-053 fue
+en local el **2026-12-16**: `CORRIDA OK: 2026-12-16 | 4368 vehiculos | 515 ventas | 2 peticiones`.
+`health.json` responde `{"estado":"ok","fecha_ultimo_reporte":"2026-12-16","version_pipeline":"1.0.0"}`.
+`latest.json` tiene `meta.fecha_comparacion = "2026-12-15"`, `contrato_version` 1,
+`version_reglas` `rules_v2`, total **4.368 vehículos**, movimiento 50 nuevos / 56 desaparecidos
+(1 vendido, 55 retirados) y cambios de precio 32 (26 bajadas, 6 subidas). El invariante cuadra:
+4.374 (base del 15-dic) + 50 - 56 = 4.368. La migración 18 -> 19 columnas de `reporte_diario`
+(`id_corrida_base`) se aplicó en D1.
 
-El reporte publicado del 2026-12-11 (corrida `deabc27a` a las 23:48 UTC) tenía: **4.295
-vehículos, 4.230 sin errores, 65 con errores, 1.625 con advertencias, mediana de pedido $26.000,
-mediana de cierre $16.137,50, 514 ventas reales, `base_mediana` 4.229, 21 bajadas y 3 subidas de
-precio**. Con el segundo día (2026-12-12), `movimiento` y `cambios_precio` ya tienen datos
-(2026-12-12: nuevos 1, desaparecidos 57, vendidos 1, retirados 56; cambios 0/0).
+La serie (`history.json`) tiene **6 días** (2026-12-11 al 2026-12-16):
+
+| Día | Vehículos | Nuevos / desaparecidos | Bajadas / subidas |
+|---|---|---|---|
+| 2026-12-11 | 4.295 | 0 / 0 | 21 / 3 (cifras viejas) |
+| 2026-12-12 | 4.293 | 35 / 77 | 4 / 2 (cifras viejas) |
+| 2026-12-13 | 4.330 | 54 / 37 | 18 / 1 |
+| 2026-12-14 | 4.348 | 146 / 128 | 33 / 5 |
+| 2026-12-15 | 4.374 | 90 / 75 | 31 / 3 |
+| 2026-12-16 | 4.368 | 50 / 56 | 26 / 6 |
+
+Los días 11 y 12 conservan las cifras viejas hasta que exista el modo de reproceso (P-004,
+abierta); no se tocaron.
 
 **Sobre la automatización diaria:** el cron `30 6 * * *` está configurado, pero su disparo a la
 hora (06:30 UTC = 02:30 VET) **aún no está observado**: la corrida automática del 2026-12-11

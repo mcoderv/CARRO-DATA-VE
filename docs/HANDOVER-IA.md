@@ -7,7 +7,7 @@
 > Se actualiza al cerrar cada sesion. Si el repositorio y este documento se contradicen, gana
 > `docs/DECISIONES.md`; si los tres se contradicen, pregunta antes de actuar.
 
-Ultima actualizacion: **2026-12-15**. Piezas terminadas: **15 de 16**.
+Ultima actualizacion: **2026-12-16**. Piezas terminadas: **15 de 16** (D-053 aceptada).
 
 > El estado completo, pieza a pieza, esta en `docs/PENDIENTE.md` (fuente de verdad, D-041).
 > Este documento lo resume; no lo repita aqui, o las cifras envejecen solas.
@@ -57,17 +57,21 @@ confiable para tendencias y contenido de mercado.
 | 7 | `src/metricas/diarias.py` | HECHO — total, sin/con errores, con advertencias, dos medianas y desglose por regla |
 | 8 | `src/metricas/presencia.py` | HECHO — nuevos, desaparecidos (vendidos vs retirados), desglose Corolla/4Runner (D-035) |
 | 9 | `src/metricas/cambios_precio.py` | HECHO — bajadas y subidas frente al ultimo precio (D-020) |
-| 10 | `src/almacenamiento/r2.py` | HECHO — crudo inmutable + SHA-256 con clave por corrida `raw/<origen>/<fecha>/<id_corrida>.json`, `id_corrida` obligatorio (D-045, D-046, D-052); publica los 3 JSON |
+| 10 | `src/almacenamiento/r2.py` | HECHO — crudo inmutable + SHA-256 con clave por corrida `raw/<origen>/<fecha>/<id_corrida>.json`, `id_corrida` obligatorio (D-045, D-046, D-052); publica los 3 JSON y lee el crudo base con GET firmado (D-053) |
 | 11 | `src/almacenamiento/d1.py` | HECHO — REST D1, lotes de 200, reintentos; el DDL de las 7 tablas vive aqui (D-047) |
 | 12 | `src/publicacion/reporte.py` | HECHO — arma los 3 JSON del contrato v1 (57 campos) y comprueba sus invariantes; es puro (D-048) |
-| 13 | `src/main.py` | HECHO — orquestador idempotente de 14 pasos: sube los crudos con su SHA-256, borra y reescribe las 4 tablas del día en D1, actualiza las 2 acumulativas y publica los 3 JSON; `health.json` se escribe siempre (D-049); los crudos van con clave por corrida (D-052) |
-| 14 | `tests/` | HECHO — 298 tests en 14 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion, cambios de precio, R2, D1, publicacion, idempotencia, integracion y workflow), sin red y sin credenciales; la suite corre dentro del gate |
+| 13 | `src/main.py` | HECHO — orquestador idempotente: base report-to-report desde el crudo del último reporte publicado, guarda `id_corrida_base` y verifica el invariante antes de publicar (D-053); sube los crudos con su SHA-256, borra y reescribe las 4 tablas del día en D1, actualiza las 2 acumulativas y publica los 3 JSON; `health.json` se escribe siempre (D-049); los crudos van con clave por corrida (D-052) |
+| 14 | `tests/` | HECHO — 315 tests en 15 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion, cambios de precio, R2, D1, publicacion, idempotencia, integracion, D-053 y workflow), sin red y sin credenciales; la suite corre dentro del gate |
 | 15 | `.github/workflows/reporte-diario.yml` | HECHO — cron `30 6 * * *` (UTC = 02:30 VET) + `workflow_dispatch`, corre `python -m src.main` desde la raiz y sin `continue-on-error` (D-050) |
 | 16 | Integracion web en `datos.maryendigital.com` | PENDIENTE — la web consume `latest.json` y avisa si tiene mas de 48 h. Detalle en `docs/WEB.md` | **es la siguiente** |
 
-> **D-052 está commiteado y D-053 está decidida, pendiente de implementar.** Aún no se ha hecho
-> ninguna corrida real con D-052/D-053. El criterio de aceptación de D-053 está en
-> `docs/PENDIENTE.md` §1.1.
+> **D-052 y D-053 están implementadas y D-053 está aceptada (2026-12-16).** Gate en 17/17 y 315
+> tests OK. La primera corrida real con D-053 fue el 2026-12-16 (en local): `CORRIDA OK:
+> 2026-12-16 | 4368 vehiculos | 515 ventas | 2 peticiones`, con `movimiento` 50 nuevos / 56
+> desaparecidos (1 vendido, 55 retirados), `cambios_precio` 32 (26 bajadas, 6 subidas) e
+> invariante 4.374 + 50 - 56 = 4.368. La serie publicada tiene 6 días (2026-12-11 al 2026-12-16);
+> los días 11 y 12 conservan cifras viejas hasta el reproceso (P-004, abierta). D-053 es una
+> decisión, no una pieza: el conteo sigue en 15 de 16 y la web es la pieza 16.
 
 La pieza 16 tiene documento propio: **`docs/WEB.md`** (dónde vive la web, de dónde salen los
 datos y el CORS pendiente de ampliar).
@@ -223,7 +227,7 @@ en `datos.maryendigital.com`, sin tocar el Worker `maryendigital`; el detalle es
 con clave plana no se borran ni se migran · D-053 la base de comparación es el reporte publicado
 del día de referencia (report-to-report), leída del crudo en R2 por la cadena
 `reporte_diario.id_corrida` -> `corridas.clave_r2_catalogo`; si no se lee, la corrida falla; el
-mecanismo de D-049 queda obsoleto (**pendiente de implementar**).
+mecanismo de D-049 queda retirado (**implementada y aceptada el 2026-12-16**).
 
 Pendientes: P-001 reglas propias del feed de ventas · P-002 mitigacion del cron caido en silencio ·
 P-004 que hacer con los dias fallidos al reprocesar · P-005 validacion efectiva de imagenes.
@@ -280,8 +284,8 @@ que se procese primero en mi pc local y luego yo lo suba a github"*. Aplica a to
 
 ## 10 · Primeras tres acciones para quien siga
 
-1. **Pedir la orden "haz codigo" para implementar D-053** (base de comparación report-to-report;
-   criterio de aceptación en `docs/PENDIENTE.md` §1.1). **Después, la pieza 16: la web.** La web NO va en este repositorio,
+1. **Pedir la orden "haz codigo" para la pieza 16: la web.** D-053 ya está implementada y
+   aceptada (2026-12-16). La web NO va en este repositorio,
    va en uno nuevo y dedicado (`mcoderv/CARRO-DATA-WEB`, publico) y se publica en
    `datos.maryendigital.com`; el detalle completo esta en `docs/WEB.md` y la decision en D-051.
    Criterio de cierre: la web carga `latest.json` sin error de CORS, muestra los bloques

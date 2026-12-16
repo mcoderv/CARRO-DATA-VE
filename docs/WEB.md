@@ -3,9 +3,9 @@
 > **Documento de la pieza 16.** La web de CARRO_DATA_VE: qué se construye, dónde vive y contra qué
 > datos. Lo lee quien construya la web, el owner y el auditor.
 >
-> **La pieza 16 es la web.** El pipeline (piezas 1–15, 15 de 16) ya está vivo y publica los tres
-> JSON del contrato v1; el cron está configurado, pero su disparo a las 02:30 VET aún no se ha
-> observado. Lo que falta es la página que los lee.
+> **La pieza 16 es la web.** El pipeline (piezas 1–15, 15 de 16; D-053 aceptada) ya está vivo
+> y publica los tres JSON del contrato v1; el cron está configurado, pero su disparo a las 02:30
+> VET aún no se ha observado. Lo que falta es la página que los lee.
 >
 > Se apoya en `docs/CONTRATO-DATOS.md` (los 57 campos y las reglas de lectura) y en la decisión
 > **D-051** de `docs/DECISIONES.md` (repo nuevo, subdominio nuevo y ampliación del CORS).
@@ -17,10 +17,10 @@
 Este documento describe **la parte web de CARRO_DATA_VE: qué se construye, dónde y contra qué
 datos**. No describe el pipeline: para eso están `docs/ARQUITECTURA.md` y `docs/PENDIENTE.md`.
 
-- **La pieza 16 es la web.** Es la única pieza que falta de las 16 del proyecto.
-- **El pipeline ya está vivo y publica.** Las piezas 1–15 están hechas: el workflow
-  `reporte-diario` corre a las 02:30 VET y escribe `latest.json`, `history.json` y `health.json`
-  en el bucket público.
+- **La pieza 16 es la web.** Es la única pieza que falta después de cerrar D-053.
+- **El pipeline ya está vivo y publica.** Las piezas 1–15 y D-053 están hechas: el workflow
+  `reporte-diario` está configurado para las 02:30 VET y escribe `latest.json`, `history.json` y
+  `health.json` en el bucket público.
 - **Quién lo lee:** quien construya la web, el owner que la encarga y el auditor que revisa que la
   página cumpla el contrato de datos.
 
@@ -87,7 +87,7 @@ La web es estática: no tiene backend. Lee tres archivos JSON públicos con `fet
   honesto, no se rellena con ceros.
 - **`health.json` se escribe en toda corrida, incluso en las fallidas.** Es el archivo que vigila
   UptimeRobot; `estado = "fallo"` es lo que dispara la alerta.
-- Las tres URLs respondieron **HTTP 200** en las mediciones del **2026-12-11 y el 2026-12-12**.
+- Las tres URLs respondieron **HTTP 200** en las mediciones del **2026-12-11, el 2026-12-12 y el 2026-12-16**.
 
 ---
 
@@ -199,26 +199,21 @@ reescriben:
 
 ## 9 · Estado al escribir
 
-**Lo que ya está publicado** (medido con peticiones el **2026-12-12**, consultado en D1 tabla
-`reporte_diario`):
+**Lo que ya está publicado** (medido con peticiones el **2026-12-16**):
 
 - Los tres JSON responden **HTTP 200** en `https://datosve.maryendigital.com/publico/`.
-- El primer reporte publicado es el del **2026-12-11** (corrida `deabc27a` a las 23:48 UTC):
-  **4.295** vehículos, **4.230** sin errores, **65** con errores, **1.625** con advertencias,
-  mediana de pedido **$26.000**, mediana de cierre **$16.137,50**, **514** ventas reales y
-  `base_mediana` **4.229**, 21 bajadas y 3 subidas de precio.
-- El segundo reporte es el del **2026-12-12** (corrida `1abba5bd` a las 15:53 UTC, manual):
-  **4.279** vehículos, **4.214** sin errores, **65** con errores, **1.617** con advertencias,
-  mediana de pedido **$26.000**, mediana de cierre **$16.000**, **515** ventas reales y
-  `base_mediana` **4.213**, nuevos 1, desaparecidos 57, vendidos 1, retirados 56, cambios 0/0.
-- Desglose de modelos vigilados (2026-12-12): **Corolla 316 activos** (mediana **$28.500**) y
-  **4Runner 295** (mediana **$75.000**).
-- La serie (`history.json`) tiene **2 puntos**: `["2026-12-11","2026-12-12"]`.
-
-**Lo que todavía NO hay (pendiente de tercer día):**
-
-- `movimiento` con datos para 2026-12-13 en adelante.
-- `cambios_precio` distinto de 0 para 2026-12-13 en adelante.
+- El último reporte es el del **2026-12-16**, primera corrida real con D-053 (en local):
+  `CORRIDA OK: 2026-12-16 | 4368 vehiculos | 515 ventas | 2 peticiones`. `health.json`:
+  `{"estado":"ok","fecha_ultimo_reporte":"2026-12-16","version_pipeline":"1.0.0"}`.
+- `latest.json`: `meta.fecha_comparacion = "2026-12-15"`, `contrato_version` 1,
+  `version_reglas` `rules_v2`, **4.368** vehículos, movimiento **50 nuevos / 56 desaparecidos**
+  (1 vendido, 55 retirados), cambios de precio **32** (26 bajadas, 6 subidas). Invariante:
+  4.374 (base del 15-dic) + 50 - 56 = 4.368.
+- La serie (`history.json`) tiene **6 días** (del 2026-12-11 al 2026-12-16): 11-dic 4.295 veh
+  (0/0, 21/3); 12-dic 4.293 (35/77, 4/2); 13-dic 4.330 (54/37, 18/1); 14-dic 4.348 (146/128, 33/5);
+  15-dic 4.374 (90/75, 31/3); 16-dic 4.368 (50/56, 26/6).
+- Los días 11 y 12 conservan sus cifras viejas hasta que exista el modo de reproceso (P-004,
+  abierta); no se tocaron.
 
 **Notas técnicas medidas el 2026-12-12 (PC del owner):**
 
