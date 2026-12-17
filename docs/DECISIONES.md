@@ -123,6 +123,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-057 | Etiquetas visibles vs. nombres internos del contrato v1: la web puede cambiar copy visible ("Retirados", "Modelos seleccionados", etc.) sin renombrar campos del JSON ni claves internas; cualquier renombre interno exige contrato v2 o decisión explícita | 2026-12-17 | `docs/CONTRATO-DATOS.md`, `docs/WEB.md`, `docs/DECISIONES.md`, `docs/ESTADO.md`, `docs/HANDOVER-IA.md` |
 | D-058 | Modelos seleccionados pasan de 15 a 9 (revisión de D-056): 6 primeros por fichas activas más Chevrolet Aveo, Ford Explorer y Chevrolet Optra; catálogo público del 2026-12-17 (4.397 fichas; suma 1.410), igualdad normalizada sin alias ni subcadenas; contrato v1 y etiquetas visibles (D-057) intactos | 2026-12-17 | `src/config.py`, `tests/test_config.py`, `public/index.html` (repo web), `docs/DECISIONES.md`, `docs/PENDIENTE.md`, `docs/ESTADO.md`, `README.md`, `docs/WEB.md`, `docs/CONTRATO-DATOS.md`, `docs/ARQUITECTURA.md`, `docs/PLAN.md`, `docs/HANDOVER-IA.md` |
 | D-059 | Nueva identidad visual del reporte: encabezado blanco, logo morado (`public/logo.png`) y título "REPORTE DIARIO DEL MERCADO AUTOMOTRIZ VENEZOLANO (versión beta)"; paleta morada derivada del logo (`#9440dd` acento) en index, metodo y favicon; sin tocar lógica JS, contrato ni etiquetas D-057 | 2026-12-17 | `public/index.html`, `public/metodo.html`, `public/favicon.svg`, `public/logo.png` (repo web), `docs/DECISIONES.md`, `docs/WEB.md`, `docs/ESTADO.md`, `docs/HANDOVER-IA.md` |
+| D-060 | Retirar el `og.png` no aprobado y las meta de imagen social: eliminado `public/og.png` y retiradas `og:image`, `og:image:width/height/alt`, `twitter:image` y `twitter:card`; conservadas el resto de meta OG/Twitter; sin imagen social hasta nueva aprobación del dueño | 2026-12-17 | `public/index.html`, `public/metodo.html`, `public/og.png` (repo web), `docs/DECISIONES.md`, `docs/WEB.md`, `docs/ESTADO.md`, `docs/HANDOVER-IA.md` |
 
 ---
 
@@ -1154,7 +1155,7 @@ declara.
 
 ### D-059: Nueva identidad visual del reporte: encabezado blanco, logo morado y título en versión beta
 **Fecha:** 2026-12-17  
-**Estado:** Documentada — cambios locales en `CARRO_DATA_WEB_VE` sin commit; `public/og.png` pendiente (sigue con azul y nombre viejo).  
+**Estado:** Documentada — cambios locales en `CARRO_DATA_WEB_VE` sin commit; `public/og.png` pendiente (sigue con azul y nombre viejo). El pendiente de `og.png` quedó resuelto con D-060 (2026-12-17): retirado por no aprobado.  
 **Contexto:** El reporte estrena identidad visual en `index.html` y `metodo.html`: encabezado con fondo blanco, logo a la izquierda (`public/logo.png`, copia exacta del logo del dueño, morado `#9440dd`) y H1 «REPORTE DIARIO DEL MERCADO AUTOMOTRIZ VENEZOLANO (versión beta)». En `index` se elimina el subtítulo duplicado; en `metodo` se conserva «Método y estado técnico» y el enlace «← Volver al reporte» en morado.  
 **Decisión:** Aplicar una paleta morada derivada del logo en ambas páginas y en el favicon: `#9440dd` acento, `#7a2fc2` hover, `#f2e8fc` acento suave, `#d9c2f2` borde de acento, `#f7f5fa` fondo, `#241a33` texto, `#655a78` texto suave y `#e3d9f0` bordes; los colores semánticos verde/ámbar/rojo quedan intactos. Actualizar `theme-color`, títulos y metadatos visibles al nuevo nombre; se conservan las menciones a `CARRO_DATA_VE` en el pie de contrato y la consola.  
 **Justificación:** Identidad coherente con el logo del dueño y título en versión beta, sin alterar el comportamiento ni el contrato.  
@@ -1162,6 +1163,19 @@ declara.
 - No se toca la lógica JS, el contrato de datos, los campos internos ni los textos visibles de D-057 («Retirados», «Modelos seleccionados»).  
 - `public/og.png` queda pendiente: sigue con azul y el nombre viejo porque no estaba en el encargo.  
 **Versión afectada:** `public/index.html`, `public/metodo.html`, `public/favicon.svg`, `public/logo.png` (repo web), `docs/DECISIONES.md`, `docs/WEB.md`, `docs/ESTADO.md`, `docs/HANDOVER-IA.md`
+
+---
+
+### D-060: Retirar el og.png no aprobado y las meta de imagen social
+**Fecha:** 2026-12-17  
+**Estado:** Documentada — cambios locales en `CARRO_DATA_WEB_VE` sin commit; `public/og.png` eliminado y sin imagen social hasta que el dueño apruebe una nueva.  
+**Contexto:** El `og.png` antiguo (azul, nombre viejo) no está aprobado y no debe estar en el proyecto. El dueño no aprobó generar una imagen nueva; si más adelante quiere miniatura social se decidirá.  
+**Decisión:** Eliminar `public/og.png`; en `public/index.html` y `public/metodo.html` retirar las meta `og:image`, `og:image:width`, `og:image:height`, `og:image:alt`, `twitter:image` y `twitter:card`. Conservar `og:title`, `og:description`, `og:url`, `og:site_name`, `twitter:title` y `twitter:description`; la configuración OG de Ajustes/OG site_name del encabezado sigue siendo «REPORTE DIARIO DEL MERCADO AUTOMOTRIZ VENEZOLANO (versión beta)» (no se toca).  
+**Justificación:** Evitar que la web publique una imagen social no aprobada y obsoleta; el resto de metadatos de texto sigue siendo válido.  
+**Consecuencias:**  
+- No hay imagen social ni meta `og:image`/`twitter:image` por ahora; si el dueño quiere miniatura social, se decidirá más adelante.  
+- No se toca lógica JS, contrato ni etiquetas visibles D-057.  
+**Versión afectada:** `public/index.html`, `public/metodo.html`, `public/og.png` (repo web), `docs/DECISIONES.md`, `docs/WEB.md`, `docs/ESTADO.md`, `docs/HANDOVER-IA.md`
 
 ---
 
@@ -1218,8 +1232,9 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.27 | 2026-12-17 | Añadida D-057 (etiquetas visibles vs. nombres internos del contrato v1): solo cambian etiquetas visibles ("Retirados", "vendidos", "sin venta", "Modelos seleccionados"); los campos del contrato y claves internas no se renombran; renombre interno exige v2 o decisión explícita | Dev CARRO-DATA-VE |
 | 1.28 | 2026-12-17 | Añadida D-058 (revisión de D-056): modelos seleccionados pasan de 15 a 9 (6 primeros por fichas activas más Chevrolet Aveo, Ford Explorer y Chevrolet Optra; catálogo 2026-12-17 con 4.397 fichas; suma 1.410); contrato v1 y etiquetas visibles (D-057) intactos; web con `MAX_MODELOS_VISIBLES = 9` en rejilla 3x3 sin botón "Ver todos" | Dev CARRO-DATA-VE |
 | 1.29 | 2026-12-17 | Añadida D-059 (nueva identidad visual del reporte): encabezado blanco, logo morado `public/logo.png` y H1 «REPORTE DIARIO DEL MERCADO AUTOMOTRIZ VENEZOLANO (versión beta)»; paleta morada derivada del logo en index, metodo y favicon; sin tocar lógica JS, contrato ni etiquetas D-057; `og.png` pendiente | Dev CARRO-DATA-VE |
+| 1.30 | 2026-12-17 | Añadida D-060 (retirada del `og.png` no aprobado y de las meta de imagen social): eliminado `public/og.png`; retiradas `og:image`, `og:image:width`, `og:image:height`, `og:image:alt`, `twitter:image` y `twitter:card`; conservadas el resto de meta OG/Twitter; sin imagen social hasta nueva aprobación del dueño | Dev CARRO-DATA-VE |
 
 ---
 
 **Fin del documento DECISIONES.md**  
-**Próximo paso:** las 16 piezas están cerradas y la web está activa en `https://datos.maryendigital.com/`; D-055 está ejecutada y aceptada (serie de 6 días cuadrada en `history.json`); D-056 registró el paso de 2 a 15 modelos vigilados y D-058 revisa la lista a 9 modelos seleccionados; D-057 fija etiquetas visibles separadas de los nombres internos del contrato v1 y D-059 estrena identidad visual morada (logo `public/logo.png`, encabezado blanco y título en versión beta), con `og.png` pendiente; estado completo en `docs/PENDIENTE.md`.
+**Próximo paso:** las 16 piezas están cerradas y la web está activa en `https://datos.maryendigital.com/`; D-055 está ejecutada y aceptada (serie de 6 días cuadrada en `history.json`); D-056 registró el paso de 2 a 15 modelos vigilados y D-058 revisa la lista a 9 modelos seleccionados; D-057 fija etiquetas visibles separadas de los nombres internos del contrato v1, D-059 estrena identidad visual morada (logo `public/logo.png`, encabezado blanco y título en versión beta) y D-060 retira el `og.png` no aprobado y las meta de imagen social; estado completo en `docs/PENDIENTE.md`.
