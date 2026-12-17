@@ -91,7 +91,7 @@ Construir y operar un pipeline de datos diario que genere un histórico confiabl
 - ✅ Mediana de precio de cierre real (testigo externo)
 - ✅ Nuevos vs desaparecidos (vendidos confirmados vs retirados)
 - ✅ Cambios de precio (bajadas / subidas)
-- ✅ Desglose por modelo vigilado: 15 modelos (Toyota Corolla, Toyota 4Runner y 13 más en `src/config.py`)
+- ✅ Desglose por modelo vigilado: 9 modelos seleccionados (Toyota Corolla, Toyota 4Runner, Toyota Fortuner, Toyota Land Cruiser, Toyota Corolla Cross, Toyota Hilux, Chevrolet Aveo, Ford Explorer y Chevrolet Optra en `src/config.py`, D-058)
 
 #### Almacenamiento
 - ✅ Cloudflare R2 - Bucket privado `conduce-raw` (snapshots crudos inmutables)

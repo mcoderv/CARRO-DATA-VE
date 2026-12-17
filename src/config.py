@@ -250,15 +250,20 @@ class ModeloVigilado:
     La coincidencia con la fuente es por IGUALDAD normalizada, nunca por
     subcadena (ver `src/utilidades.py`, funcion `coincide_modelo`).
 
-    Revision 2026-12-17 sobre el catalogo publico real (4.381 fichas): la
-    lista pasa a 15 modelos. La igualdad normalizada separa los modelos
-    cercanos: "Corolla" tiene 313 fichas y "Corolla Cross" 114, y son
-    modelos distintos (Corolla Cross queda fuera del conteo de Corolla).
-    Lo mismo aplica a Land Cruiser Prado/200/70 Series, Explorer Sport,
-    Yaris Cross/Sedan/iA, Grand Cherokee L, Silverado LTD y GR Corolla.
+    Revision 2026-12-17 sobre el catalogo publico real (4.397 fichas): la
+    lista queda en 9 modelos, los 6 primeros por fichas activas mas
+    Chevrolet Aveo, Ford Explorer y Chevrolet Optra (D-058, revisión de
+    D-056). La
+    igualdad normalizada separa los modelos cercanos: "Corolla" tiene 314
+    fichas y "Corolla Cross" 114, y son modelos distintos (Corolla Cross
+    queda fuera del conteo de Corolla). Lo mismo aplica a Land Cruiser
+    Prado/200/70 Series, Explorer Sport/platinum/Sport Trac, Yaris
+    Cross/Sedan/iA, Grand Cherokee L, Silverado LTD y GR Corolla. Optra
+    aparece como model exacto "Optra" (27 fichas): no necesita alias.
 
     Los alias permiten admitir formas alternativas declaradas de forma
-    explicita, sin habilitar subcadenas.
+    explicita, sin habilitar subcadenas; hoy ningun modelo seleccionado los
+    usa.
     """
 
     marca: str
@@ -280,24 +285,19 @@ MODELOS_VIGILADOS: Final[tuple[ModeloVigilado, ...]] = (
     ModeloVigilado("Toyota", "Hilux"),
     ModeloVigilado("Chevrolet", "Aveo"),
     ModeloVigilado("Ford", "Explorer"),
-    ModeloVigilado("Toyota", "Yaris"),
-    ModeloVigilado("Jeep", "Grand Cherokee"),
-    ModeloVigilado("Jeep", "Cherokee"),
-    ModeloVigilado("Toyota", "Camry"),
-    ModeloVigilado("Toyota", "RAV4"),
-    ModeloVigilado("Ford", "Fiesta"),
-    ModeloVigilado("Chevrolet", "Silverado"),
+    ModeloVigilado("Chevrolet", "Optra"),
 )
-"""Modelos con desglose propio en el reporte (revision 2026-12-17: 15
-modelos, orden descendente por activos medidos sobre 4.381 fichas).
-Anadir uno aqui es cambiar una constante: la tabla `metricas_modelo` ya es
-generica.
+"""Modelos seleccionados con desglose propio en el reporte (revision
+2026-12-17: 9 modelos en orden descendente por fichas activas medidas
+sobre 4.397 fichas del catalogo publico: Corolla 314, 4Runner 298,
+Fortuner 213, Land Cruiser 160, Corolla Cross 114, Hilux 107, Aveo 93,
+Explorer 84, Optra 27; suma 1.410). Anadir uno aqui es cambiar una
+constante: la tabla `metricas_modelo` ya es generica.
 
 La coincidencia es por igualdad normalizada, sin alias ni subcadenas: los
 modelos cercanos quedan fuera (Corolla Cross no suma en Corolla; tampoco
-Land Cruiser Prado/200/70 Series en Land Cruiser, Explorer Sport en
-Explorer, Yaris Cross/Sedan/iA en Yaris, Grand Cherokee L en Grand
-Cherokee, Silverado LTD en Silverado ni GR Corolla en Corolla)."""
+Land Cruiser Prado/200/70 Series en Land Cruiser, Explorer
+Sport/platinum/Sport Trac en Explorer ni GR Corolla en Corolla)."""
 
 # ---------------------------------------------------------------------------
 # Almacenamiento: Cloudflare R2

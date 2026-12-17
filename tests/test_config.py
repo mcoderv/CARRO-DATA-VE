@@ -101,7 +101,7 @@ class TestConsistenciaDeConfig(unittest.TestCase):
 
 
 class TestModelosVigilados(unittest.TestCase):
-    """Revision C1 2026-12-17: 15 modelos en orden, sin duplicados."""
+    """Revision C1-bis 2026-12-17: 9 modelos en orden, sin duplicados."""
 
     ESPERADOS = [
         ("Toyota", "Corolla"),
@@ -112,20 +112,14 @@ class TestModelosVigilados(unittest.TestCase):
         ("Toyota", "Hilux"),
         ("Chevrolet", "Aveo"),
         ("Ford", "Explorer"),
-        ("Toyota", "Yaris"),
-        ("Jeep", "Grand Cherokee"),
-        ("Jeep", "Cherokee"),
-        ("Toyota", "Camry"),
-        ("Toyota", "RAV4"),
-        ("Ford", "Fiesta"),
-        ("Chevrolet", "Silverado"),
+        ("Chevrolet", "Optra"),
     ]
 
-    def test_lista_de_15_en_orden_exacto(self):
-        """Los 15 pares (marca, modelo) en el orden validado por el PM."""
+    def test_lista_de_9_en_orden_exacto(self):
+        """Los 9 pares (marca, modelo) en el orden validado por el PM."""
         actuales = [(mo.marca, mo.modelo) for mo in config.MODELOS_VIGILADOS]
         self.assertEqual(actuales, self.ESPERADOS)
-        self.assertEqual(len(actuales), 15)
+        self.assertEqual(len(actuales), 9)
 
     def test_sin_duplicados_normalizados(self):
         """Ningun par (marca, modelo) repetido tras normalizar."""

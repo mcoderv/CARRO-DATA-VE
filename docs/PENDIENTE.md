@@ -164,7 +164,7 @@ coherencia de los documentos. El resultado esperado es
 |---|---|---|
 | 1 | ~~Provisionar R2 (2 buckets), D1 y el dominio~~ | **Hecho** el 2026-12-08 |
 | 2 | ~~Cargar los 5 secrets en GitHub~~ | **Hecho** el 2026-12-08 |
-| 3 | Decidir si `Corolla Cross` se vigila como tercer modelo | Resuelto el 2026-12-17 por D-056 (modelos vigilados pasan de 2 a 15, Corolla Cross ya incluido en la lista de 15) |
+| 3 | Decidir si `Corolla Cross` se vigila como tercer modelo | Resuelto el 2026-12-17 por D-056 y revisado por D-058: Corolla Cross queda incluido en la lista de 9 modelos seleccionados (Toyota Corolla, Toyota 4Runner, Toyota Fortuner, Toyota Land Cruiser, Toyota Corolla Cross, Toyota Hilux, Chevrolet Aveo, Ford Explorer y Chevrolet Optra) |
 | 4 | ~~Decidir el techo de R03~~ | **Resuelto** el 03-dic-2026: se queda en +1 (D-028) |
 | 5 | ~~Siguiente pieza de la Fase 2~~ | **Hecho** el 2026-12-16: las 16 piezas están cerradas, incluida la pieza 16 (la web en `datos.maryendigital.com`, detalle en `docs/WEB.md`) |
 | 6 | ~~Leer el CORS real del bucket y alinear `ORIGENES_CORS`~~ | **Hecho** el 2026-12-09 (D-039): medido con `wrangler`; el bucket ya era correcto y `src/config.py` se alineó con él |

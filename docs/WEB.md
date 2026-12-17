@@ -160,7 +160,7 @@ La página muestra **los números del día** que vienen en `latest.json`:
 1. **Bloque `mercado`:** `total_vehiculos`, `sin_errores`, `con_errores`, `con_advertencias`, las
    dos medianas (`mediana_pedido_usd` y `mediana_cierre_usd`), `ventas_reales_total` y
    `base_mediana`.
-2. **Bloque `modelos`:** el desglose de los modelos vigilados (15 modelos: Toyota Corolla, Toyota 4Runner y 13 más en `src/config.py`);
+2. **Bloque `modelos`:** el desglose de los 9 modelos seleccionados (Toyota Corolla, Toyota 4Runner, Toyota Fortuner, Toyota Land Cruiser, Toyota Corolla Cross, Toyota Hilux, Chevrolet Aveo, Ford Explorer y Chevrolet Optra; lista en `src/config.py`, D-058). La web muestra las 9 tarjetas en rejilla 3x3 sin botón "Ver todos" (`MAX_MODELOS_VISIBLES = 9` en `public/index.html`);
    `activos`, `nuevos`, `desaparecidos`, `desaparecidos_vendidos`, `desaparecidos_retirados` y
    `mediana_pedido_usd`.
 3. **Bloque `calidad`:** una fila por regla activada, con `codigo`, `nivel`,

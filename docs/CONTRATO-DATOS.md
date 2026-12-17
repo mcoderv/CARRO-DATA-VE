@@ -136,7 +136,7 @@ Es el archivo que consume la web para mostrar el reporte. Se escribe **solo en c
 
 ### 3.5 Bloque `modelos` — modelos vigilados
 
-Es un **array**, siempre en el orden definido en `config.py`. Hoy: 15 modelos vigilados (Toyota Corolla, Toyota 4Runner y 13 más definidos en `src/config.py`). Si no hay modelos configurados, el array es `[]`.
+Es un **array**, siempre en el orden definido en `config.py`. Hoy: 9 modelos seleccionados (Toyota Corolla, Toyota 4Runner, Toyota Fortuner, Toyota Land Cruiser, Toyota Corolla Cross, Toyota Hilux, Chevrolet Aveo, Ford Explorer y Chevrolet Optra; definidos en `src/config.py`, D-058). Si no hay modelos configurados, el array es `[]`.
 
 | Campo | Tipo | Obligatorio | Ejemplo | Significado |
 |---|---|---|---|---|

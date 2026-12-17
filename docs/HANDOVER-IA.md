@@ -23,7 +23,7 @@ confiable para tendencias y contenido de mercado.
 - **NO es un bot de trading.** No lo era el proyecto del dueno en otro repositorio.
 - **NO es el repositorio `toyota_pruebas` (DATA_VEH).** Ahi el vocabulario es otro: decisiones
   `D-01...D-23` (dos digitos), trampas `T-API-*`, `P-*`, `DP-*`, y un estandar de puntuacion
-  "oraculo" con DuckDB. **Mezclar ambos ya paso una vez.** Aqui las decisiones son `D-001...D-057`
+  "oraculo" con DuckDB. **Mezclar ambos ya paso una vez.** Aqui las decisiones son `D-001...D-058`
   (tres digitos), las reglas son `R01...R14` y el contrato v1 tiene 57 campos.
 - **Las trampas de `docs/TRAMPAS-DE-DATOS.md` estan medidas por nosotros sobre esta fuente.** Si
   no lo mediste con un comando sobre esta fuente, no lo afirmes.
@@ -85,9 +85,9 @@ tests y la coherencia documental; D-031 y D-040).
 
 ---
 
---- Nota D-056/D-057 (Fase 1 C1 y etiquetas visibles, 2026-12-17) ---
+--- Nota D-056/D-057/D-058 (Fase 1 C1 y etiquetas visibles, 2026-12-17) ---
 D-057: las etiquetas visibles de la web ("Retirados", "vendidos", "sin venta", "Modelos seleccionados") pueden cambiar sin renombrar los campos del contrato v1 ni las claves internas; renombre interno exige contrato v2 o decisión explícita.
-Modelos vigilados: 15 (lista en `src/config.py`). Próxima corrida diaria o `workflow_dispatch` publica 15 modelos; histórico mantiene 2 por día hasta reproceso opcional; web Fase 1 lista en local, pendiente de aprobación del dueño y commit.
+D-056 amplió los modelos vigilados de 2 a 15 y D-058 revisa la lista a 9 modelos seleccionados: Toyota Corolla, Toyota 4Runner, Toyota Fortuner, Toyota Land Cruiser, Toyota Corolla Cross, Toyota Hilux, Chevrolet Aveo, Ford Explorer y Chevrolet Optra (lista en `src/config.py`; catálogo 2026-12-17 con 4.397 fichas; suma 1.410). Próxima corrida diaria o `workflow_dispatch` publica 9 modelos; histórico mantiene 2 por día hasta reproceso opcional; web Fase 1 con `MAX_MODELOS_VISIBLES = 9` (9 tarjetas en 3x3 sin botón "Ver todos").
 
 ## 4 · Comandos
 

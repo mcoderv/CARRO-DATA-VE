@@ -121,6 +121,7 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-055 | Reproceso puntual de días pasados desde los crudos de R2 con la lógica vigente (D-053). Ejecutada y aceptada el 2026-12-16 sobre 2026-12-11 a 2026-12-15 | 2026-12-16 | `src/reproceso.py`, `tests/test_reproceso.py`, `docs/PENDIENTE.md`, `docs/ARQUITECTURA.md` |
 | D-056 | Modelos vigilados pasan de 2 a 15 (Fase 1 C1): top 15 por fichas activas exactas marca+modelo en el catálogo público del 2026-12-17 (4.381 fichas; suma 1.841), igualdad normalizada sin alias ni subcadenas; contrato v1 intacto | 2026-12-17 | `src/config.py`, `tests/test_config.py`, `tests/test_idempotencia.py`, `src/main.py`, `docs/DECISIONES.md`, `docs/PENDIENTE.md`, `docs/ESTADO.md`, `README.md`, `docs/WEB.md`, `docs/CONTRATO-DATOS.md`, `docs/ARQUITECTURA.md`, `docs/HANDOVER-IA.md` |
 | D-057 | Etiquetas visibles vs. nombres internos del contrato v1: la web puede cambiar copy visible ("Retirados", "Modelos seleccionados", etc.) sin renombrar campos del JSON ni claves internas; cualquier renombre interno exige contrato v2 o decisión explícita | 2026-12-17 | `docs/CONTRATO-DATOS.md`, `docs/WEB.md`, `docs/DECISIONES.md`, `docs/ESTADO.md`, `docs/HANDOVER-IA.md` |
+| D-058 | Modelos seleccionados pasan de 15 a 9 (revisión de D-056): 6 primeros por fichas activas más Chevrolet Aveo, Ford Explorer y Chevrolet Optra; catálogo público del 2026-12-17 (4.397 fichas; suma 1.410), igualdad normalizada sin alias ni subcadenas; contrato v1 y etiquetas visibles (D-057) intactos | 2026-12-17 | `src/config.py`, `tests/test_config.py`, `public/index.html` (repo web), `docs/DECISIONES.md`, `docs/PENDIENTE.md`, `docs/ESTADO.md`, `README.md`, `docs/WEB.md`, `docs/CONTRATO-DATOS.md`, `docs/ARQUITECTURA.md`, `docs/PLAN.md`, `docs/HANDOVER-IA.md` |
 
 ---
 
@@ -1114,7 +1115,7 @@ declara.
 
 ### D-056: Modelos vigilados pasan de 2 a 15 (Fase 1 C1)
 **Fecha:** 2026-12-17  
-**Estado:** Documentada — lista exacta de 15 modelos en `src/config.py`; próxima corrida diaria o `workflow_dispatch` publica 15 modelos; histórico antiguo conserva 2 por día hasta reproceso opcional; web Fase 1 lista en local pendiente de aprobación del dueño y commit.  
+**Estado:** Documentada — lista exacta de 15 modelos en `src/config.py`; próxima corrida diaria o `workflow_dispatch` publica 15 modelos; histórico antiguo conserva 2 por día hasta reproceso opcional; web Fase 1 lista en local pendiente de aprobación del dueño y commit. Revisada por D-058 (2026-12-17): la lista queda reducida a 9 modelos seleccionados.
 **Contexto:** El catálogo público del 2026-12-17 tiene 4.381 fichas; los 15 modelos top por fichas activas (marca+modelo, igualdad normalizada sin alias ni subcadenas) suman 1.841 fichas. Modelos cercanos excluidos por ser distintos: Corolla Cross vs Corolla; Land Cruiser Prado/200/70 Series vs Land Cruiser; Explorer Sport/platinum/Sport Trac vs Explorer; Yaris Cross/Sedán/iA vs Yaris; Grand Cherokee L vs Grand Cherokee; Silverado LTD vs Silverado; GR Corolla vs Corolla.  
 **Decisión:** Ampliar `MODELOS_VIGILADOS` en `src/config.py` a la lista ordenada de 15: Toyota Corolla, Toyota 4Runner, Toyota Fortuner, Toyota Land Cruiser, Toyota Corolla Cross, Toyota Hilux, Chevrolet Aveo, Ford Explorer, Toyota Yaris, Jeep Grand Cherokee, Jeep Cherokee, Toyota Camry, Toyota RAV4, Ford Fiesta, Chevrolet Silverado.  
 **Justificación:** Criterio medido y objetivo; sin alias; el contrato v1 no cambia (array `modelos` ya es lista aditiva de 57 campos).  
@@ -1133,6 +1134,20 @@ declara.
 **Decisión:** Las etiquetas visibles al usuario pueden evolucionar sin tocar el contrato: `desaparecidos` se muestra como "Retirados"; `desaparecidos_vendidos` como "vendido(s)"; `desaparecidos_retirados` como "sin venta"; `modelos` se muestra como "Modelos seleccionados" (en config siguen siendo `MODELOS_VIGILADOS`/modelos vigilados técnicas). Los nombres de campos del contrato v1 (`desaparecidos`, `desaparecidos_vendidos`, `desaparecidos_retirados`, `modelos`, etc.), las claves internas del JS y las funciones exportadas NO se renombran para preservar compatibilidad con `latest.json`/`history.json`/`health.json` publicados, la web publicada y otros consumidores.  
 **Consecuencias:** Cualquier renombre de campos internos exige nueva versión del contrato (v2) o decisión explícita; nunca por un cambio de copy. La tabla de equivalencias visible↔contrato queda documentada en `docs/CONTRATO-DATOS.md` §2.1 y `docs/WEB.md` §6.  
 **Versión afectada:** `docs/CONTRATO-DATOS.md`, `docs/WEB.md`, `docs/DECISIONES.md`, `docs/ESTADO.md`, `docs/HANDOVER-IA.md`
+
+---
+
+### D-058: Modelos seleccionados pasan de 15 a 9 (revisión de D-056)
+**Fecha:** 2026-12-17  
+**Estado:** Documentada — lista exacta de 9 modelos en `src/config.py`; próxima corrida diaria o `workflow_dispatch` publica 9 modelos; web con `MAX_MODELOS_VISIBLES = 9` (rejilla 3x3 sin botón "Ver todos").  
+**Contexto:** El dueño aprueba reducir de 15 a 9 para rejilla 3x3. Se midió el catálogo público de ConduceApp del 2026-12-17 (4.397 fichas) por igualdad normalizada marca+modelo, sin alias ni subcadenas. Cifras verificadas: Toyota Corolla 314, Toyota 4Runner 298, Toyota Fortuner 213, Toyota Land Cruiser 160, Toyota Corolla Cross 114, Toyota Hilux 107, Chevrolet Aveo 93, Ford Explorer 84, Chevrolet Optra 27 (suma 1.410 fichas).  
+**Decisión:** `MODELOS_VIGILADOS` queda en la lista ordenada de 9: Toyota Corolla, Toyota 4Runner, Toyota Fortuner, Toyota Land Cruiser, Toyota Corolla Cross, Toyota Hilux, Chevrolet Aveo, Ford Explorer, Chevrolet Optra. Orden descendente por fichas activas; Optra queda 9º por decisión del dueño.  
+**Justificación:** Rejilla 3x3 equilibrada; criterio único y medido; el contrato v1 y las etiquetas visibles (D-057) no cambian.  
+**Consecuencias:**  
+- Próxima corrida diaria (o `workflow_dispatch`) publica 9 modelos en `latest.json` y `history.json`.  
+- Web Fase 1 (`CARRO_DATA_WEB_VE/public/index.html`) usa `MAX_MODELOS_VISIBLES = 9` y muestra las 9 tarjetas en 3x3 sin botón "Ver todos".  
+- D-056 se conserva como histórico; esta decisión revisa su lista de 15 a 9.  
+**Versión afectada:** `src/config.py`, `tests/test_config.py`, `public/index.html` (repo web), `docs/DECISIONES.md`, `docs/PENDIENTE.md`, `docs/ESTADO.md`, `README.md`, `docs/WEB.md`, `docs/CONTRATO-DATOS.md`, `docs/ARQUITECTURA.md`, `docs/PLAN.md`, `docs/HANDOVER-IA.md`
 
 ---
 
@@ -1187,8 +1202,9 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.25 | 2026-12-16 | D-055 ejecutada y aceptada: reproceso real de 2026-12-11 a 2026-12-15 (11-12 primero; 13-15 porque 13 y 15 no cuadraban el invariante con las cifras viejas); serie de 6 días cuadrada, `latest.json` y `health.json` intactos | Dev CARRO-DATA-VE |
 | 1.26 | 2026-12-17 | Añadida D-056 (modelos vigilados pasan de 2 a 15 (Fase 1 C1)); criterio top 15 por fichas activas exactas marca+modelo en catálogo público del 2026-12-17 (4.381 fichas; suma 1.841), igualdad normalizada sin alias ni subcadenas; contrato v1 intacto (array modelos ya es lista aditiva); próxima corrida diaria o workflow_dispatch publica 15 modelos; web Fase 1 lista en local pendiente de aprobación del dueño | Dev CARRO-DATA-VE |
 | 1.27 | 2026-12-17 | Añadida D-057 (etiquetas visibles vs. nombres internos del contrato v1): solo cambian etiquetas visibles ("Retirados", "vendidos", "sin venta", "Modelos seleccionados"); los campos del contrato y claves internas no se renombran; renombre interno exige v2 o decisión explícita | Dev CARRO-DATA-VE |
+| 1.28 | 2026-12-17 | Añadida D-058 (revisión de D-056): modelos seleccionados pasan de 15 a 9 (6 primeros por fichas activas más Chevrolet Aveo, Ford Explorer y Chevrolet Optra; catálogo 2026-12-17 con 4.397 fichas; suma 1.410); contrato v1 y etiquetas visibles (D-057) intactos; web con `MAX_MODELOS_VISIBLES = 9` en rejilla 3x3 sin botón "Ver todos" | Dev CARRO-DATA-VE |
 
 ---
 
 **Fin del documento DECISIONES.md**  
-**Próximo paso:** las 16 piezas están cerradas y la web está activa en `https://datos.maryendigital.com/`; D-055 está ejecutada y aceptada (serie de 6 días cuadrada en `history.json`); D-056 registra el paso de 2 a 15 modelos vigilados; D-057 fija etiquetas visibles separadas de los nombres internos del contrato v1; estado completo en `docs/PENDIENTE.md`.
+**Próximo paso:** las 16 piezas están cerradas y la web está activa en `https://datos.maryendigital.com/`; D-055 está ejecutada y aceptada (serie de 6 días cuadrada en `history.json`); D-056 registró el paso de 2 a 15 modelos vigilados y D-058 revisa la lista a 9 modelos seleccionados; D-057 fija etiquetas visibles separadas de los nombres internos del contrato v1; estado completo en `docs/PENDIENTE.md`.

@@ -12,7 +12,7 @@
 | Entregable | Estado | Validación |
 |---|---|---|
 | `docs/PLAN.md` | ✅ | 15 encabezados `##` (14 secciones numeradas + 1 ejemplo dentro de un bloque de código), 706 líneas |
-| `docs/DECISIONES.md` | ✅ | 57 decisiones (D-001…D-057), versionado |
+| `docs/DECISIONES.md` | ✅ | 58 decisiones (D-001…D-058), versionado |
 | `docs/ARQUITECTURA.md` | ✅ | 18 secciones, esquema D1 campo por campo |
 | `docs/CONTRATO-DATOS.md` | ✅ | 57 campos del contrato v1 |
 | `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida, catálogo `rules_v2` |
@@ -208,9 +208,9 @@ y 15 (el workflow) ya están hechas: 330 tests sin red ni credenciales y un work
 para disparar la corrida cada día. Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el
 desglose con el orden exacto de construcción y el criterio de aceptación de cada pieza.
 
---- Nota D-056/D-057 (Fase 1 C1 y etiquetas visibles, 2026-12-17) ---
+--- Nota D-056/D-057/D-058 (Fase 1 C1 y etiquetas visibles, 2026-12-17) ---
 D-057 fija que las etiquetas visibles de la web ("Retirados", "vendidos", "sin venta", "Modelos seleccionados") pueden cambiar sin renombrar los campos del contrato v1 ni las claves internas; cualquier renombre interno exige contrato v2 o decisión explícita.
-Modelos vigilados pasan de 2 a 15: lista exacta en `src/config.py` (Toyota Corolla, Toyota 4Runner y 13 más), criterio top 15 por fichas activas exactas marca+modelo en el catálogo público del 2026-12-17 (4.381 fichas; suma 1.841), igualdad normalizada sin alias ni subcadenas; modelos cercanos excluidos (Corolla Cross vs Corolla, Prado/200/70 vs Land Cruiser, etc.). Contrato v1 intacto (array `modelos` ya es lista aditiva). La próxima corrida diaria o `workflow_dispatch` publica 15 modelos; la serie antigua conserva 2 por día hasta reproceso opcional; web Fase 1 lista en local, pendiente de aprobación del dueño y commit.
+D-056 amplió los modelos vigilados de 2 a 15 y D-058 revisa la lista a 9 modelos seleccionados: Toyota Corolla, Toyota 4Runner, Toyota Fortuner, Toyota Land Cruiser, Toyota Corolla Cross, Toyota Hilux, Chevrolet Aveo, Ford Explorer y Chevrolet Optra (lista exacta en `src/config.py`). Criterio: fichas activas exactas marca+modelo en el catálogo público del 2026-12-17 (4.397 fichas; suma 1.410), igualdad normalizada sin alias ni subcadenas; Optra queda 9º por decisión del dueño. Contrato v1 y etiquetas visibles (D-057) intactos. La próxima corrida diaria o `workflow_dispatch` publica 9 modelos; la serie antigua conserva 2 por día hasta reproceso opcional. Web Fase 1 con `MAX_MODELOS_VISIBLES = 9`: muestra las 9 tarjetas en 3x3 sin botón "Ver todos".
 
 --- Nota Fase 0 (2026-12-17) ---
 Verificación de calidad de reglas y precio de cierre completada el 2026-12-17.
