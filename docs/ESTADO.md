@@ -208,6 +208,15 @@ y 15 (el workflow) ya están hechas: 326 tests sin red ni credenciales y un work
 para disparar la corrida cada día. Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el
 desglose con el orden exacto de construcción y el criterio de aceptación de cada pieza.
 
+--- Nota Fase 0 (2026-12-17) ---
+Verificación de calidad de reglas y precio de cierre completada el 2026-12-17.
+Evidencia completa en carpeta `C:/Users/MD/OpenBot/Shared/carro-data-ve/`
+(fase0-auditoria.md, fase0-bloque8-investigador.md, fase0-veredicto.md).
+No se modificaron cifras ni decisiones del repo; solo se registró el veredicto.
+Sin verificar: mecanismo interno de validación del precio y comparación del mismo slug
+antes/después (requiere D1/R2). Sin decisión nueva: correcciones de textos de la web
+estan pendientes del dueño.
+
 **D-053 quedó implementada y aceptada el 2026-12-16.** Gate en `RESUMEN: 17 chequeos | 17
 correctos | 0 fallos` y suite con 326 tests OK. La primera corrida real con D-053 fue
 en local el **2026-12-16**: `CORRIDA OK: 2026-12-16 | 4368 vehiculos | 515 ventas | 2 peticiones`.
