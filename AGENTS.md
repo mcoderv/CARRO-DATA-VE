@@ -1,36 +1,46 @@
 # AGENTS.md — manual de trabajo para cualquier IA o agente en este repo
 
-> **Este archivo es para ti, no para el dueño del repo.** Dice qué leer, en qué orden, qué NO
-> existe todavía, cómo se corre y qué reglas no se rompen.
+> **Este archivo es para ti, no para el dueño del repo.** Dice qué leer según el encargo, cómo
+> se corre y qué reglas no se rompen.
 
 ---
 
-## 1 · Protocolo de arranque
+## 1 · Mapa de lectura: lee solo lo que tu encargo necesite
 
-Antes de tocar nada, lee en este orden. No es opcional: este proyecto tiene decisiones que no se
-deducen del código.
+No hay que leer todo el repo en cada tarea ni repetir el protocolo completo en cada turno.
+Lee solo la sección que tu encargo necesite. **Si una decisión o regla afecta al cambio que vas
+a hacer, leerla es obligatorio**: el ahorro de tokens no es excusa para ignorar el contrato ni
+las decisiones. Busca por D-0XX, R0x, campo o módulo antes de releer un documento entero.
 
-| # | Archivo | Qué te va a decir | Tiempo |
-|---|---|---|---|
-| 1 | `README.md` | Qué es esto, en qué estado está, cómo se corre | 2 min |
-| 2 | **`docs/HANDOVER-IA.md`** | **Estado del proyecto y manual de traspaso: qué está hecho, qué falta y cómo se trabaja aquí** | 3 min |
-| 3 | **`docs/PENDIENTE.md`** | **Qué falta y quién lo hace.** Empieza por aquí si viniste a trabajar | 2 min |
-| 4 | `docs/ESTADO.md` | Qué está hecho, con los números medidos | 2 min |
-| 5 | **`docs/DECISIONES.md`** | **Por qué** se tomó cada decisión (D-001…D-051). Es el documento que manda | 8 min |
-| 6 | `docs/PLAN.md` | Visión, alcance, metodología, roadmap por fases | 6 min |
-| 7 | `docs/ARQUITECTURA.md` | Módulos, secuencia de corrida, esquema D1, diagramas | 8 min |
-| 8 | `docs/CONTRATO-DATOS.md` | Los 57 campos del contrato v1 que ve la web | 6 min |
-| 9 | `docs/REGLAS-CALIDAD.md` | Catálogo R01–R14 con la línea base medida | 8 min |
-| 10 | `docs/TRAMPAS-DE-DATOS.md` | Las trampas medidas de esta fuente y la regla de cada una | 3 min |
-| 11 | **`docs/WEB.md`** | **La parte web: dónde vive, contra qué JSON y con qué CORS.** Léelo antes de la pieza 16 | 4 min |
+| Si el encargo trata de… | Lee solo… |
+|---|---|
+| Estado y qué falta | `docs/PENDIENTE.md` (verdad D-041) |
+| Por qué de una decisión | `docs/DECISIONES.md`, solo los D-0XX del tema |
+| Campo del contrato o JSON | `docs/CONTRATO-DATOS.md`, sección del campo; si es web, `docs/WEB.md` §6-7 |
+| Calidad | `docs/REGLAS-CALIDAD.md`, solo las R0x afectadas; `docs/TRAMPAS-DE-DATOS.md` si toca esa trampa |
+| Arquitectura o módulo | `docs/ARQUITECTURA.md`, sección del módulo |
+| Git, handover o trabajo en repo | `docs/HANDOVER-IA.md` §9 |
+| Onboarding o auditoría completa | los 11 documentos de abajo, una sola vez |
+
+Los 11 documentos del proyecto son: `README.md`, `docs/HANDOVER-IA.md`, `docs/PENDIENTE.md`,
+`docs/ESTADO.md`, `docs/DECISIONES.md`, `docs/PLAN.md`, `docs/ARQUITECTURA.md`,
+`docs/CONTRATO-DATOS.md`, `docs/REGLAS-CALIDAD.md`, `docs/TRAMPAS-DE-DATOS.md` y
+`docs/WEB.md`. Se leen todos solo en onboarding o en una auditoría completa; en el trabajo
+normal se leen por secciones.
 
 Además, en `.opencode/skills/` hay dos manuales: **`carro-data-ve.md`** (la doctrina de trabajo
 con este dueño y la referencia técnica del proyecto) y **`skill-cloudflare.md`** (cómo montar y
 verificar la infraestructura de Cloudflare: es **genérica y reutilizable**, no describe este
-proyecto en particular).
+proyecto en particular). Léelos también por la sección que necesites.
 
 **Precedencia cuando dos documentos se contradigan:**
 `DECISIONES.md` > `ARQUITECTURA.md` > `CONTRATO-DATOS.md` > `REGLAS-CALIDAD.md` > `PLAN.md` > `README.md`.
+
+**Estilo de trabajo (`ponytail`):** la skill `ponytail` y `pstack poteto-mode` rigen cómo trabaja
+el Dev: cambio mínimo que resuelve la tarea completa, sin abstracciones ni dependencias
+innecesarias, pruebas del módulo afectado mientras trabaja y reporte claro de una leída. No
+eximen de §4, de `DECISIONES.md` ni de `CONTRATO-DATOS.md`; si choca, mandan esos. El mapa de
+lectura de arriba no contradice a `ponytail`: leer solo lo necesario es parte de su método.
 
 **Para el ESTADO del proyecto (qué está hecho y qué falta) manda `docs/PENDIENTE.md`** (D-041):
 los demás documentos remiten a él con una fecha, no repiten cifras. Si dos documentos dan dos
@@ -41,9 +51,10 @@ anótalo como decisión pendiente en `docs/PENDIENTE.md` y **no lo arregles por 
 
 ---
 
-## 2 · Lo que EXISTE y lo que NO
+## 2 · Mapa de módulos y piezas
 
-Esta tabla es la que más errores ahorra.
+El estado vigente (qué está hecho y qué falta) está solo en `docs/PENDIENTE.md` (D-041) y
+`docs/ESTADO.md`; no se copia aquí. Esta tabla dice dónde vive cada pieza base y cómo se valida.
 
 ### Existe y funciona
 
@@ -65,24 +76,12 @@ Esta tabla es la que más errores ahorra.
 | `scripts/verificar_workflow.py` | Valida el workflow sin PyYAML ni red (cron, disparadores, comando real, secrets) | `python scripts\verificar_workflow.py` |
 | `scripts/verificar_todo.py` | Corredor: corre los diecisiete chequeos (los catorce módulos, el validador del workflow, la suite de tests y la coherencia documental) y devuelve un único código de salida | `python scripts\verificar_todo.py` |
 
-### NO existe todavía (Fase 2)
+Las piezas en curso, pendientes o cerradas (incluida la web) se consultan en `docs/PENDIENTE.md`;
+su mapa de módulos y secuencia de corrida, en `docs/ARQUITECTURA.md`.
 
-El estado completo, con el criterio de aceptación de cada pieza, está en
-`docs/PENDIENTE.md`. Esta tabla es solo el resumen.
-
-| Archivo | Qué hará | Estado |
-|---|---|---|
-| `src/metricas/cambios_precio.py` | Bajadas y subidas de precio | ✅ hecho (D-020) |
-| `src/almacenamiento/r2.py` | Sube crudos inmutables y publica los JSON (API S3, sin boto3) | ✅ hecho |
-| `src/almacenamiento/d1.py` | Lee/escribe D1 por REST, con lotes (sin `requests`) | ✅ hecho |
-| `src/publicacion/reporte.py` | Arma `latest.json` / `history.json` / `health.json` (puro, sin red) | ✅ hecho |
-| `src/main.py` | Orquestador idempotente | ✅ hecho (D-049) |
-| `.github/workflows/reporte-diario.yml` | Cron diario + reejecución manual | ✅ hecho (D-050) |
-| Integración web en `datos.maryendigital.com` | La web consume `latest.json` y avisa si el reporte tiene más de 48 h (detalle en `docs/WEB.md`) | ❌ pendiente |
-
-> ⚠️ **No inventes módulos que no están en esta tabla.** Si necesitas una función nueva, va dentro
-> de un módulo existente. Si de verdad hace falta un módulo nuevo, se documenta en
-> `docs/ARQUITECTURA.md` **antes** de escribirlo.
+> ⚠️ **No inventes módulos que no existan en `docs/ARQUITECTURA.md` / `docs/PENDIENTE.md`.**
+> Si necesitas una función nueva, va dentro de un módulo existente. Si de verdad hace falta un
+> módulo nuevo, se documenta en `docs/ARQUITECTURA.md` **antes** de escribirlo.
 
 ---
 
@@ -105,7 +104,8 @@ python scripts\verificar_todo.py
 Corre los **17 chequeos** (los catorce módulos con autoverificación, el validador del workflow,
 **la suite completa de `tests/`** y la coherencia de los documentos), imprime un resumen y devuelve
 código de salida `1` si alguno falla.
-Si algo falla, imprime la salida completa de ese chequeo. **Ejecútalo antes de cada commit.**
+Si algo falla, imprime la salida completa de ese chequeo. **Ejecútalo una sola vez al cerrar la
+tarea, antes del commit.** Mientras trabajas, corre solo las pruebas del módulo afectado.
 
 Desde D-040 el gate incluye las reglas, el evaluador y la suite: antes una regresión en esas
 piezas pasaba el control previo al commit y llegaba a producción.
@@ -192,13 +192,6 @@ chequeo que falló y muestra su salida, así que no hay que ir a buscar qué se 
 
 ## 7 · Estado actual
 
-**Fase 1 (documentación) cerrada y verificada** · **Fase 2 (código) en curso**: 15 de 16 piezas
-hechas. La lista pieza a pieza, con su criterio de aceptación, está en **`docs/PENDIENTE.md`**
-(fuente de verdad, D-041); la siguiente es la **pieza 16, la web en `datos.maryendigital.com`**
-(detalle en **`docs/WEB.md`**).
-
-Lo último medido sobre la fuente real (catálogo de 3.963 vehículos, 30-nov-2026):
-~1,2% de fichas con error, 27,5% con advertencia (dominada por versión vacía), 61 precios fuera
-de rango, 8 filas sin ciudad (el string `"None"`), 230 grupos de gemelos.
-
-Detalle completo en `docs/ESTADO.md` y `docs/TRAMPAS-DE-DATOS.md`.
+No se copia aquí: el estado y las cifras vigentes están en **`docs/PENDIENTE.md`** (fuente de
+verdad, D-041) y en **`docs/ESTADO.md`**. Si algún documento o tabla de este archivo contradice
+a `PENDIENTE.md`, gana `PENDIENTE.md`.

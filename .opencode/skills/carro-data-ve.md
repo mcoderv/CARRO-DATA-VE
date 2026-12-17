@@ -2,8 +2,8 @@
 name: carro-data-ve
 description: >-
   Cómo trabajar en CARRO_DATA_VE (pipeline diario del mercado automotriz venezolano:
-  ConduceApp → Cloudflare R2 → D1 → datosve.maryendigital.com; la web irá en
-  datos.maryendigital.com, D-051) y, en general, cómo trabajar con este
+  ConduceApp → Cloudflare R2 → D1 → datosve.maryendigital.com; la web vive en
+  https://datos.maryendigital.com, D-051/D-054) y, en general, cómo trabajar con este
   dueño: medir antes de afirmar, registrar cada decisión con su ID, entregar archivos con ruta
   exacta y sha256, y no escribir en GitHub. Úsalo cuando pidan avanzar el pipeline, escribir una
   pieza de código, validar el repositorio o revisar el estado del proyecto; también cuando
@@ -25,22 +25,34 @@ esto). La doctrina va primero porque es la que más caro sale si te la saltas.
 
 ## 1 · Por dónde empezar
 
-Lee en este orden, sin saltarte el primero:
+Empieza por **AGENTS.md** (raíz del repo): es el mapa de lectura y las reglas que no se rompen.
+Para el resto, **lee solo la sección que tu encargo necesite**; si una decisión o regla afecta al
+cambio que vas a hacer, leerla es obligatorio. Los 11 documentos del proyecto se leen completos
+solo en onboarding o en una auditoría completa. Según el tema:
 
-1. **AGENTS.md** (raíz del repo) — el manual de arranque: qué existe, qué no, y las reglas.
-2. **docs/HANDOVER-IA.md** — estado del proyecto, qué falta, cómo se entrega el trabajo.
-3. **docs/PENDIENTE.md** — la lista viva de piezas con su criterio de aceptación. Es la **fuente de verdad del estado** (D-041): los demás documentos remiten a él, no repiten cifras.
-4. **docs/DECISIONES.md** — por qué se decidió cada cosa. Es el documento que manda.
-5. **docs/WEB.md** — la parte web: repo nuevo, subdominio nuevo y CORS (pieza 16).
+| Si el encargo trata de… | Lee solo… |
+|---|---|
+| Estado y qué falta | `docs/PENDIENTE.md` (verdad D-041) |
+| Por qué de una decisión | `docs/DECISIONES.md`, solo los D-0XX del tema |
+| Campo del contrato o JSON | `docs/CONTRATO-DATOS.md`, sección del campo; si es web, `docs/WEB.md` §6-7 |
+| Calidad | `docs/REGLAS-CALIDAD.md`, solo las R0x afectadas; `docs/TRAMPAS-DE-DATOS.md` si toca esa trampa |
+| Arquitectura o módulo | `docs/ARQUITECTURA.md`, sección del módulo |
+| Git, handover o entrega | `docs/HANDOVER-IA.md` §9 |
+| Onboarding o auditoría completa | los 11 documentos de `AGENTS.md` §1, una sola vez |
 
-Antes de tocar nada, y antes de cada commit:
+El estilo de trabajo lo rige `ponytail`: cambio mínimo que resuelve la tarea completa, sin
+abstracciones ni dependencias innecesarias, pruebas del módulo afectado mientras trabaja y reporte
+claro de una leída. No exime de las reglas de `AGENTS.md` §4, de `DECISIONES.md` ni de
+`CONTRATO-DATOS.md`; si choca, mandan esos.
+
+Al cerrar la tarea, **una sola vez** y antes del commit:
 
     python scripts\verificar_todo.py
 
-Ese es **el** comando: corre los 17 chequeos del proyecto (los catorce módulos con
-autoverificación, el validador del workflow, **la suite completa de tests** y la coherencia de
-documentos) y devuelve un único código de salida. Si da 0, se puede commitear. No requiere red ni
-credenciales.
+Mientras trabajas, corre solo las pruebas del módulo afectado. El comando de cierre corre los 17
+chequeos del proyecto (los catorce módulos con autoverificación, el validador del workflow,
+**la suite completa de tests** y la coherencia de documentos) y devuelve un único código de
+salida. Si da 0, se puede commitear. No requiere red ni credenciales.
 
 Antes de D-040 el corredor no gateaba las reglas, el evaluador ni la suite, y ningún test tocaba
 la capa de extracción: una regresión en esas piezas pasaba el control previo al commit y llegaba
@@ -242,24 +254,14 @@ coincidencia de modelo es por **igualdad normalizada** con alias explícitos, nu
 (D-027, una subcadena daría 403 Corolla en vez de 292); la caché es solo local (D-026); la fecha
 de reporte en VET es la clave de idempotencia (D-024).
 
-**Estado:** 15 de 16 piezas listas (config, utilidades, cliente HTTP, fuentes, las 14 reglas, el
-evaluador, las métricas diarias, la presencia, los cambios de precio, R2, D1, la publicación, el
-orquestador y el workflow de GitHub Actions). El estado vivo está en
-**docs/PENDIENTE.md** (fuente de verdad, D-041). La siguiente es la pieza 16: la web en
-`datos.maryendigital.com` (repo nuevo y dedicado; detalle en `docs/WEB.md`), que consume `latest.json`.
+**Estado:** no se copia aquí. El estado vivo, las cifras y lo que falta están en
+**docs/PENDIENTE.md** (fuente de verdad, D-041) y **docs/ESTADO.md**. La web vive en
+`https://datos.maryendigital.com/` (repo `mcoderv/CARRO_DATA_WEB_VE`, Worker
+`carro-data-web-ve`, D-054); su detalle está en `docs/WEB.md`.
 
-**Lo que depende del dueño:** la web no puede empezar hasta que el CORS esté ampliado. La infraestructura de Cloudflare del pipeline está
-**creada y verificada** (2026-12-08): los buckets conduce-raw (privado) y conduce-publico
-(público), la base D1 carro-data-ve, el dominio datosve.maryendigital.com (no r2.dev) y los 5
-secrets cargados: R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, CF_ACCOUNT_ID, CF_API_TOKEN,
-CF_D1_DATABASE_ID. El CORS real del bucket público `conduce-publico` está medido (2026-12-09):
-`https://maryendigital.com` y `https://www.maryendigital.com`, solo `GET` y `HEAD`. El origen de
-la web nueva (`https://datos.maryendigital.com`) todavía no está en ese CORS: es un cambio
-pendiente de código + infraestructura, documentado en `docs/WEB.md`.
-
-Además, el dueño tiene que crear el repositorio nuevo de la web (`mcoderv/CARRO-DATA-WEB`,
-público), el proyecto de Cloudflare Pages y el CNAME `datos` que apunta a él (D-051). Las tres
-acciones pendientes están en `docs/PENDIENTE.md` §4.
+**Infraestructura:** los buckets, la base D1, los secrets, el CORS vigente y lo que dependa del
+dueño se consultan en `docs/PENDIENTE.md`, `docs/HANDOVER-IA.md` y `src/config.py`; no se
+duplican aquí.
 
 ---
 
