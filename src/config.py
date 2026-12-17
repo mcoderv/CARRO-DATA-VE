@@ -252,7 +252,7 @@ class ModeloVigilado:
 
     Revision 2026-12-17 sobre el catalogo publico real (4.397 fichas): la
     lista queda en 9 modelos, los 6 primeros por fichas activas mas
-    Chevrolet Aveo, Ford Explorer y Chevrolet Optra (D-058, revisión de
+    Chevrolet Aveo, Ford Explorer y Chevrolet Optra (D-058, revision de
     D-056). La
     igualdad normalizada separa los modelos cercanos: "Corolla" tiene 314
     fichas y "Corolla Cross" 114, y son modelos distintos (Corolla Cross
