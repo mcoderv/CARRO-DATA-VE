@@ -35,7 +35,7 @@ CARRO_DATA_VE/
 │   ├── almacenamiento/       # Adapters para R2 (S3 API) y D1 (REST API)
 │   ├── publicacion/          # Generador de latest.json / history.json / health.json
 │   └── main.py               # Orquestador idempotente (pieza 13)
-├── tests/                    # Suite completa: 16 ficheros, 326 tests, sin red y sin credenciales
+├── tests/                    # Suite completa: 16 ficheros, 330 tests, sin red y sin credenciales
 ├── data/                     # Snapshots crudos locales para desarrollo y pruebas
 ├── scripts/                  # Scripts auxiliares (uno por tarea, no código de producción)
 │   └── verificar_coherencia.py  # Comprueba que los documentos de docs/ sean coherentes
@@ -64,7 +64,7 @@ La web consume tres archivos JSON desde `https://datosve.maryendigital.com/publi
 - Mediana de precio de cierre real (testigo externo)
 - Nuevos vs. desaparecidos (vendidos confirmados vs. retirados sin confirmar)
 - Cambios de precio (bajadas / subidas)
-- Desglose por modelo vigilado: Toyota Corolla y Toyota 4Runner
+- Desglose por modelo vigilado: 15 modelos (Toyota Corolla, Toyota 4Runner y 13 más en `src/config.py`)
 
 ## Reglas de Calidad (`rules_v2`)
 14 reglas versionadas (R01–R14) con dos niveles: ERROR (dato imposible/corrupto) y ADVERTENCIA (dato faltante/sospechoso). Un vehículo con ≥1 ERROR cuenta una vez en "con errores". Las reglas se documentan en `docs/REGLAS-CALIDAD.md` y cada reporte guarda la `version_reglas` usada, permitiendo reprocesar el histórico desde los crudos en R2 si las reglas cambian.
@@ -140,7 +140,7 @@ Autoverifica los conteos binarios, las dos medianas, `base_mediana` y el desglos
 ```cmd
 python -m unittest discover -s tests -v
 ```
-Corre la suite completa (16 ficheros, 326 tests), sin red y sin credenciales.
+Corre la suite completa (16 ficheros, 330 tests), sin red y sin credenciales.
 
 ```cmd
 python scripts\verificar_coherencia.py
@@ -193,7 +193,7 @@ su criterio de aceptación. Este README no lo repite para que no se quede viejo.
 - **Reglas de calidad:** `rules_v2` ✅ aprobadas
 - **Esquema D1:** ✅ implementado (7 tablas; el DDL vive en `src/almacenamiento/d1.py`)
 - **Fase 1 (documentación):** ✅ cerrada y verificada
-- **Fase 2 (código):** ✅ 16 de 16 piezas — 326 tests en verde, gate con 17 chequeos
+- **Fase 2 (código):** ✅ 16 de 16 piezas — 330 tests en verde, gate con 17 chequeos
 
 ---
 *Proyecto desarrollado bajo principios de Ingeniería de Datos: Idempotencia, Trazabilidad, Evolución Aditiva y Separación Bronze/Silver/Gold.*

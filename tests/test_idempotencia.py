@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src import main  # noqa: E402
+from src import config, main  # noqa: E402
 
 DIA_1 = date(2026, 12, 9)
 DIA_2 = date(2026, 12, 10)
@@ -71,7 +71,8 @@ class TestIdempotencia(unittest.TestCase):
         _correr(DIA_2, api, r2f, d1f)
         segunda = _correr(DIA_2, api, r2f, d1f)
         self.assertEqual(len(d1f.tablas["reporte_diario"]), 1)
-        self.assertEqual(len(d1f.tablas["metricas_modelo"]), 2)
+        self.assertEqual(len(d1f.tablas["metricas_modelo"]),
+                         len(config.MODELOS_VIGILADOS))
         self.assertEqual(len(segunda.history["serie"]), 1)
         self.assertEqual(len(d1f.tablas["vehiculos_vistos"]), 3)
         self.assertEqual(len(d1f.tablas["ventas_reales"]), 1)

@@ -12,7 +12,7 @@
 | Entregable | Estado | Validación |
 |---|---|---|
 | `docs/PLAN.md` | ✅ | 15 encabezados `##` (14 secciones numeradas + 1 ejemplo dentro de un bloque de código), 706 líneas |
-| `docs/DECISIONES.md` | ✅ | 54 decisiones (D-001…D-054), versionado |
+| `docs/DECISIONES.md` | ✅ | 57 decisiones (D-001…D-057), versionado |
 | `docs/ARQUITECTURA.md` | ✅ | 18 secciones, esquema D1 campo por campo |
 | `docs/CONTRATO-DATOS.md` | ✅ | 57 campos del contrato v1 |
 | `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida, catálogo `rules_v2` |
@@ -55,7 +55,7 @@
 | `tests/test_integracion.py` | ✅ | `python -m unittest discover -s tests -v` → 4 tests de integración: los 3 JSON del contrato v1 y las 6 tablas de D1 |
 | `tests/test_reproceso.py` | ✅ | 11 tests de D-055: día 1, base 11→12, clave plana, fallos sin escrituras, idempotencia, tablas intactas e history/latest/health |
 | `tests/test_workflow.py` | ✅ | `python -m unittest discover -s tests -v` → 18 tests del workflow (14 del fichero y 4 del validador: indentación rota, clave repetida y `working-directory`) |
-| **Suite completa** | ✅ | **326 tests en 16 ficheros, sin red y sin credenciales** |
+| **Suite completa** | ✅ | **330 tests en 16 ficheros, sin red y sin credenciales** |
 | `scripts/verificar_coherencia.py` | ✅ | 56 comprobaciones, 0 fallos |
 | `scripts/verificar_todo.py` | ✅ | corre los **17 chequeos** (los catorce módulos, el validador del workflow, la suite de tests y la coherencia documental), un único código de salida |
 
@@ -204,9 +204,13 @@ La Fase 2 tiene 16 de 16 piezas hechas; D-053 y D-054 están aceptadas y D-055 i
 2026-12-16, y la web está activa en `https://datos.maryendigital.com/` (detalle en `docs/WEB.md`).
 P-004 queda resuelta y cerrada por D-055 (reproceso ejecutado y aceptado);
 P-002 es riesgo aceptado y P-001/P-005 quedan aparcadas. Las piezas 14 (`tests/`)
-y 15 (el workflow) ya están hechas: 326 tests sin red ni credenciales y un workflow configurado
+y 15 (el workflow) ya están hechas: 330 tests sin red ni credenciales y un workflow configurado
 para disparar la corrida cada día. Ver `docs/PENDIENTE.md` (fuente de verdad del estado) para el
 desglose con el orden exacto de construcción y el criterio de aceptación de cada pieza.
+
+--- Nota D-056/D-057 (Fase 1 C1 y etiquetas visibles, 2026-12-17) ---
+D-057 fija que las etiquetas visibles de la web ("Retirados", "vendidos", "sin venta", "Modelos seleccionados") pueden cambiar sin renombrar los campos del contrato v1 ni las claves internas; cualquier renombre interno exige contrato v2 o decisión explícita.
+Modelos vigilados pasan de 2 a 15: lista exacta en `src/config.py` (Toyota Corolla, Toyota 4Runner y 13 más), criterio top 15 por fichas activas exactas marca+modelo en el catálogo público del 2026-12-17 (4.381 fichas; suma 1.841), igualdad normalizada sin alias ni subcadenas; modelos cercanos excluidos (Corolla Cross vs Corolla, Prado/200/70 vs Land Cruiser, etc.). Contrato v1 intacto (array `modelos` ya es lista aditiva). La próxima corrida diaria o `workflow_dispatch` publica 15 modelos; la serie antigua conserva 2 por día hasta reproceso opcional; web Fase 1 lista en local, pendiente de aprobación del dueño y commit.
 
 --- Nota Fase 0 (2026-12-17) ---
 Verificación de calidad de reglas y precio de cierre completada el 2026-12-17.
@@ -218,7 +222,7 @@ antes/después (requiere D1/R2). Sin decisión nueva: correcciones de textos de 
 estan pendientes del dueño.
 
 **D-053 quedó implementada y aceptada el 2026-12-16.** Gate en `RESUMEN: 17 chequeos | 17
-correctos | 0 fallos` y suite con 326 tests OK. La primera corrida real con D-053 fue
+correctos | 0 fallos` y suite con 330 tests OK. La primera corrida real con D-053 fue
 en local el **2026-12-16**: `CORRIDA OK: 2026-12-16 | 4368 vehiculos | 515 ventas | 2 peticiones`.
 `health.json` responde `{"estado":"ok","fecha_ultimo_reporte":"2026-12-16","version_pipeline":"1.0.0"}`.
 `latest.json` tiene `meta.fecha_comparacion = "2026-12-15"`, `contrato_version` 1,

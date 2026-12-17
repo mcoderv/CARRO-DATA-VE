@@ -31,7 +31,7 @@ El número de piezas no cambia: son 16, con el mismo orden de siempre. Cambia cu
 | 11 | `src/almacenamiento/d1.py` | 1 | Lee y escribe por REST, con lotes de 200 y reintentos | ✅ HECHO |
 | 12 | `src/publicacion/reporte.py` | 7, 8, 9 | Arma los 3 JSON cumpliendo el contrato v1 (57 campos) y sus invariantes | ✅ HECHO |
 | 13 | `src/main.py` | 3–12 | Orquestador idempotente: corre dos veces el mismo día y el resultado es el mismo | ✅ HECHO — base report-to-report desde el crudo del último reporte publicado, `id_corrida_base` guardado, invariante antes de publicar (D-053), `health.json` siempre y los 3 JSON sin parcial (D-049); crudos con clave por corrida (D-052) |
-| 14 | `tests/` | 3–13 | Todas las pruebas pasan **sin red y sin credenciales** | ✅ HECHO — 326 tests en 16 ficheros (incluye `tests/test_reproceso.py` de D-055), sin red ni credenciales, dentro del gate |
+| 14 | `tests/` | 3–13 | Todas las pruebas pasan **sin red y sin credenciales** | ✅ HECHO — 330 tests en 16 ficheros (incluye `tests/test_reproceso.py` de D-055), sin red ni credenciales, dentro del gate |
 | 15 | `.github/workflows/reporte-diario.yml` | 13 | Dispara el cron y acepta reejecución manual | ✅ HECHO — cron `30 6 * * *` (06:30 UTC = 02:30 VET), `workflow_dispatch`, sin `continue-on-error`; el gate lo valida (D-050) |
 | 16 | Integración web en `datos.maryendigital.com` (repo nuevo `mcoderv/CARRO_DATA_WEB_VE`; detalle en `docs/WEB.md`) | 12 | La web consume `latest.json` y avisa si el reporte tiene más de 48 h | ✅ HECHO 2026-12-16 — web activa en `https://datos.maryendigital.com/` (HTTP 200), Worker `carro-data-web-ve` conectado a `mcoderv/CARRO_DATA_WEB_VE` (D-054), CORS aplicado con los 3 orígenes y GET/HEAD; consume los bloques del contrato con datos del 2026-12-16 |
 
@@ -40,7 +40,7 @@ El número de piezas no cambia: son 16, con el mismo orden de siempre. Cambia cu
 ### 1.1 · D-053 aceptada: base de comparación report-to-report
 
 Decidida el 2026-12-15 (cuerpo en `docs/DECISIONES.md` §5); **implementada y aceptada el
-2026-12-16**. Gate en `RESUMEN: 17 chequeos | 17 correctos | 0 fallos`; suite con 326 tests OK.
+2026-12-16**. Gate en `RESUMEN: 17 chequeos | 17 correctos | 0 fallos`; suite con 330 tests OK.
 
 - Base = el catálogo crudo del reporte publicado del día de referencia, leído de R2 con GET
   firmado por la cadena `reporte_diario.id_corrida` -> `corridas.clave_r2_catalogo` (D-052).
@@ -164,7 +164,7 @@ coherencia de los documentos. El resultado esperado es
 |---|---|---|
 | 1 | ~~Provisionar R2 (2 buckets), D1 y el dominio~~ | **Hecho** el 2026-12-08 |
 | 2 | ~~Cargar los 5 secrets en GitHub~~ | **Hecho** el 2026-12-08 |
-| 3 | Decidir si `Corolla Cross` se vigila como tercer modelo | Owner — **aplazado** el 03-dic-2026; no bloquea |
+| 3 | Decidir si `Corolla Cross` se vigila como tercer modelo | Resuelto el 2026-12-17 por D-056 (modelos vigilados pasan de 2 a 15, Corolla Cross ya incluido en la lista de 15) |
 | 4 | ~~Decidir el techo de R03~~ | **Resuelto** el 03-dic-2026: se queda en +1 (D-028) |
 | 5 | ~~Siguiente pieza de la Fase 2~~ | **Hecho** el 2026-12-16: las 16 piezas están cerradas, incluida la pieza 16 (la web en `datos.maryendigital.com`, detalle en `docs/WEB.md`) |
 | 6 | ~~Leer el CORS real del bucket y alinear `ORIGENES_CORS`~~ | **Hecho** el 2026-12-09 (D-039): medido con `wrangler`; el bucket ya era correcto y `src/config.py` se alineó con él |

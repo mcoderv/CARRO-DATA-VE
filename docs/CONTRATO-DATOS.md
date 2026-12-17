@@ -40,6 +40,19 @@ Si este documento y el código no coinciden, el error está en el código. Si la
 
 **Consecuencia práctica:** la web debe **ignorar los campos que no conozca**. Es lo que permite evolves el contrato sin redesplegar la página cada vez que se añade una métrica.
 
+### 2.1.1 Estabilidad de nombres y etiquetas visibles (D-057)
+
+Los **nombres de campos de este contrato son API pública estable**: no se renombran para no romper `latest.json`, `history.json`, `health.json`, la web publicada ni otros consumidores. Las **etiquetas visibles** de la web pueden cambiar sin renombrar claves; `desaparecidos` puede mostrarse como "Retirados" y `modelos` como "Modelos seleccionados".
+
+| Nombre en el contrato (estable) | Etiqueta visible en la web |
+|---|---|
+| `desaparecidos` | Retirados |
+| `desaparecidos_vendidos` | vendido(s) |
+| `desaparecidos_retirados` | sin venta |
+| `modelos` | Modelos seleccionados |
+
+Cualquier renombre de campos internos exige una nueva versión del contrato (v2) o una decisión explícita; nunca por un cambio de copy (D-057).
+
 ### 2.2 Tipos y formatos
 
 | Concepto | Formato | Ejemplo | Regla |
@@ -123,7 +136,7 @@ Es el archivo que consume la web para mostrar el reporte. Se escribe **solo en c
 
 ### 3.5 Bloque `modelos` — modelos vigilados
 
-Es un **array**, siempre en el orden definido en `config.py`. Hoy: Toyota Corolla y Toyota 4Runner. Si no hay modelos configurados, el array es `[]`.
+Es un **array**, siempre en el orden definido en `config.py`. Hoy: 15 modelos vigilados (Toyota Corolla, Toyota 4Runner y 13 más definidos en `src/config.py`). Si no hay modelos configurados, el array es `[]`.
 
 | Campo | Tipo | Obligatorio | Ejemplo | Significado |
 |---|---|---|---|---|

@@ -119,6 +119,8 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-053 | La base de comparación es el reporte publicado del día de referencia (report-to-report). Decidida el 2026-12-15; implementada y aceptada el 2026-12-16 | 2026-12-15 | `src/main.py`, `src/almacenamiento/d1.py`, `src/almacenamiento/r2.py`, `docs/ARQUITECTURA.md`, `docs/PENDIENTE.md` |
 | D-054 | La web estática se sirve con un Cloudflare Worker `carro-data-web-ve` (Workers Assets/Builds) conectado al repo `mcoderv/CARRO_DATA_WEB_VE`; sustituye el hosting de D-051. Implementada y aceptada el 2026-12-16 | 2026-12-16 | `docs/WEB.md`, `docs/PENDIENTE.md`, `src/config.py`, repo `mcoderv/CARRO_DATA_WEB_VE` |
 | D-055 | Reproceso puntual de días pasados desde los crudos de R2 con la lógica vigente (D-053). Ejecutada y aceptada el 2026-12-16 sobre 2026-12-11 a 2026-12-15 | 2026-12-16 | `src/reproceso.py`, `tests/test_reproceso.py`, `docs/PENDIENTE.md`, `docs/ARQUITECTURA.md` |
+| D-056 | Modelos vigilados pasan de 2 a 15 (Fase 1 C1): top 15 por fichas activas exactas marca+modelo en el catálogo público del 2026-12-17 (4.381 fichas; suma 1.841), igualdad normalizada sin alias ni subcadenas; contrato v1 intacto | 2026-12-17 | `src/config.py`, `tests/test_config.py`, `tests/test_idempotencia.py`, `src/main.py`, `docs/DECISIONES.md`, `docs/PENDIENTE.md`, `docs/ESTADO.md`, `README.md`, `docs/WEB.md`, `docs/CONTRATO-DATOS.md`, `docs/ARQUITECTURA.md`, `docs/HANDOVER-IA.md` |
+| D-057 | Etiquetas visibles vs. nombres internos del contrato v1: la web puede cambiar copy visible ("Retirados", "Modelos seleccionados", etc.) sin renombrar campos del JSON ni claves internas; cualquier renombre interno exige contrato v2 o decisión explícita | 2026-12-17 | `docs/CONTRATO-DATOS.md`, `docs/WEB.md`, `docs/DECISIONES.md`, `docs/ESTADO.md`, `docs/HANDOVER-IA.md` |
 
 ---
 
@@ -1110,6 +1112,30 @@ declara.
 
 ---
 
+### D-056: Modelos vigilados pasan de 2 a 15 (Fase 1 C1)
+**Fecha:** 2026-12-17  
+**Estado:** Documentada — lista exacta de 15 modelos en `src/config.py`; próxima corrida diaria o `workflow_dispatch` publica 15 modelos; histórico antiguo conserva 2 por día hasta reproceso opcional; web Fase 1 lista en local pendiente de aprobación del dueño y commit.  
+**Contexto:** El catálogo público del 2026-12-17 tiene 4.381 fichas; los 15 modelos top por fichas activas (marca+modelo, igualdad normalizada sin alias ni subcadenas) suman 1.841 fichas. Modelos cercanos excluidos por ser distintos: Corolla Cross vs Corolla; Land Cruiser Prado/200/70 Series vs Land Cruiser; Explorer Sport/platinum/Sport Trac vs Explorer; Yaris Cross/Sedán/iA vs Yaris; Grand Cherokee L vs Grand Cherokee; Silverado LTD vs Silverado; GR Corolla vs Corolla.  
+**Decisión:** Ampliar `MODELOS_VIGILADOS` en `src/config.py` a la lista ordenada de 15: Toyota Corolla, Toyota 4Runner, Toyota Fortuner, Toyota Land Cruiser, Toyota Corolla Cross, Toyota Hilux, Chevrolet Aveo, Ford Explorer, Toyota Yaris, Jeep Grand Cherokee, Jeep Cherokee, Toyota Camry, Toyota RAV4, Ford Fiesta, Chevrolet Silverado.  
+**Justificación:** Criterio medido y objetivo; sin alias; el contrato v1 no cambia (array `modelos` ya es lista aditiva de 57 campos).  
+**Consecuencias:**  
+- Próxima corrida diaria (o `workflow_dispatch`) publica 15 modelos en `latest.json` y `history.json`.  
+- Serie histórica antigua mantiene 2 modelos/día hasta reproceso opcional (D-055 permite reproceso puntual).  
+- Web Fase 1 (repo `CARRO_DATA_WEB_VE` cambios locales sin commit: `index.html`, `metodo.html`, `favicon.svg`, `og.png`, `preview.py`, `README.md`) ya preparada para mostrar 15 con "Ver todos".  
+**Versión afectada:** `src/config.py`, `tests/test_config.py`, `tests/test_idempotencia.py`, `src/main.py`, `docs/DECISIONES.md`, `docs/PENDIENTE.md`, `docs/ESTADO.md`, `README.md`, `docs/WEB.md`, `docs/CONTRATO-DATOS.md`, `docs/ARQUITECTURA.md`, `docs/HANDOVER-IA.md`
+
+---
+
+### D-057: Etiquetas visibles vs. nombres internos del contrato v1
+**Fecha:** 2026-12-17  
+**Estado:** Documentada — aplica a la web Fase 1 y a cualquier consumidor de los JSON publicados.  
+**Contexto:** En la web Fase 1 se cambiaron etiquetas visibles: "Desaparecidos" → "Retirados" y "Modelos vigilados" → "Modelos seleccionados". El dueño indica que esos términos no deben usarse fuera del proyecto para no romper el contrato de datos ni la compatibilidad con la web publicada y otros consumidores: los nombres internos del JSON y las claves internas no se renombran; solo cambian las etiquetas visibles.  
+**Decisión:** Las etiquetas visibles al usuario pueden evolucionar sin tocar el contrato: `desaparecidos` se muestra como "Retirados"; `desaparecidos_vendidos` como "vendido(s)"; `desaparecidos_retirados` como "sin venta"; `modelos` se muestra como "Modelos seleccionados" (en config siguen siendo `MODELOS_VIGILADOS`/modelos vigilados técnicas). Los nombres de campos del contrato v1 (`desaparecidos`, `desaparecidos_vendidos`, `desaparecidos_retirados`, `modelos`, etc.), las claves internas del JS y las funciones exportadas NO se renombran para preservar compatibilidad con `latest.json`/`history.json`/`health.json` publicados, la web publicada y otros consumidores.  
+**Consecuencias:** Cualquier renombre de campos internos exige nueva versión del contrato (v2) o decisión explícita; nunca por un cambio de copy. La tabla de equivalencias visible↔contrato queda documentada en `docs/CONTRATO-DATOS.md` §2.1 y `docs/WEB.md` §6.  
+**Versión afectada:** `docs/CONTRATO-DATOS.md`, `docs/WEB.md`, `docs/DECISIONES.md`, `docs/ESTADO.md`, `docs/HANDOVER-IA.md`
+
+---
+
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
 
 Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sección 5 cuando se decidan.
@@ -1159,8 +1185,10 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.23 | 2026-12-16 | D-054 implementada y aceptada y pieza 16 cerrada (16 de 16): web activa en `https://datos.maryendigital.com/`, CORS del bucket aplicado con los 3 orígenes y solo `GET`/`HEAD` | Dev CARRO-DATA-VE |
 | 1.24 | 2026-12-16 | Añadida D-055 (reproceso puntual de 2026-12-11 y 2026-12-12 desde los crudos de R2 con la lógica D-053, implementado en `src/reproceso.py`); P-004 resuelta, P-002 aceptada como riesgo, P-001 y P-005 aparcadas | Dev CARRO-DATA-VE |
 | 1.25 | 2026-12-16 | D-055 ejecutada y aceptada: reproceso real de 2026-12-11 a 2026-12-15 (11-12 primero; 13-15 porque 13 y 15 no cuadraban el invariante con las cifras viejas); serie de 6 días cuadrada, `latest.json` y `health.json` intactos | Dev CARRO-DATA-VE |
+| 1.26 | 2026-12-17 | Añadida D-056 (modelos vigilados pasan de 2 a 15 (Fase 1 C1)); criterio top 15 por fichas activas exactas marca+modelo en catálogo público del 2026-12-17 (4.381 fichas; suma 1.841), igualdad normalizada sin alias ni subcadenas; contrato v1 intacto (array modelos ya es lista aditiva); próxima corrida diaria o workflow_dispatch publica 15 modelos; web Fase 1 lista en local pendiente de aprobación del dueño | Dev CARRO-DATA-VE |
+| 1.27 | 2026-12-17 | Añadida D-057 (etiquetas visibles vs. nombres internos del contrato v1): solo cambian etiquetas visibles ("Retirados", "vendidos", "sin venta", "Modelos seleccionados"); los campos del contrato y claves internas no se renombran; renombre interno exige v2 o decisión explícita | Dev CARRO-DATA-VE |
 
 ---
 
 **Fin del documento DECISIONES.md**  
-**Próximo paso:** las 16 piezas están cerradas y la web está activa en `https://datos.maryendigital.com/`; D-055 está ejecutada y aceptada (serie de 6 días cuadrada en `history.json`). P-002 queda como riesgo aceptado; P-001 y P-005 quedan aparcadas. El estado completo está en `docs/PENDIENTE.md`.
+**Próximo paso:** las 16 piezas están cerradas y la web está activa en `https://datos.maryendigital.com/`; D-055 está ejecutada y aceptada (serie de 6 días cuadrada en `history.json`); D-056 registra el paso de 2 a 15 modelos vigilados; D-057 fija etiquetas visibles separadas de los nombres internos del contrato v1; estado completo en `docs/PENDIENTE.md`.

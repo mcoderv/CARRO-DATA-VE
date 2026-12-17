@@ -100,5 +100,56 @@ class TestConsistenciaDeConfig(unittest.TestCase):
             self.assertEqual(valor, valor.upper(), valor)
 
 
+class TestModelosVigilados(unittest.TestCase):
+    """Revision C1 2026-12-17: 15 modelos en orden, sin duplicados."""
+
+    ESPERADOS = [
+        ("Toyota", "Corolla"),
+        ("Toyota", "4Runner"),
+        ("Toyota", "Fortuner"),
+        ("Toyota", "Land Cruiser"),
+        ("Toyota", "Corolla Cross"),
+        ("Toyota", "Hilux"),
+        ("Chevrolet", "Aveo"),
+        ("Ford", "Explorer"),
+        ("Toyota", "Yaris"),
+        ("Jeep", "Grand Cherokee"),
+        ("Jeep", "Cherokee"),
+        ("Toyota", "Camry"),
+        ("Toyota", "RAV4"),
+        ("Ford", "Fiesta"),
+        ("Chevrolet", "Silverado"),
+    ]
+
+    def test_lista_de_15_en_orden_exacto(self):
+        """Los 15 pares (marca, modelo) en el orden validado por el PM."""
+        actuales = [(mo.marca, mo.modelo) for mo in config.MODELOS_VIGILADOS]
+        self.assertEqual(actuales, self.ESPERADOS)
+        self.assertEqual(len(actuales), 15)
+
+    def test_sin_duplicados_normalizados(self):
+        """Ningun par (marca, modelo) repetido tras normalizar."""
+        claves = [
+            (mo.marca.strip().upper(), mo.modelo.strip().upper())
+            for mo in config.MODELOS_VIGILADOS
+        ]
+        self.assertEqual(len(claves), len(set(claves)))
+
+    def test_corolla_cross_es_modelo_aparte_de_corolla(self):
+        """La igualdad normalizada no mezcla Corolla Cross con Corolla."""
+        from src.utilidades import coincide_modelo
+
+        pares = [(mo.marca, mo.modelo) for mo in config.MODELOS_VIGILADOS]
+        self.assertIn(("Toyota", "Corolla"), pares)
+        self.assertIn(("Toyota", "Corolla Cross"), pares)
+        vehiculo = {"brand": "Toyota", "model": "Corolla Cross"}
+        self.assertFalse(coincide_modelo(vehiculo, "Toyota", "Corolla"))
+        self.assertTrue(coincide_modelo(vehiculo, "Toyota", "Corolla Cross"))
+
+    def test_autoverificar_sin_problemas(self):
+        """La configuracion coherente no reporta problemas."""
+        self.assertEqual(config._autoverificar(), [])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

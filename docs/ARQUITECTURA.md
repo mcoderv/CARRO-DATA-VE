@@ -512,7 +512,7 @@ Un único archivo de constantes. Todo lo que alguien quiera cambiar sin tocar l�
 | `config_con_fecha(fecha)` | `ConfigFechada(fecha)` | función |
 | `PRECIO_MIN` | `1000` | int |
 | `PRECIO_MAX` | `500000` | int |
-| `MODELOS_VIGILADOS` | `ModeloVigilado("Toyota","Corolla")`, `ModeloVigilado("Toyota","4Runner")` | tuple |
+| `MODELOS_VIGILADOS` | `ModeloVigilado("Toyota","Corolla")`, `ModeloVigilado("Toyota","4Runner")` y 13 más definidos en `config.py` | tuple |
 | `VERSION_REGLAS` | `rules_v2` | str |
 | `VERSION_PIPELINE` | `1.0.0` | str |
 | `R2_BUCKET_RAW` | `conduce-raw` | str |

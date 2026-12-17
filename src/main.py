@@ -1329,8 +1329,10 @@ def _autoverificar() -> List[str]:
         problemas.append("la corrida de ejemplo no termino en ok")
     if len(d1f.tablas["reporte_diario"]) != 1:
         problemas.append("reporte_diario deberia tener 1 fila")
-    if len(d1f.tablas["metricas_modelo"]) != 2:
-        problemas.append("metricas_modelo deberia tener 2 filas")
+    if len(d1f.tablas["metricas_modelo"]) != len(config.MODELOS_VIGILADOS):
+        problemas.append(
+            f"metricas_modelo deberia tener {len(config.MODELOS_VIGILADOS)} filas"
+        )
     if len(d1f.tablas["vehiculos_vistos"]) != 3:
         problemas.append("vehiculos_vistos deberia tener 3 filas")
     if len(d1f.tablas["ventas_reales"]) != 1:

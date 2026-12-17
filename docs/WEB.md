@@ -160,7 +160,7 @@ La página muestra **los números del día** que vienen en `latest.json`:
 1. **Bloque `mercado`:** `total_vehiculos`, `sin_errores`, `con_errores`, `con_advertencias`, las
    dos medianas (`mediana_pedido_usd` y `mediana_cierre_usd`), `ventas_reales_total` y
    `base_mediana`.
-2. **Bloque `modelos`:** el desglose de los modelos vigilados (Toyota Corolla y Toyota 4Runner):
+2. **Bloque `modelos`:** el desglose de los modelos vigilados (15 modelos: Toyota Corolla, Toyota 4Runner y 13 más en `src/config.py`);
    `activos`, `nuevos`, `desaparecidos`, `desaparecidos_vendidos`, `desaparecidos_retirados` y
    `mediana_pedido_usd`.
 3. **Bloque `calidad`:** una fila por regla activada, con `codigo`, `nivel`,
@@ -173,6 +173,15 @@ La página muestra **los números del día** que vienen en `latest.json`:
 - [x] La web carga `latest.json` sin error de CORS.
 - [x] Muestra los bloques `mercado`, `modelos` y `calidad` con los números del día.
 - [x] El aviso de "datos desactualizados" aparece cuando `meta.fecha_reporte` tiene más de 48 h.
+
+**Etiquetas visibles vs. nombres del contrato (D-057):** la web puede cambiar el texto visible ("Retirados", "vendidos", "sin venta", "Modelos seleccionados") sin renombrar los campos internos del JSON ni las claves del JS. Los nombres del contrato v1 son API pública estable; cualquier renombre interno exige contrato v2 o decisión explícita, nunca un cambio de copy.
+
+| Campo del contrato | Etiqueta visible |
+|---|---|
+| `desaparecidos` | Retirados |
+| `desaparecidos_vendidos` | vendido(s) |
+| `desaparecidos_retirados` | sin venta |
+| `modelos` | Modelos seleccionados |
 
 **Descripciones de reglas R01-R14:** la página muestra, junto a cada código R, un texto corto de qué detecta (diccionario `DESCRIPCIONES_CALIDAD` embebido en `public/index.html`, sin cambio de contrato de datos v1). Los códigos desconocidos (p. ej. R15 futuro) se muestran solo como código, sin romper ni inventar texto. Título tipo "R03 · Año imposible" y debajo nivel + vehículos afectados + ejemplos enlazados.
 

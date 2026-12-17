@@ -23,7 +23,7 @@ confiable para tendencias y contenido de mercado.
 - **NO es un bot de trading.** No lo era el proyecto del dueno en otro repositorio.
 - **NO es el repositorio `toyota_pruebas` (DATA_VEH).** Ahi el vocabulario es otro: decisiones
   `D-01...D-23` (dos digitos), trampas `T-API-*`, `P-*`, `DP-*`, y un estandar de puntuacion
-  "oraculo" con DuckDB. **Mezclar ambos ya paso una vez.** Aqui las decisiones son `D-001...D-053`
+  "oraculo" con DuckDB. **Mezclar ambos ya paso una vez.** Aqui las decisiones son `D-001...D-057`
   (tres digitos), las reglas son `R01...R14` y el contrato v1 tiene 57 campos.
 - **Las trampas de `docs/TRAMPAS-DE-DATOS.md` estan medidas por nosotros sobre esta fuente.** Si
   no lo mediste con un comando sobre esta fuente, no lo afirmes.
@@ -61,12 +61,12 @@ confiable para tendencias y contenido de mercado.
 | 11 | `src/almacenamiento/d1.py` | HECHO — REST D1, lotes de 200, reintentos; el DDL de las 7 tablas vive aqui (D-047) |
 | 12 | `src/publicacion/reporte.py` | HECHO — arma los 3 JSON del contrato v1 (57 campos) y comprueba sus invariantes; es puro (D-048) |
 | 13 | `src/main.py` | HECHO — orquestador idempotente: base report-to-report desde el crudo del último reporte publicado, guarda `id_corrida_base` y verifica el invariante antes de publicar (D-053); sube los crudos con su SHA-256, borra y reescribe las 4 tablas del día en D1, actualiza las 2 acumulativas y publica los 3 JSON; `health.json` se escribe siempre (D-049); los crudos van con clave por corrida (D-052) |
-| 14 | `tests/` | HECHO — 326 tests en 16 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion, cambios de precio, R2, D1, publicacion, idempotencia, integracion, D-053, reproceso y workflow), sin red y sin credenciales; la suite corre dentro del gate |
+| 14 | `tests/` | HECHO — 330 tests en 16 ficheros (reglas, evaluador, metricas, entorno, presencia, configuracion, extraccion, cambios de precio, R2, D1, publicacion, idempotencia, integracion, D-053, reproceso y workflow), sin red y sin credenciales; la suite corre dentro del gate |
 | 15 | `.github/workflows/reporte-diario.yml` | HECHO — cron `30 6 * * *` (UTC = 02:30 VET) + `workflow_dispatch`, corre `python -m src.main` desde la raiz y sin `continue-on-error` (D-050) |
 | 16 | Integracion web en `datos.maryendigital.com` | HECHO 2026-12-16 — web activa en `https://datos.maryendigital.com/` (HTTP 200), repo `mcoderv/CARRO_DATA_WEB_VE`, Cloudflare Worker `carro-data-web-ve` (D-054), CORS aplicado con 3 orígenes y solo `GET`/`HEAD`; consume `latest.json` y avisa si tiene mas de 48 h. Detalle en `docs/WEB.md`; diccionario R01-R14 en commit `cd311cc` |
 
 > **D-052, D-053 y D-054 están implementadas; D-053 y D-054 están aceptadas (2026-12-16).** Gate
-> en 17/17 y 326 tests OK. La primera corrida real con D-053 fue el 2026-12-16 (en local): `CORRIDA OK:
+> en 17/17 y 330 tests OK. La primera corrida real con D-053 fue el 2026-12-16 (en local): `CORRIDA OK:
 > 2026-12-16 | 4368 vehiculos | 515 ventas | 2 peticiones`, con `movimiento` 50 nuevos / 56
 > desaparecidos (1 vendido, 55 retirados), `cambios_precio` 32 (26 bajadas, 6 subidas) e
 > invariante 4.374 + 50 - 56 = 4.368. La serie publicada tiene 6 días (2026-12-11 al 2026-12-16);
@@ -84,6 +84,10 @@ datos y el CORS ya aplicado).
 tests y la coherencia documental; D-031 y D-040).
 
 ---
+
+--- Nota D-056/D-057 (Fase 1 C1 y etiquetas visibles, 2026-12-17) ---
+D-057: las etiquetas visibles de la web ("Retirados", "vendidos", "sin venta", "Modelos seleccionados") pueden cambiar sin renombrar los campos del contrato v1 ni las claves internas; renombre interno exige contrato v2 o decisión explícita.
+Modelos vigilados: 15 (lista en `src/config.py`). Próxima corrida diaria o `workflow_dispatch` publica 15 modelos; histórico mantiene 2 por día hasta reproceso opcional; web Fase 1 lista en local, pendiente de aprobación del dueño y commit.
 
 ## 4 · Comandos
 

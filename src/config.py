@@ -250,13 +250,15 @@ class ModeloVigilado:
     La coincidencia con la fuente es por IGUALDAD normalizada, nunca por
     subcadena (ver `src/utilidades.py`, funcion `coincide_modelo`).
 
-    Medido sobre el catalogo real (3.963 vehiculos):
-        "corolla" contenido en model -> 403 vehiculos   <- incorrecto
-        model == "Corolla"            -> 292 vehiculos   <- correcto
+    Revision 2026-12-17 sobre el catalogo publico real (4.381 fichas): la
+    lista pasa a 15 modelos. La igualdad normalizada separa los modelos
+    cercanos: "Corolla" tiene 313 fichas y "Corolla Cross" 114, y son
+    modelos distintos (Corolla Cross queda fuera del conteo de Corolla).
+    Lo mismo aplica a Land Cruiser Prado/200/70 Series, Explorer Sport,
+    Yaris Cross/Sedan/iA, Grand Cherokee L, Silverado LTD y GR Corolla.
 
-    "Corolla Cross" (111 vehiculos) es un crossover distinto del sedan y
-    queda FUERA del conteo de Corolla. Los alias permiten admitir formas
-    alternativas declaradas de forma explicita, sin habilitar subcadenas.
+    Los alias permiten admitir formas alternativas declaradas de forma
+    explicita, sin habilitar subcadenas.
     """
 
     marca: str
@@ -272,14 +274,30 @@ class ModeloVigilado:
 MODELOS_VIGILADOS: Final[tuple[ModeloVigilado, ...]] = (
     ModeloVigilado("Toyota", "Corolla"),
     ModeloVigilado("Toyota", "4Runner"),
+    ModeloVigilado("Toyota", "Fortuner"),
+    ModeloVigilado("Toyota", "Land Cruiser"),
+    ModeloVigilado("Toyota", "Corolla Cross"),
+    ModeloVigilado("Toyota", "Hilux"),
+    ModeloVigilado("Chevrolet", "Aveo"),
+    ModeloVigilado("Ford", "Explorer"),
+    ModeloVigilado("Toyota", "Yaris"),
+    ModeloVigilado("Jeep", "Grand Cherokee"),
+    ModeloVigilado("Jeep", "Cherokee"),
+    ModeloVigilado("Toyota", "Camry"),
+    ModeloVigilado("Toyota", "RAV4"),
+    ModeloVigilado("Ford", "Fiesta"),
+    ModeloVigilado("Chevrolet", "Silverado"),
 )
-"""Modelos con desglose propio en el reporte. Anadir uno aqui es cambiar
-una constante: la tabla `metricas_modelo` ya es generica.
+"""Modelos con desglose propio en el reporte (revision 2026-12-17: 15
+modelos, orden descendente por activos medidos sobre 4.381 fichas).
+Anadir uno aqui es cambiar una constante: la tabla `metricas_modelo` ya es
+generica.
 
-Nota: "Corolla Cross" NO se vigila junto con "Corolla". Es otro vehiculo
-(111 unidades en el catalogo medido). Si en el futuro se quiere seguirlo
-por separado, se anade su propia entrada aqui, sin tocar el codigo ni el
-esquema."""
+La coincidencia es por igualdad normalizada, sin alias ni subcadenas: los
+modelos cercanos quedan fuera (Corolla Cross no suma en Corolla; tampoco
+Land Cruiser Prado/200/70 Series en Land Cruiser, Explorer Sport en
+Explorer, Yaris Cross/Sedan/iA en Yaris, Grand Cherokee L en Grand
+Cherokee, Silverado LTD en Silverado ni GR Corolla en Corolla)."""
 
 # ---------------------------------------------------------------------------
 # Almacenamiento: Cloudflare R2
