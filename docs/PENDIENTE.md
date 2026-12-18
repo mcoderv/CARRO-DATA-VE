@@ -8,7 +8,7 @@
 > `docs/HANDOVER-IA.md` y `.opencode/skills/carro-data-ve.md` — **remiten aquí** en lugar de
 > repetir cifras. Si dos documentos dan dos números distintos, **gana esta tabla**.
 >
-> Última actualización: **2026-12-16** (D-055 ejecutada y aceptada; pieza 16 cerrada).
+> Última actualización: **2026-12-18** (D-061 a D-064 aprobadas: ajuste web para concesionarios en planificación).
 
 ---
 
@@ -173,6 +173,18 @@ coherencia de los documentos. El resultado esperado es
 | 9 | ~~Ampliar el CORS del bucket `conduce-publico` con `https://datos.maryendigital.com`~~ | **Hecho** el 2026-12-16 por el owner: 3 orígenes y solo `GET`/`HEAD`; verificado en vivo |
 
 ---
+
+**Ajuste web para concesionarios:** el expediente único es `docs/AJUSTE-WEB-VENDEDORES.md`. El dueño aprobó el plan y las cuatro recomendaciones el 2026-12-18: D-061 a D-064 están aprobadas en `docs/DECISIONES.md`.
+
+| # | Decisión aprobada | Opción elegida |
+|---|---|---|
+| 1 | Regla nuevo/usado | 1a: nuevo = año actual o posterior, o km = 0; usado = años anteriores |
+| 2 | Excluir de las medianas autos < $3.000 y > $200.000 | 2a: excluir ambos extremos |
+| 3 | `metodo.html` | 3a: sale de la navegación y queda accesible por enlace directo |
+| 4 | Autorización a Conduce para el backfill | 4a: solicitar autorización escrita; mientras tanto solo E1 y E3 con el feed actual |
+
+- **E2 (backfill) bloqueada** hasta recibir autorización escrita de Conduce o un export/bulk oficial; la solicitud es acción pendiente del dueño/PM (el borrador puede prepararse). Sin autorización no se ejecuta el backfill ni se escribe código de scraping o de enriquecimiento diario.
+- **E1 y E3** están pendientes de la orden «haz código» del dueño y se harán solo con el feed actual.
 
 ## 5 · Regla del proyecto
 

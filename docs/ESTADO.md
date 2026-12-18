@@ -1,8 +1,8 @@
 # ESTADO DEL PROYECTO — CARRO_DATA_VE
 
-**Actualizado:** 2026-12-16  
+**Actualizado:** 2026-12-18  
 **Fase actual:** Fase 2 (implementación) — 16 de 16 piezas (D-053 y D-054 aceptadas el 2026-12-16)  
-**Estado vigente:** `docs/PENDIENTE.md` (2026-12-16) — este documento resume, no manda (D-041)  
+**Estado vigente:** `docs/PENDIENTE.md` (2026-12-18) — este documento resume, no manda (D-041)  
 **Fuente de las cifras:** mediciones propias sobre `https://conduceapp.com/api/v1/`
 
 ---
@@ -12,7 +12,7 @@
 | Entregable | Estado | Validación |
 |---|---|---|
 | `docs/PLAN.md` | ✅ | 15 encabezados `##` (14 secciones numeradas + 1 ejemplo dentro de un bloque de código), 706 líneas |
-| `docs/DECISIONES.md` | ✅ | 60 decisiones (D-001…D-060), versionado |
+| `docs/DECISIONES.md` | ✅ | 64 decisiones (D-001…D-064), versionado |
 | `docs/ARQUITECTURA.md` | ✅ | 18 secciones, esquema D1 campo por campo |
 | `docs/CONTRATO-DATOS.md` | ✅ | 57 campos del contrato v1 |
 | `docs/REGLAS-CALIDAD.md` | ✅ | 14 reglas con línea base medida, catálogo `rules_v2` |
@@ -213,6 +213,9 @@ D-057 fija que las etiquetas visibles de la web ("Retirados", "vendidos", "sin v
 D-056 amplió los modelos vigilados de 2 a 15 y D-058 revisa la lista a 9 modelos seleccionados: Toyota Corolla, Toyota 4Runner, Toyota Fortuner, Toyota Land Cruiser, Toyota Corolla Cross, Toyota Hilux, Chevrolet Aveo, Ford Explorer y Chevrolet Optra (lista exacta en `src/config.py`). Criterio: fichas activas exactas marca+modelo en el catálogo público del 2026-12-17 (4.397 fichas; suma 1.410), igualdad normalizada sin alias ni subcadenas; Optra queda 9º por decisión del dueño. Contrato v1 y etiquetas visibles (D-057) intactos. La próxima corrida diaria o `workflow_dispatch` publica 9 modelos; la serie antigua conserva 2 por día hasta reproceso opcional. Web Fase 1 con `MAX_MODELOS_VISIBLES = 9`: muestra las 9 tarjetas en 3x3 sin botón "Ver todos".
 D-059: nueva identidad visual de la web (cambios locales sin commit): encabezado blanco, logo morado `public/logo.png` y H1 «REPORTE DIARIO DEL MERCADO AUTOMOTRIZ VENEZOLANO (versión beta)»; paleta morada derivada del logo (`#9440dd` acento) en index, metodo y favicon, con semánticos verde/ámbar/rojo intactos; sin tocar lógica JS, contrato ni etiquetas D-057; el pendiente de `public/og.png` quedó resuelto con D-060.
 D-060: retirado el `public/og.png` no aprobado (azul, nombre viejo) y las meta de imagen social (`og:image`, `og:image:width/height/alt`, `twitter:image`, `twitter:card`) en index y metodo; se conservan `og:title`, `og:description`, `og:url`, `og:site_name`, `twitter:title` y `twitter:description`; sin imagen social hasta nueva aprobación del dueño.
+
+--- Nota D-061 a D-064 (Ajuste web para concesionarios, 2026-12-18) ---
+D-061 a D-064 aprobadas el 2026-12-18 por el dueño (opciones 1a, 2a, 3a y 4a): portada pública gratuita orientada a concesionarios, sin bloques técnicos ni la palabra "margen"; nuevo = año actual o posterior o km 0, usado = años anteriores; excluir de medianas autos <$3.000 y >$200.000; muestra n≥20 mediana + P25/P75, n 10-19 con sello "muestra preliminar", n<10 oculta; `metodo.html` sale de la navegación y queda accesible; backfill de `listing/{slug}` condicionado a autorización escrita de Conduce, mientras tanto E1 y E3 solo con el feed actual; contrato v1 aditivo. E1 y E3 pendientes de la orden "haz código"; E2 bloqueada por autorización.
 
 --- Nota Fase 0 (2026-12-17) ---
 Verificación de calidad de reglas y precio de cierre completada el 2026-12-17.

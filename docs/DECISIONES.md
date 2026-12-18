@@ -124,6 +124,10 @@ Cada entrada tiene bloques fijos, siempre en el mismo orden:
 | D-058 | Modelos seleccionados pasan de 15 a 9 (revisión de D-056): 6 primeros por fichas activas más Chevrolet Aveo, Ford Explorer y Chevrolet Optra; catálogo público del 2026-12-17 (4.397 fichas; suma 1.410), igualdad normalizada sin alias ni subcadenas; contrato v1 y etiquetas visibles (D-057) intactos | 2026-12-17 | `src/config.py`, `tests/test_config.py`, `public/index.html` (repo web), `docs/DECISIONES.md`, `docs/PENDIENTE.md`, `docs/ESTADO.md`, `README.md`, `docs/WEB.md`, `docs/CONTRATO-DATOS.md`, `docs/ARQUITECTURA.md`, `docs/PLAN.md`, `docs/HANDOVER-IA.md` |
 | D-059 | Nueva identidad visual del reporte: encabezado blanco, logo morado (`public/logo.png`) y título "REPORTE DIARIO DEL MERCADO AUTOMOTRIZ VENEZOLANO (versión beta)"; paleta morada derivada del logo (`#9440dd` acento) en index, metodo y favicon; sin tocar lógica JS, contrato ni etiquetas D-057 | 2026-12-17 | `public/index.html`, `public/metodo.html`, `public/favicon.svg`, `public/logo.png` (repo web), `docs/DECISIONES.md`, `docs/WEB.md`, `docs/ESTADO.md`, `docs/HANDOVER-IA.md` |
 | D-060 | Retirar el `og.png` no aprobado y las meta de imagen social: eliminado `public/og.png` y retiradas `og:image`, `og:image:width/height/alt`, `twitter:image` y `twitter:card`; conservadas el resto de meta OG/Twitter; sin imagen social hasta nueva aprobación del dueño | 2026-12-17 | `public/index.html`, `public/metodo.html`, `public/og.png` (repo web), `docs/DECISIONES.md`, `docs/WEB.md`, `docs/ESTADO.md`, `docs/HANDOVER-IA.md` |
+| D-061 | Alcance y experiencia pública orientada a concesionarios (APROBADA el 2026-12-18, opción 1 y decisión 3a): portada gratuita para comprar y vender, nuevos y usados separados, nacional primero, sin bloques técnicos ni la palabra "margen"; `metodo.html` sale de la navegación y queda accesible; contrato v1 y etiquetas D-057 intactos | 2026-12-18 | `docs/AJUSTE-WEB-VENDEDORES.md`, `docs/WEB.md`, `public/index.html` (repo web) |
+| D-062 | Reglas de datos, nuevos/usados, atípicos y umbrales de muestra (APROBADA el 2026-12-18, opción 1 y decisiones 1a/2a): nuevo = año actual o posterior o km 0, usado = años anteriores; excluir de medianas <$3.000 y >$200.000; n≥20 mediana + P25/P75, n 10-19 mediana con sello "muestra preliminar", n<10 oculta; sin medianas por versión | 2026-12-18 | `docs/REGLAS-CALIDAD.md`, `src/calidad/reglas.py`, `src/config.py`, `docs/AJUSTE-WEB-VENDEDORES.md` |
+| D-063 | Backfill de `listing/{slug}`, condición legal, D1 aditiva, crudo R2 y ejecución manual por lotes (APROBADA el 2026-12-18, opción 1 y decisión 4a): se solicita autorización escrita a Conduce (cláusula 14.3); mientras tanto solo E1 y E3 con el feed actual; backfill y llamadas automatizadas bloqueados hasta autorización; límite 200 por ventana con reinicio no confirmado; 150-160 fichas/día en tandas de 30-50, idempotencia y checkpoint por slug; solo ciudad y tipo de vendedor | 2026-12-18 | `src/extracto/cliente_api.py`, `src/almacenamiento/d1.py`, `src/almacenamiento/r2.py`, `docs/AJUSTE-WEB-VENDEDORES.md` |
+| D-064 | Contrato aditivo v1, documentación, evidencia y cierre (APROBADA el 2026-12-18, opción 1): solo añadir campos, nunca renombrar ni eliminar; cierre con matriz, acta, gates, verificación en producción y aprobación del dueño con salida real | 2026-12-18 | `docs/CONTRATO-DATOS.md` v1, `docs/AJUSTE-WEB-VENDEDORES.md`, `docs/DECISIONES.md`, `docs/PENDIENTE.md` |
 
 ---
 
@@ -1179,6 +1183,85 @@ declara.
 
 ---
 
+### D-061: Alcance y experiencia pública orientada a concesionarios
+**Fecha:** 2026-12-18  
+**Estado:** APROBADA el 2026-12-18 por el dueño (opción 1 y decisión 3a: `metodo.html` sale de la navegación y queda accesible)  
+**Contexto:** La web actual es un reporte técnico con bloques de calidad, reglas y salud del pipeline visibles. El destino del usuario cambia: ahora es un concesionario de vehículos nuevos y usados que necesita comprar al mejor precio y vender con referencia competitiva, de forma gratuita.  
+**Opciones:**  
+1. (Elegida) Rediseñar la web completa con enfoque de concesionario: nuevos y usados separados, cobertura nacional primero, metodología documental accesible y sin bloques técnicos ni la palabra «margen».  
+2. Ajuste incremental de la portada actual conservando los bloques técnicos y añadiendo cifras de compra y venta.  
+3. Mantener el reporte técnico y publicar la herramienta para concesionarios como página aparte.  
+**Decisión aprobada:** Opción 1. Portada pública orientada al concesionario, gratis, con nuevos y usados separados, cifras nacionales primero y ciudad solo con muestra suficiente, sección de metodología documental y bloques sin muestra omitidos. Se retiran de la vista pública la calidad de fichas, las reglas R08/R12/R10, «Ver las 14 reglas», la salud y los errores del pipeline y los mensajes de «sin datos». Se sustituye «margen» por «brecha pedido-cierre». `metodo.html` sale de la navegación de la portada y queda accesible por enlace directo, con la metodología documental intacta; no se elimina.  
+**Justificación:** El reporte técnico no responde a la pregunta del concesionario (a cuánto compra y a cuánto vende con referencia de mercado). La opción 1 evita dos relatos contradictorios en la misma web; las opciones 2 y 3 dejan el ruido técnico o duplican mantenimiento. Sacar `metodo.html` de la navegación quita ruido sin perder la metodología.  
+**Consecuencias:**  
+- Nueva portada orientada al vendedor y al comprador; las secciones sin datos desaparecen, no se rellenan.  
+- El contrato v1 y las etiquetas visibles de D-057 no se tocan.  
+- La identidad visual de D-059 y la parrilla de 9 modelos se mantienen.  
+- `metodo.html` deja de estar en la navegación principal y sigue disponible por URL directa.  
+**Versión afectada:** `docs/AJUSTE-WEB-VENDEDORES.md`, `docs/WEB.md`, `public/index.html` (repo web)
+
+---
+
+### D-062: Reglas de datos, nuevos/usados, atípicos y umbrales de muestra
+**Fecha:** 2026-12-18  
+**Estado:** APROBADA el 2026-12-18 por el dueño (opción 1; decisiones 1a y 2a del expediente)  
+**Contexto:** La nueva experiencia necesita reglas explícitas sobre qué se compara y qué se muestra. Hoy no existe una regla escrita de nuevo/usado ni un umbral de muestra; las medianas pueden mezclar años, kilómetros y valores extremos.  
+**Opciones:**  
+1. (Elegida) Reglas propuestas completas: nuevos y usados separados; se excluyen de las medianas los autos por debajo de $3.000 y por encima de $200.000; n ≥ 20 mediana + P25/P75, n 10-19 mediana con sello «muestra preliminar», n < 10 se oculta; sin medianas por versión.  
+2. Separar nuevos y usados con el criterio de kilómetros: nuevo = km 0, usado = cualquier km mayor que 0; mantener el resto de reglas propuestas.  
+3. Sin umbrales de muestra: publicar toda mediana disponible y solo separar nuevos y usados.  
+**Decisión aprobada:** Opción 1. Regla nuevo/usado (1a): nuevo = año actual o posterior, o km = 0; usado = años anteriores. Atípicos (2a): se excluyen de las medianas los autos por debajo de $3.000 y por encima de $200.000. Muestra: n ≥ 20 mediana + P25/P75; n 10-19 mediana con sello «muestra preliminar»; n < 10 se oculta; sin medianas por versión. No se reescribe ninguna regla existente de v1 ni de v2.  
+**Justificación:** Sin separación, la mediana mezcla un 0 km con un usado de 150.000 km. Sin umbral de muestra, una mediana de 2 fichas se presenta como mercado. La opción 3 publica ruido; la 2 cambia el eje de comparación sin ventaja verificable. El criterio por año o km 0 es verificable con los campos del feed y la exclusión de extremos evita que un atípico mueva la mediana.  
+**Consecuencias:**  
+- Cambia qué tarjetas y medianas aparecen: los casos con n < 10 se ocultan y los de n 10-19 llevan sello de muestra preliminar; nuevos y usados nunca se mezclan; los extremos no entran en las medianas.  
+- Las reglas se formalizan en `docs/REGLAS-CALIDAD.md` y `src/calidad/reglas.py`, con sus pruebas, cuando el dueño dé la orden de código.  
+- Las reglas existentes de v1 y v2 quedan intactas.  
+**Versión afectada:** `docs/REGLAS-CALIDAD.md`, `src/calidad/reglas.py`, `src/config.py`, `docs/AJUSTE-WEB-VENDEDORES.md`
+
+---
+
+### D-063: Backfill de `listing/{slug}`, condición legal, tabla D1, crudo R2 y ejecución manual por lotes
+**Fecha:** 2026-12-18  
+**Estado:** APROBADA el 2026-12-18 por el dueño (opción 1 y decisión 4a: se solicita autorización escrita a Conduce; mientras tanto se avanza E1 y E3 solo con el feed actual)  
+**Contexto:** `GET /api/v1/landing/listing/{slug}` devuelve datos que el feed actual no trae: `published_at`, `location`, `seller.type` («Agencia»/«Particular»), `views`, `sold`, `sold_in_conduce`, `unavailable_since`, `specs.mileage`, `condition` y `valuation`. El piloto de 5 fichas (3 vendidas y 2 activas) respondió HTTP 200 con las 24 claves superiores, `published_at` anterior a `sold_date` en 3/3, `unavailable_since == sold_date` en las vendidas y precio de ficha igual al del feed. No hay endpoint masivo: es una petición por `slug`. El insumo de consulta es `docs/apis de conduce.txt`, que no se edita.  
+**Opciones:**  
+1. (Elegida) Backfill manual por lotes de `listing/{slug}`, con autorización escrita previa de Conduce, guardando datos en una tabla aditiva de D1 y el crudo en R2.  
+2. Pedir a Conduce un export o bulk oficial y cargarlo sin llamadas una por una.  
+3. No hacer backfill: usar solo el feed que ya consume el pipeline y dejar fuera velocidad, ciudad, vistas y stock envejecido.  
+**Decisión aprobada:** Opción 1 con la decisión 4a: se solicita autorización escrita a Conduce para el backfill; la opción 2 (export o bulk oficial) queda como sustituta si Conduce la ofrece. Mientras no haya autorización escrita se avanza solo en E1 y E3 con el feed actual, y quedan bloqueados el backfill y cualquier llamada automatizada a `listing/{slug}`. Sin autorización no se ejecuta el backfill ni se escribe código de scraping ni de enriquecimiento diario; la opción 3 es el alcance vigente mientras tanto. La solicitud de autorización a Conduce es una acción pendiente del dueño/PM (el borrador de solicitud puede prepararse). Condición legal bloqueante: `https://conduceapp.com/legal/terminos` (actualizado 2026-10-08), cláusula 14.3 «Anti-Scraping (Tolerancia Cero)» prohíbe robots, spiders, scraping y extracción masiva y anuncia acciones penales; el Capítulo XXIII(c) prohíbe mecanismos automatizados para acceder, consultar, recopilar o extraer datos. `robots.txt` permite `/api/v1/landing/` y la OpenAPI habla de uso permitido con atribución, pero no cubre 521 llamadas automatizadas.  
+**Justificación:** El endpoint aporta la señal de venta y de vendedor que el catálogo actual no tiene, y con ella la referencia de precio de cierre. La ejecución manual respeta el techo comprobado de 200 peticiones por ventana (reinicio diario no confirmado) y deja rastro auditable por lote; automatizarla sin permiso expondría al proyecto a la cláusula 14.3. Pedir autorización primero protege al proyecto y no frena E1 ni E3.  
+**Consecuencias:**  
+- Acción pendiente del dueño/PM: solicitar autorización escrita a Conduce (el borrador puede prepararse).  
+- Mientras no haya autorización: solo E1 y E3 con el feed actual; nada de backfill, llamadas automatizadas a `listing/{slug}` ni código de scraping o enriquecimiento diario.  
+- Si se autoriza, límite comprobado `x-ratelimit-limit: 200` y `x-ratelimit-remaining` baja uno por petición; la ventana de reinicio no está confirmada y no hay `x-ratelimit-reset` ni `Retry-After`. Plan: 150-160 fichas/día en tandas de 30-50 con pausa de 2-5 s, idempotencia y checkpoint por `slug`; 4 días hábiles para las 521 fichas. Detener el día si `remaining` ≤ 25 o si el encabezado no aparece.  
+- Si se autoriza: tabla D1 aditiva y crudo en R2; reejecución idempotente sin duplicados y log por lote con solicitadas, ok, 404, errores y pendientes.  
+- Privacidad: se guarda y publica solo ciudad y tipo de vendedor; nunca nombre, foto ni WhatsApp de `seller`.  
+- `published_at`, `unavailable_since`, `views`, `seller` y `sold_in_conduce` no están en el esquema OpenAPI y pueden cambiar sin aviso; se validan tras cada lote y se guarda solo lo verificado.  
+- `sold` significa «vendido o retirado»: se usa `sold_in_conduce` contrastado con `sold_date` y se valida `success`, `price` y `published_at < unavailable_since`.  
+- `location` es texto libre que a veces omite la ciudad: exige parser y regla de ciudad desconocida. `valuation` puede faltar o traer `low`/`high` nulos: no se asume.  
+- Una ficha vendida puede dejar de responder antes del backfill: se registra el hueco, no se inventa el dato.  
+**Versión afectada:** `src/extracto/cliente_api.py`, `src/almacenamiento/d1.py`, `src/almacenamiento/r2.py`, `docs/AJUSTE-WEB-VENDEDORES.md`
+
+---
+
+### D-064: Contrato aditivo v1, documentación, evidencia y cierre
+**Fecha:** 2026-12-18  
+**Estado:** APROBADA el 2026-12-18 por el dueño (opción 1)  
+**Contexto:** El ajuste añade campos y significados nuevos, pero `latest.json`, `history.json` y `health.json` ya están publicados y tienen consumidores. Cualquier cambio de nombres o de tipos rompería la web y los históricos.  
+**Opciones:**  
+1. (Elegida) Evolución aditiva de v1: solo añadir campos, nunca renombrar ni eliminar; documentar, evidenciar y cerrar con acta.  
+2. Subir a v2 con renombres y limpieza de campos internos.  
+3. Congelar v1 sin campos nuevos y dejar el ajuste solo en la capa visual.  
+**Decisión aprobada:** Opción 1. Se añaden solo campos; los 57 campos actuales y las etiquetas visibles de D-057 no cambian. El cierre exige matriz de cumplimiento completa, acta con fecha real, commits de ambos repos, gates `verificar_todo.py` 17/17 y `verificar_coherencia.py` 56/56 (o la cifra real vigente), suite de pruebas en verde, verificación en producción con `Cache-Control: no-cache` y aprobación del dueño con salida real.  
+**Justificación:** Aditivo preserva compatibilidad y evita una migración doble; la opción 2 obliga a tocar consumidores, y la 3 deja fuera los datos que justifican el ajuste.  
+**Consecuencias:**  
+- El array `modelos` sigue siendo lista aditiva y los campos existentes conservan nombre y tipo.  
+- El histórico anterior mantiene sus valores hasta un reproceso opcional.  
+- Ninguna entrega pasa a «Hecho» sin salida real del dueño; si algo falla después de publicar, la decisión se reabre y se corrige antes de dar el cierre por bueno.  
+**Versión afectada:** `docs/CONTRATO-DATOS.md` v1, `docs/AJUSTE-WEB-VENDEDORES.md`, `docs/DECISIONES.md`, `docs/PENDIENTE.md`
+
+---
+
 ## 6. DECISIONES PENDIENTES (ABIERTAS)
 
 Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sección 5 cuando se decidan.
@@ -1233,8 +1316,13 @@ Estas preguntas están identificadas pero **no resueltas**. Se moverán a la sec
 | 1.28 | 2026-12-17 | Añadida D-058 (revisión de D-056): modelos seleccionados pasan de 15 a 9 (6 primeros por fichas activas más Chevrolet Aveo, Ford Explorer y Chevrolet Optra; catálogo 2026-12-17 con 4.397 fichas; suma 1.410); contrato v1 y etiquetas visibles (D-057) intactos; web con `MAX_MODELOS_VISIBLES = 9` en rejilla 3x3 sin botón "Ver todos" | Dev CARRO-DATA-VE |
 | 1.29 | 2026-12-17 | Añadida D-059 (nueva identidad visual del reporte): encabezado blanco, logo morado `public/logo.png` y H1 «REPORTE DIARIO DEL MERCADO AUTOMOTRIZ VENEZOLANO (versión beta)»; paleta morada derivada del logo en index, metodo y favicon; sin tocar lógica JS, contrato ni etiquetas D-057; `og.png` pendiente | Dev CARRO-DATA-VE |
 | 1.30 | 2026-12-17 | Añadida D-060 (retirada del `og.png` no aprobado y de las meta de imagen social): eliminado `public/og.png`; retiradas `og:image`, `og:image:width`, `og:image:height`, `og:image:alt`, `twitter:image` y `twitter:card`; conservadas el resto de meta OG/Twitter; sin imagen social hasta nueva aprobación del dueño | Dev CARRO-DATA-VE |
+| 1.31 | 2026-12-18 | Añadida D-061 (alcance y experiencia pública orientada a concesionarios) como propuesta: portada gratuita, nuevos y usados separados, nacional primero, sin bloques técnicos ni «margen»; pendiente de aprobación del dueño | Memory Keeper CARRO-DATA-VE |
+| 1.32 | 2026-12-18 | Añadida D-062 (reglas de datos, nuevos/usados, atípicos y umbrales de muestra) como propuesta: criterio nuevo/usado y exclusión de extremos pendientes del dueño; no se reescribe v1 ni v2 | Memory Keeper CARRO-DATA-VE |
+| 1.33 | 2026-12-18 | Añadida D-063 (backfill de `listing/{slug}`) como propuesta y condicionada a autorización escrita de Conduce por la cláusula 14.3; límite 200 por ventana con reinicio no confirmado, 150-160 fichas/día en tandas de 30-50, D1 aditiva y crudo R2, privacidad del vendedor | Memory Keeper CARRO-DATA-VE |
+| 1.34 | 2026-12-18 | Añadida D-064 (contrato aditivo v1, documentación, evidencia y cierre) como propuesta: matriz de cumplimiento por fase, acta, gates y verificación en producción antes de pasar a Hecho | Memory Keeper CARRO-DATA-VE |
+| 1.35 | 2026-12-18 | D-061 a D-064 aprobadas por el dueño (opciones 1a, 2a, 3a y 4a): nuevo = año actual o posterior o km 0 y exclusión de <$3.000 y >$200.000 de medianas; `metodo.html` sale de la navegación y queda accesible; se solicita autorización escrita a Conduce y hasta entonces solo E1 y E3 con el feed actual; índice actualizado a APROBADA | Memory Keeper CARRO-DATA-VE |
 
 ---
 
 **Fin del documento DECISIONES.md**  
-**Próximo paso:** las 16 piezas están cerradas y la web está activa en `https://datos.maryendigital.com/`; D-055 está ejecutada y aceptada (serie de 6 días cuadrada en `history.json`); D-056 registró el paso de 2 a 15 modelos vigilados y D-058 revisa la lista a 9 modelos seleccionados; D-057 fija etiquetas visibles separadas de los nombres internos del contrato v1, D-059 estrena identidad visual morada (logo `public/logo.png`, encabezado blanco y título en versión beta) y D-060 retira el `og.png` no aprobado y las meta de imagen social; estado completo en `docs/PENDIENTE.md`.
+**Próximo paso:** las 16 piezas están cerradas y la web está activa en `https://datos.maryendigital.com/`; D-055 está ejecutada y aceptada (serie de 6 días cuadrada en `history.json`); D-056 registró el paso de 2 a 15 modelos vigilados y D-058 revisa la lista a 9 modelos seleccionados; D-057 fija etiquetas visibles separadas de los nombres internos del contrato v1, D-059 estrena identidad visual morada, D-060 retira el `og.png` no aprobado y D-061 a D-064, aprobadas el 2026-12-18 (64 decisiones en total), fijan el ajuste web para concesionarios: E1 y E3 pendientes de la orden «haz código» del dueño con el feed actual, y E2 bloqueada hasta la autorización escrita de Conduce; estado completo en `docs/PENDIENTE.md` y el expediente en `docs/AJUSTE-WEB-VENDEDORES.md`.

@@ -1,0 +1,57 @@
+apis de conduce:
+
+GET /api/v1/landing/listing/{slug} — ficha completa del vehículo (probado con 2025-toyota-camry-elite-oqdcr1f):
+
+title, price_on_request, sold, sold_in_conduce, unavailable_since
+image + gallery (6 URLs), specs (motor, tracción, transmisión, combustible, kilometraje, cantidad de dueños, condición, colores, propósito)
+description, features[], location, verified_by_conduce
+valuation {status, market_value, low, high} → p. ej. fair_price, 43056 / 39612 / 46500
+seller {name, type, image, member_since, whatsapp, total_cars}
+views, published_at
+GET /api/v1/landing/public-stats — cifras agregadas del negocio:
+
+cars_count 4,559 | users 375,104 | downloads 584,058 | sold 527 | gmv_total $13.885.562
+partners 36 | verified 10.307 | brands 146 | bounty_cars 2,309 | bounty_max $4.000
+top_brand Toyota (1.860) | fleet_older_15 1.386
+loan_banks[]: Banesco, Bancamiga, BBVA Provincial, BNC, Bancaribe, Mercantil, Banplus, BFC
+partner_categories 17 | history_events 29.222 | history_reports 6.158 | store_products 134 | financing 161 | rent 19 | moto 237 | vin_checks 29.000
+GET /api/v1/referrals/ticker — 973 vehículos con recompensa, paginado (page, has_more, total):
+
+Cada ítem: seller_id, name, avatar, bounty (en USD, p. ej. 500–4.000), trend (up/down/flat), car_slug, precio_min/max, es_embajador
+GET /api/exchange-rates — tasa BCV:
+
+rate_oficial 940,7704 VES/USD | display_multiplier 1,144982 | fetched_at 2026-12-18T21:02:30Z | stale: false
+
+
+y   
+
+
+ Las páginas web estáticas de Conduce son los archivos HTML que se sirven directamente en el dominio (sin *.json* ni *.api*). En el sitemap-fichas.xml de [https://conduceapp.com/sitemap-fichas.xml](https://conduceapp.com/sitemap-fichas.xml) (último actualizado 2026‑12‑18) y en sitemap-landing.xml (2026‑12‑09) aparece cada ruta HTML junto a su fecha de última modificación. 
+
+**Grupos principales de páginas estáticas**
+
+- Página principal: https://conduceapp.com/
+- Catálogos: https://conduceapp.com/catalogo y sus variantes /en/catalogo/… (por marca, año, modelo)
+- Fichas de vehículo: https://conduceapp.com/listing/<slug> (ejemplo: https://conduceapp.com/listing/2025-toyota-camry-elite-oqdcr1f)
+- Precios de venta (cierre): https://conduceapp.com/precios-de-venta
+- Subastas USA: https://conduceapp.com/subastas-usa
+- Calculadora de importación: https://conduceapp.com/calculadora-importacion
+- Verificación de VIN: https://conduceapp.com/verificar-vin
+- Recompensas bono (Gana desde Casa): https://conduceapp.com/gana-desde-casa
+- Información general: https://conduceapp.com/preguntas, https://conduceapp.com/contact-us, https://conduceapp.com/numeros, https://conduceapp.com/verificacion
+- Legal: https://conduceapp.com/legal/terminos, https://conduceapp.com/legal/privacidad
+- Otros: https://conduceapp.com/aliados, https://conduceapp.com/diagnostico-obd2, https://conduceapp.com/repuestos, https://conduceapp.com/expansion, https://conduceapp.com/financiamiento, https://conduceapp.com/tramites, https://conduceapp.com/mantenimiento, https://conduceapp.com/alquiler, https://conduceapp.com/motos, https://conduceapp.com/que-carro-comprar, https://conduceapp.com/seguro-vehiculos
+
+**Inventario del sitemap**
+
+- Sitemap raíz: https://conduceapp.com/sitemap.xml → enlista dos sitemaps: sitemap-landing.xml y sitemap-fichas.xml
+- Sitemap detallado: https://conduceapp.com/sitemap-fichas.xml (más de 3.500 entradas, cada una con loc = URL y lastmod = fecha)
+- Ejemplos de entradas:
+  - https://conduceapp.com/ → 2026‑12‑09
+  - https://conduceapp.com/catalogo/2025-toyota-camry-elite-oqdcr1f → 2026‑12‑18
+  - https://conduceapp.com/precios-de-venta → 2026‑12‑09
+  - https://conduceapp.com/api/v1/landing/catalog (ruta de API, no HTML)
+
+En resumen: las páginas estáticas son los HTML de la web (catálogos, ficha, precios, legales, etc.) y el sitemap es un índice XML que enumera todas ellas con fechas de última modificación. No hay más que añadir dentro del dominio sin consultar las APIs GET ya documentadas.
+
+[Nota] Los datos de las APIs (catalog, listing/{slug}, public-stats, referrals/ticker, exchange-rates) están disponibles en OpenAPI v1.0.0 y devuelven JSON, no HTML.
